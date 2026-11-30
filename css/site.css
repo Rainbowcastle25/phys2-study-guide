@@ -78,6 +78,7 @@ main, .wrap { position: relative; z-index: 1; }
 .fbar.open .fb-body { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .fbar.help .fb-help { display: block; flex-basis: 100%; padding: 6px 8px; font: 400 14px/1.45 var(--font-sans); border-top: 1px solid var(--line); }
 .fb-help ul { margin: 6px 0; padding-left: 18px; }
+.fbar.help .fb-help { max-height: 45vh; overflow-y: auto; }
 .fb-n { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; }
 .fb-n i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .fb-n .fe { background: var(--structure); } .fb-n .fp { background: var(--accent); }

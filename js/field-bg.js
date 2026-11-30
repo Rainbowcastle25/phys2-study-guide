@@ -404,7 +404,7 @@
       <button data-a="clear" aria-label="Clear charges" title="Clear">✕</button>
       <button data-a="help" aria-label="How it works" title="How it works">?</button>
     </div>
-    <div class="fb-help">
+    <div class="fb-help" role="region" tabindex="0" aria-label="Charge sandbox help">
       <b>Charge sandbox.</b> Click any bare part of the page (not a panel):
       <ul>
         <li><b>Left click</b>: electron. <b>Right click</b>: proton. Both stay pinned (square frame).</li>
@@ -421,7 +421,10 @@
     </div>`;
   document.body.appendChild(bar);
   const $b = s => bar.querySelector(s);
-  let open = store.get('open', true), help = store.get('help', true);
+  // On a phone the open bar and help would cover the page, so start folded
+  // to the ± button there until the reader opens it.
+  const phone = matchMedia('(max-width: 700px)').matches;
+  let open = store.get('open', !phone), help = store.get('help', !phone);
   function hud() {
     bar.classList.toggle('open', open); bar.classList.toggle('help', open && help);
     $b('#fbE').textContent = Q.filter(c => c.q < 0).length;

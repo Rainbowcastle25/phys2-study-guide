@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Self-Inductance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+<style>
+  .flow.c { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 6 18; }
+  .part { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+  .emf-src { stroke: var(--structure); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .emf-back { stroke: var(--accent); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .emf-back .shaft { stroke-dasharray: 7 6; }
+  .tau { stroke: var(--line-strong); stroke-dasharray: 3 4; }
+  .tau-l { font: 500 12px var(--font-mono); fill: var(--muted); }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="home" href="index.html" aria-label="Home" title="Home">
+    <svg class="ic" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h14V10"/></svg>
+  </a>
+  <h1>Self-inductance</h1>
+  <nav class="tabs" aria-label="Simulators">
+    <a href="faraday.html">Faraday</a>
+    <a href="self-inductance.html" aria-current="page">Self-inductance</a>
+    <a href="mutual-inductance.html">Mutual inductance</a>
+    <a href="inductors-vs-capacitors.html">L vs C</a>
+  </nav>
+  <button class="icon-btn" id="theme" aria-label="Toggle theme" title="Toggle theme">
+    <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" class="fill"/></svg>
+  </button>
+</header>
+
+<main class="layout">
+  <section>
+    <div class="config">
+      <label class="slider">L
+        <input type="range" id="inL" min="0.5" max="6" step="0.1" value="3">
+        <output id="outL">3.0 H</output>
+      </label>
+      <label class="slider">R
+        <input type="range" id="inR" min="1" max="6" step="0.5" value="3">
+        <output id="outR">3.0 Ω</output>
+      </label>
+      <button id="flip" aria-label="Flip battery" title="Flip battery">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M7 4 4 7M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/></svg>
+        <span id="flipText">I ccw</span>
+      </button>
+      <p class="note">ε = 6 V. A bigger L means more back-EMF, so the current changes more slowly: τ = L/R.</p>
+    </div>
+
+    <div class="stage">
+      <svg id="scene" viewBox="0 0 800 420" role="img" aria-label="A single loop with a battery, switch, resistor and inductor">
+        <defs>
+          <g id="cross"><circle r="12"/><path d="M-7-7 7 7M7-7-7 7"/></g>
+          <g id="dot"><circle r="12"/><circle class="dot" r="4"/></g>
+        </defs>
+        <path class="wire" d="M160 80 H640 V330 H160 Z"/>
+        <path class="flow p" id="flowP" d="M160 80 H640 V330 H160 Z"/>
+        <path class="flow c" id="flowC" d="M192 112 H608 V298 H192 Z"/>
+
+        <!-- battery (left edge) -->
+        <rect x="140" y="177" width="40" height="56" fill="var(--paper)"/>
+        <g id="battery"></g>
+        <!-- switch (top edge) -->
+        <rect x="268" y="68" width="64" height="24" fill="var(--paper)"/>
+        <circle cx="272" cy="80" r="4" fill="var(--ink)"/>
+        <circle cx="328" cy="80" r="4" fill="var(--ink)"/>
+        <line id="blade" x1="272" y1="80" x2="328" y2="80" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
+        <text class="lbl" x="274" y="58">S</text>
+        <!-- resistor (bottom edge) -->
+        <rect x="352" y="316" width="96" height="28" fill="var(--paper)"/>
+        <path class="part" d="M352 330 H362 L368 318 L380 342 L392 318 L404 342 L416 318 L428 342 L434 330 H448"/>
+        <text class="lbl" x="392" y="366">R</text>
+        <!-- inductor (right edge) -->
+        <rect x="626" y="140" width="40" height="130" fill="var(--paper)"/>
+        <path class="part" d="M640 140 V146 a14 13 0 0 1 0 26 a14 13 0 0 1 0 26 a14 13 0 0 1 0 26 a14 13 0 0 1 0 26 V270"/>
+        <text class="lbl" x="580" y="210">L</text>
+
+        <!-- EMF arrows -->
+        <g class="emf-src" id="emfSrc"><path class="shaft"/><path class="head"/></g>
+        <text class="lbl-ink" x="84" y="210" fill="var(--structure)" style="fill:var(--structure)">ε</text>
+        <g class="emf-back" id="emfBack"><path class="shaft"/><path class="head"/></g>
+        <text class="lbl-ink" id="emfBackL" x="716" y="210" style="fill:var(--accent-text)">ε<tspan baseline-shift="sub" font-size="10">L</tspan></text>
+
+        <g id="symP"></g>
+        <g id="symI"></g>
+        <path id="arrP" d="M-9-8 5 0-9 8" fill="none" stroke="var(--structure)" stroke-width="3" stroke-linejoin="round"/>
+
+        <g transform="translate(120 396)">
+          <use href="#cross" class="sym-p" transform="scale(.8)"/>
+          <text class="lbl" x="18" y="5">into page</text>
+          <use href="#dot" class="sym-p" transform="translate(110 0) scale(.8)"/>
+          <text class="lbl" x="128" y="5">out of page</text>
+          <rect x="236" y="-2" width="20" height="4" fill="var(--structure)"/>
+          <text class="lbl" x="262" y="5">current I, its flux</text>
+          <rect x="396" y="-2" width="20" height="4" fill="var(--accent)"/>
+          <text class="lbl" x="422" y="5">self-induced</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="controls">
+      <button class="primary" id="sw" aria-label="Close switch" title="Close switch">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="15" r="2"/><circle cx="19" cy="15" r="2"/><path id="swIcon" d="M6.5 14 17 7"/></svg>
+        <span id="swText">Close switch</span>
+      </button>
+      <button class="icon-btn" id="play" aria-label="Pause" title="Pause">
+        <svg class="ic" viewBox="0 0 24 24"><path id="playIcon" d="M8 5v14M16 5v14"/></svg>
+      </button>
+      <button class="icon-btn" id="reset" aria-label="Reset" title="Reset">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg>
+      </button>
+      <span class="spacer"></span>
+      <span class="lbl-sm" title="Slow motion">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>
+      </span>
+      <div class="seg rates" role="group" aria-label="Slow motion">
+        <button data-rate="0.25">¼×</button>
+        <button data-rate="0.5" aria-pressed="true">½×</button>
+        <button data-rate="1">1×</button>
+      </div>
+    </div>
+
+    <div class="readouts">
+      <div class="ro"><div class="k">I</div><div class="v" id="vI">0.00</div><div class="bar"><i id="bI"></i></div></div>
+      <div class="ro"><div class="k">Φ = L·I (Wb)</div><div class="v" id="vPhi">0.00</div><div class="bar"><i id="bPhi"></i></div></div>
+      <div class="ro"><div class="k">ΔI / Δt (A/s)</div><div class="v" id="vDi">0.00</div><div class="bar"><i id="bDi"></i></div></div>
+      <div class="ro acc"><div class="k">ε<sub>L</sub> = −L ΔI/Δt (V)</div><div class="v" id="vEl">0.00</div><div class="bar"><i id="bEl"></i></div></div>
+      <div class="ro"><div class="k">τ = L/R</div><div class="v" id="vTau">1.00 s</div><div class="bar"><i id="bTau"></i></div></div>
+    </div>
+
+    <div class="chart">
+      <div class="legend">
+        <span class="lp">I</span>
+        <span class="lp" style="opacity:.55">I if L = 0</span>
+        <span class="li">ε<sub>L</sub></span>
+        <span class="sign">ε<sub>L</sub>: + aids, − opposes</span>
+      </div>
+      <svg id="chart" viewBox="0 0 800 150" preserveAspectRatio="none" aria-label="Current and self-induced EMF over time">
+        <line x1="0" y1="75" x2="800" y2="75" stroke="var(--line)" stroke-width="1"/>
+        <g id="tauMarks"></g>
+        <polyline id="trIdeal" fill="none" stroke="var(--structure)" stroke-width="2" stroke-dasharray="5 5" opacity=".55" vector-effect="non-scaling-stroke"/>
+        <polyline id="trI" fill="none" stroke="var(--structure)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        <polyline id="trE" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      </svg>
+    </div>
+  </section>
+
+  <aside class="rail" aria-label="What is happening">
+    <div class="phase" data-phase="rise" tabindex="0"></div>
+    <div class="phase" data-phase="steady" tabindex="0"></div>
+    <div class="phase" data-phase="fall" tabindex="0"></div>
+    <div class="phase" data-phase="off" tabindex="0"></div>
+    <p class="rule"><strong>Self-inductance:</strong> the loop's own changing current changes the flux through itself, so it induces an EMF in itself: ε<sub>L</sub> = −L ΔI/Δt. It never stops the change, it only slows it down.</p>
+  </aside>
+</main>
+
+<script src="js/theme.js"></script>
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
+  const EMF = 6;            // battery, volts
+  const WINDOW = 12;        // seconds of history in the chart
+
+  // Sign convention: +1 = into the page (⊗) / clockwise. d = battery's current direction.
+  const SYM = s => s > 0 ? '⊗' : '⊙';
+  const WORD = s => s > 0 ? 'down and into the page' : 'up and out of the page';
+  const DIR = s => s > 0 ? 'cw' : 'ccw';
+
+  let d = -1;               // ccw, matching the notes' example
+  let L = 3, R = 3;
+  let closed = false, I = 0, dI = 0, t = 0, rate = 0.5, running = true;
+  let offP = 0, offC = 0;
+  const hist = [], tauMarks = [];
+
+  // ---- field symbols -----------------------------------------------------------
+  function sym(parent, type, cls, x, y) {
+    const u = document.createElementNS(NS, 'use');
+    u.setAttribute('href', '#' + type);
+    u.setAttribute('class', cls);
+    u.dataset.x = x; u.dataset.y = y;
+    parent.appendChild(u);
+    return u;
+  }
+  function place(list, s, op) {
+    for (const u of list) {
+      u.setAttribute('transform', `translate(${u.dataset.x} ${u.dataset.y}) scale(${s.toFixed(3)})`);
+      u.style.opacity = op.toFixed(3);
+    }
+  }
+  const P_PTS = [250, 350, 450, 550].flatMap(x => [150, 205, 260].map(y => [x, y]));
+  const I_PTS = [300, 400, 500].flatMap(x => [178, 232].map(y => [x, y]));
+  let symP = [], symI = [], iSign = 0;
+  function setInduced(s) {
+    if (s === iSign) return;
+    iSign = s;
+    $('symI').replaceChildren();
+    symI = I_PTS.map(([x, y]) => sym($('symI'), s > 0 ? 'cross' : 'dot', 'sym-i', x, y));
+  }
+
+  // vertical arrow: dir +1 points down the screen
+  function arrow(g, x, cy, len, dir) {
+    const y0 = cy - dir * len / 2, y1 = cy + dir * len / 2;
+    g.querySelector('.shaft').setAttribute('d', `M${x} ${y0} V${y1}`);
+    g.querySelector('.head').setAttribute('d', len < 4 ? '' : `M${x - 7} ${y1 - 9 * dir} L${x} ${y1} L${x + 7} ${y1 - 9 * dir}`);
+  }
+
+  // ---- phase rail ----------------------------------------------------------------
+  function buildPhases() {
+    const P = {
+      rise: { title: 'Switch closed, I rising', tag: 'Back-EMF',
+        rows: [['Source Φ', `${SYM(d)} (${DIR(d)} I)`], ['Change', 'increasing ↑'],
+               ['Self Φ', `${SYM(-d)}`, true], ['Self I', `${DIR(-d)}, counter-current`, true]],
+        why: `The loop's own flux (${WORD(d)}) is growing, and the loop opposes the gain. The self-induced flux points ${WORD(-d)}, so the self-induced current runs ${DIR(-d)}, against the source current. ε<sub>L</sub> pushes against the battery (back-EMF), which is why the current can't jump straight to ε/R.` },
+      steady: { title: 'Steady current', tag: '',
+        rows: [['Source Φ', `${SYM(d)} constant`], ['Change', 'none'], ['Self Φ', '0', true], ['Self I', 'none', true]],
+        why: 'I = ε/R and the flux is constant. With no change there is no back-EMF or counter-current, so the inductor acts like a plain wire.' },
+      fall: { title: 'Switch opened, I falling', tag: 'Aids source',
+        rows: [['Source Φ', `${SYM(d)} (${DIR(d)} I)`], ['Change', 'decreasing ↓'],
+               ['Self Φ', `${SYM(d)}`, true], ['Self I', `${DIR(d)}, same as source`, true]],
+        why: `The loop is losing flux and tries to re-establish it. The self-induced flux points ${WORD(d)}, the same way, so the self-induced current runs ${DIR(d)}, with the source current. ε<sub>L</sub> now points the same way as the battery did (flip the back-EMF arrow).` },
+      off: { title: 'Off', tag: '',
+        rows: [['Source Φ', '0'], ['Change', 'none'], ['Self Φ', '0', true], ['Self I', 'none', true]],
+        why: 'No current and no change. Close the switch to start.' },
+    };
+    document.querySelectorAll('.phase').forEach(el => {
+      const p = P[el.dataset.phase];
+      el.innerHTML = `
+        <h3><span>${p.title}</span>${p.tag ? ` <span class="obs">${p.tag}</span>` : ''}</h3>
+        <ul class="chain">${p.rows.map(([k, v, hot]) =>
+          `<li${hot ? ' class="hot"' : ''}><b>${k}</b><span>${v}</span></li>`).join('')}</ul>
+        <p class="why">${p.why}</p>`;
+    });
+    lastPhase = null;
+  }
+
+  function buildBattery() {
+    const plusTop = d > 0;   // cw current goes up the left side, leaving + at the top
+    const longY = plusTop ? 197 : 213, shortY = plusTop ? 213 : 197;
+    $('battery').innerHTML = `
+      <path d="M142 ${longY} H178" stroke="var(--ink)" stroke-width="3"/>
+      <path d="M151 ${shortY} H169" stroke="var(--ink)" stroke-width="6"/>
+      <text class="fig" x="126" y="${longY + 4}">+</text>`;
+  }
+
+  function applyConfig() {
+    buildBattery();
+    $('symP').replaceChildren();
+    symP = P_PTS.map(([x, y]) => sym($('symP'), d > 0 ? 'cross' : 'dot', 'sym-p', x, y));
+    iSign = 0; setInduced(-d);
+    $('flipText').textContent = `I ${DIR(d)}`;
+    buildPhases();
+    reset();
+  }
+
+  // ---- physics -------------------------------------------------------------------
+  // Series RL loop. Closed: L dI/dt = ε − R I. Opened (as in the notes): the battery
+  // is removed and the current dies away through R: L dI/dt = −R I.
+  // I is the size of the current in the battery's direction.
+  function step(dt) {
+    dI = closed ? (EMF - R * I) / L : -R * I / L;
+    I = Math.max(0, I + dI * dt);
+    t += dt;
+    const ideal = closed ? EMF / R : 0;
+    hist.push([t, I / (EMF / R), ideal / (EMF / R), (-L * dI) / EMF]);
+    while (hist.length && hist[0][0] < t - WINDOW) hist.shift();
+    while (tauMarks.length && tauMarks[0] < t - WINDOW) tauMarks.shift();
+  }
+
+  function phase() {
+    const Imax = EMF / R;
+    if (closed) return I < 0.97 * Imax ? 'rise' : 'steady';
+    return I > 0.03 * Imax ? 'fall' : 'off';
+  }
+
+  function bar(el, v) { el.style.width = (Math.min(1, Math.abs(v)) * 100) + '%'; }
+  const ICON_CW = '<svg class="ic sm" viewBox="0 0 24 24" aria-label="clockwise"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4.5h-4.5"/></svg>';
+  const ICON_CCW = '<svg class="ic sm" viewBox="0 0 24 24" aria-label="counterclockwise"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4.5h4.5"/></svg>';
+  const dirIcon = s => s > 0 ? ICON_CW : ICON_CCW;
+
+  let lastPhase = null;
+  function render(realDt) {
+    const frac = I / 2;                            // 2 A = full scale for visuals
+    const eL = -L * dI;                            // + aids the battery, − opposes it
+    const selfDir = eL > 0 ? d : -d;               // direction of the self-induced current
+    const m = Math.min(1, Math.abs(eL) / EMF);
+
+    offP = (offP - d * I * 80 * realDt) % 3200;
+    offC = (offC - selfDir * m * 160 * realDt) % 3200;
+    $('flowP').style.strokeDashoffset = offP;
+    $('flowC').style.strokeDashoffset = offC;
+    $('flowP').style.opacity = Math.min(1, frac * 1.5);
+    $('flowC').style.opacity = m < 0.01 ? 0 : 0.2 + 0.8 * m;
+
+    $('arrP').setAttribute('transform', `translate(560 80) rotate(${d > 0 ? 0 : 180})`);
+    $('arrP').style.opacity = Math.min(1, frac * 2);
+
+    // EMF arrows: left edge "up" is cw; right edge "down" is cw
+    arrow($('emfSrc'), 108, 205, closed ? 90 : 0, d > 0 ? -1 : 1);
+    $('emfSrc').style.opacity = closed ? 1 : 0;
+    arrow($('emfBack'), 700, 205, 90 * m, selfDir > 0 ? 1 : -1);
+    $('emfBack').style.opacity = m < 0.01 ? 0 : 1;
+    $('emfBackL').style.opacity = m < 0.01 ? 0.3 : 1;
+
+    place(symP, 0.3 + 0.7 * Math.min(1, frac), 0.08 + 0.92 * Math.min(1, frac));
+    if (m > 0.01) setInduced(selfDir);
+    place(symI, 0.3 + 0.9 * m, m < 0.02 ? 0 : 0.25 + 0.75 * m);
+
+    $('blade').setAttribute('x2', closed ? 328 : 320);
+    $('blade').setAttribute('y2', closed ? 80 : 52);
+
+    // readouts
+    $('vI').innerHTML = I.toFixed(2) + ' A' + (I > 0.005 ? dirIcon(d) : ''); bar($('bI'), I / 6);
+    $('vPhi').textContent = (L * I).toFixed(2) + (I > 0.005 ? ' ' + SYM(d) : ''); bar($('bPhi'), L * I / 36);
+    $('vDi').textContent = Math.abs(dI).toFixed(2) + (Math.abs(dI) > 0.005 ? (dI > 0 ? ' ↑' : ' ↓') : ''); bar($('bDi'), Math.abs(dI) / 12);
+    $('vEl').innerHTML = (eL >= 0 ? '+' : '−') + Math.abs(eL).toFixed(2) +
+      (m > 0.01 ? ` <span class="tagv">${eL < 0 ? 'back-EMF' : 'aids'}</span>` : ''); bar($('bEl'), eL / EMF);
+    $('vTau').textContent = (L / R).toFixed(2) + ' s'; bar($('bTau'), (L / R) / 6);
+
+    // chart: I and ideal step (0..1 → baseline..top), ε_L/ε signed around baseline
+    const t0 = t - WINDOW, X = tt => ((tt - t0) / WINDOW * 800).toFixed(1);
+    const pts = k => hist.map(h => `${X(h[0])},${(75 - h[k] * 62).toFixed(1)}`).join(' ');
+    $('trI').setAttribute('points', pts(1));
+    $('trIdeal').setAttribute('points', pts(2));
+    $('trE').setAttribute('points', pts(3));
+    $('tauMarks').innerHTML = tauMarks.filter(tm => tm <= t).map(tm =>
+      `<line class="tau" x1="${X(tm)}" y1="6" x2="${X(tm)}" y2="144" vector-effect="non-scaling-stroke"/>`).join('');
+
+    const ph = phase();
+    if (ph !== lastPhase) {
+      lastPhase = ph;
+      document.querySelectorAll('.phase').forEach(el => {
+        if (el.dataset.phase === ph) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current');
+      });
+    }
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const realDt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (running) {
+      const simDt = realDt * rate;
+      for (let i = 0; i < 8; i++) step(simDt / 8);
+      render(realDt * rate);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---- controls --------------------------------------------------------------------
+  function setSwitch(v) {
+    if (v !== closed) tauMarks.push(t + L / R);   // dashed line one time constant later
+    closed = v;
+    const label = closed ? 'Open switch' : 'Close switch';
+    $('swText').textContent = label;
+    $('sw').setAttribute('aria-label', label);
+    $('sw').title = label;
+    $('swIcon').setAttribute('d', closed ? 'M6.5 15H17.5' : 'M6.5 14 17 7');
+  }
+  function reset() { closed = true; setSwitch(false); I = 0; dI = 0; hist.length = 0; tauMarks.length = 0; render(0); }
+
+  $('sw').onclick = () => setSwitch(!closed);
+  $('play').onclick = () => {
+    running = !running;
+    const label = running ? 'Pause' : 'Play';
+    $('play').setAttribute('aria-label', label); $('play').title = label;
+    $('playIcon').setAttribute('d', running ? 'M8 5v14M16 5v14' : 'M7 4l13 8-13 8z');
+    if (!running) render(0);
+  };
+  $('reset').onclick = reset;
+  $('flip').onclick = () => { d = -d; applyConfig(); };
+  $('inL').oninput = e => { L = +e.target.value; $('outL').textContent = L.toFixed(1) + ' H'; render(0); };
+  $('inR').oninput = e => { R = +e.target.value; $('outR').textContent = R.toFixed(1) + ' Ω'; render(0); };
+  document.querySelectorAll('.rates button').forEach(b => b.onclick = () => {
+    rate = +b.dataset.rate;
+    document.querySelectorAll('.rates button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); setSwitch(!closed); }
+  });
+  const jump = p => {
+    const Imax = EMF / R;
+    if (p === 'rise') { I = 0; setSwitch(true); }
+    if (p === 'steady') { I = Imax; setSwitch(true); }
+    if (p === 'fall') { I = Imax; setSwitch(false); }
+    if (p === 'off') { I = 0; setSwitch(false); }
+  };
+  document.querySelectorAll('.phase').forEach(el => {
+    el.onclick = () => jump(el.dataset.phase);
+    el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jump(el.dataset.phase); } };
+  });
+
+  applyConfig();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

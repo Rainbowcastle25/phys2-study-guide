@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inductors vs Capacitors</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+<style>
+  main { max-width: 1200px; margin: 0 auto; }
+
+  /* Comparison table */
+  .cmp { width: 100%; border-collapse: collapse; background: var(--surface); border-top: 1px solid var(--line); }
+  .cmp th, .cmp td { padding: 12px var(--space-3); border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; }
+  .cmp th { font: 600 16px var(--font-display); }
+  .cmp thead th { border-bottom: 2px solid var(--line-strong); }
+  .cmp thead th.ind { color: var(--structure); } .cmp thead th.cap { color: var(--accent-text); }
+  .cmp tbody th { text-align: left; font: 500 14px var(--font-sans); color: var(--muted); width: 22%; }
+  .cmp td { font: 400 15px var(--font-sans); width: 39%; }
+  .cmp td + td { border-left: 1px solid var(--line); }
+  .cmp tbody tr:hover { background: var(--paper); }
+  .m { font-family: var(--font-mono); font-size: 16px; white-space: nowrap; }
+  .frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 2px; }
+  .frac > span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 3px 1px; }
+  .frac > span:last-child { padding-top: 1px; }
+  @media (max-width: 640px) {
+    .cmp th, .cmp td { padding: 10px 8px; }
+    .cmp tbody th { font-size: 13px; }
+    .m { font-size: 14px; }
+  }
+
+  /* Side-by-side demo */
+  .duo { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
+  @media (max-width: 860px) { .duo { grid-template-columns: 1fr; } }
+  .panel { background: var(--surface); border-bottom: 1px solid var(--line); min-width: 0; }
+  .panel + .panel { border-left: 1px solid var(--line); }
+  @media (max-width: 860px) { .panel + .panel { border-left: 0; } }
+  .panel h2 { margin: 0; padding: var(--space-3) var(--space-3) 0; font: 700 20px/28px var(--font-display); }
+  .panel.ind h2 { color: var(--structure); } .panel.cap h2 { color: var(--accent-text); }
+  .panel .stage { border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: var(--space-2); }
+  .panel .stage svg { height: 240px; }
+  .sliders { display: grid; grid-template-columns: auto 1fr auto; gap: 6px var(--space-2); align-items: center; padding: var(--space-3); }
+  .sliders label { font: 500 14px var(--font-sans); color: var(--muted); }
+  .sliders input { width: 100%; accent-color: var(--structure); }
+  .panel.cap .sliders input { accent-color: var(--accent); }
+  .sliders output { font: 500 14px var(--font-mono); min-width: 84px; text-align: right; }
+  .results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+  .results .ro { border-bottom: 0; }
+  .work { padding: var(--space-2) var(--space-3) var(--space-3); border-top: 1px solid var(--line); font: 500 13px/24px var(--font-mono); overflow-x: auto; }
+  .work p { margin: 0; white-space: nowrap; }
+  .work .r { color: var(--ink); font-weight: 500; }
+  .work .k { color: var(--muted); }
+  .bline { stroke: var(--structure); stroke-width: 2; fill: none; }
+  .eline { stroke: var(--accent); stroke-width: 2; fill: none; }
+  .plate { fill: var(--ink); }
+  .chg { font: 600 14px var(--font-mono); }
+  .tip { padding: var(--space-3); font: 400 14px/20px var(--font-sans); color: var(--muted); background: var(--surface); border-bottom: 1px solid var(--line); margin: 0; }
+  .tip strong { color: var(--ink); }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="home" href="index.html" aria-label="Home" title="Home">
+    <svg class="ic" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h14V10"/></svg>
+  </a>
+  <h1>Inductors vs. capacitors</h1>
+  <nav class="tabs" aria-label="Simulators">
+    <a href="faraday.html">Faraday</a>
+    <a href="self-inductance.html">Self-inductance</a>
+    <a href="mutual-inductance.html">Mutual inductance</a>
+    <a href="inductors-vs-capacitors.html" aria-current="page">L vs C</a>
+  </nav>
+  <button class="icon-btn" id="theme" aria-label="Toggle theme" title="Toggle theme">
+    <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" class="fill"/></svg>
+  </button>
+</header>
+
+<main>
+  <table class="cmp">
+    <thead>
+      <tr><th></th><th class="ind">Inductors</th><th class="cap">Capacitors</th></tr>
+    </thead>
+    <tbody>
+      <tr><th>Associated field</th><td>Magnetic</td><td>Electric</td></tr>
+      <tr><th>Constant</th><td>Permeability, μ<sub>0</sub></td><td>Permittivity, ε<sub>0</sub></td></tr>
+      <tr><th>Ratio</th>
+        <td><span class="m">L = <span class="frac"><span>NΦ</span><span>I</span></span></span></td>
+        <td><span class="m">C = <span class="frac"><span>Q</span><span>ΔV</span></span></span></td></tr>
+      <tr><th>Physical parameters</th>
+        <td><span class="m">L = <span class="frac"><span>μ<sub>0</sub>N²A</span><span>ℓ</span></span></span></td>
+        <td><span class="m">C = <span class="frac"><span>ε<sub>0</sub>A</span><span>d</span></span></span></td></tr>
+      <tr><th>Energy stored as</th><td>Magnetic field</td><td>Electric field</td></tr>
+      <tr><th>Energy</th>
+        <td><span class="m">U = <span class="frac"><span>1</span><span>2</span></span>LI²</span></td>
+        <td><span class="m">U = <span class="frac"><span>1</span><span>2</span></span>Q(ΔV)</span></td></tr>
+    </tbody>
+  </table>
+
+  <p class="tip"><strong>Same pattern:</strong> each one is a ratio (what you get per amp or per volt) set only by its shape. Bigger area helps both. A longer solenoid lowers L; a wider plate gap lowers C. Turns count twice (N²) because more turns make more field <em>and</em> catch that field more times.</p>
+
+  <div class="duo">
+    <section class="panel ind" aria-label="Solenoid inductor">
+      <h2>Solenoid</h2>
+      <div class="stage">
+        <svg id="solSvg" viewBox="0 0 360 240" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Solenoid with magnetic field lines inside">
+          <g id="solLines"></g><g id="solLoops"></g>
+          <text class="lbl" id="solB" x="12" y="228"></text>
+        </svg>
+      </div>
+      <div class="sliders">
+        <label for="inN">N</label><input type="range" id="inN" min="50" max="1000" step="10" value="400"><output id="oN"></output>
+        <label for="inLA">A</label><input type="range" id="inLA" min="1" max="20" step="0.5" value="5"><output id="oLA"></output>
+        <label for="inLl">ℓ</label><input type="range" id="inLl" min="2" max="20" step="0.5" value="10"><output id="oLl"></output>
+        <label for="inI">I</label><input type="range" id="inI" min="0" max="5" step="0.05" value="2"><output id="oI"></output>
+      </div>
+      <div class="results">
+        <div class="ro"><div class="k">L</div><div class="v" id="rL"></div></div>
+        <div class="ro"><div class="k">NΦ = LI</div><div class="v" id="rNPhi"></div></div>
+        <div class="ro"><div class="k">U = ½LI²</div><div class="v" id="rUL"></div></div>
+      </div>
+      <div class="work" id="wL"></div>
+    </section>
+
+    <section class="panel cap" aria-label="Parallel-plate capacitor">
+      <h2>Parallel plates</h2>
+      <div class="stage">
+        <svg id="capSvg" viewBox="0 0 360 240" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Parallel-plate capacitor with electric field lines between the plates">
+          <g id="capLines"></g><g id="capPlates"></g>
+          <text class="lbl" id="capE" x="12" y="228"></text>
+        </svg>
+      </div>
+      <div class="sliders">
+        <label for="inCA">A</label><input type="range" id="inCA" min="1" max="100" step="1" value="25"><output id="oCA"></output>
+        <label for="inCd">d</label><input type="range" id="inCd" min="0.5" max="10" step="0.1" value="2"><output id="oCd"></output>
+        <label for="inV">ΔV</label><input type="range" id="inV" min="0" max="100" step="1" value="50"><output id="oV"></output>
+      </div>
+      <div class="results">
+        <div class="ro acc"><div class="k">C</div><div class="v" id="rC"></div></div>
+        <div class="ro acc"><div class="k">Q = CΔV</div><div class="v" id="rQ"></div></div>
+        <div class="ro acc"><div class="k">U = ½QΔV</div><div class="v" id="rUC"></div></div>
+      </div>
+      <div class="work" id="wC"></div>
+    </section>
+  </div>
+</main>
+
+<script src="js/theme.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const MU0 = 4 * Math.PI * 1e-7;     // T·m/A
+  const EPS0 = 8.854e-12;             // F/m (C²/N·m²)
+
+  // 1.23 mH style formatting with SI prefixes
+  const PREFIX = [[1e-12, 'p'], [1e-9, 'n'], [1e-6, 'µ'], [1e-3, 'm'], [1, ''], [1e3, 'k']];
+  function si(v, unit, digits = 3) {
+    if (v === 0) return '0 ' + unit;
+    let [f, p] = PREFIX[0];
+    for (const [ff, pp] of PREFIX) if (Math.abs(v) >= ff) { f = ff; p = pp; }
+    return (v / f).toPrecision(digits) + ' ' + p + unit;
+  }
+  // 5.00×10⁻⁴ style scientific notation
+  const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+  function sci(v, digits = 3) {
+    if (v === 0) return '0';
+    const e = Math.floor(Math.log10(Math.abs(v)));
+    if (e >= -2 && e <= 3) return +v.toPrecision(digits) + '';
+    return (v / 10 ** e).toPrecision(digits) + '×10' + String(e).split('').map(c => SUP[c]).join('');
+  }
+
+  // ---- solenoid ------------------------------------------------------------------
+  function solenoid() {
+    const N = +$('inN').value, Acm = +$('inLA').value, lcm = +$('inLl').value, I = +$('inI').value;
+    const A = Acm * 1e-4, l = lcm / 100;
+    const L = MU0 * N * N * A / l, U = 0.5 * L * I * I, B = MU0 * N * I / l;
+    $('oN').textContent = N; $('oLA').textContent = Acm.toFixed(1) + ' cm²';
+    $('oLl').textContent = lcm.toFixed(1) + ' cm'; $('oI').textContent = I.toFixed(2) + ' A';
+
+    // drawing: length ∝ ℓ, radius ∝ √A, one drawn turn per ~50 real turns
+    const len = 60 + lcm * 12, ry = 22 + Math.sqrt(Acm) * 13, cx = 180, cy = 110;
+    const x1 = cx - len / 2, x2 = cx + len / 2;
+    const turns = Math.max(3, Math.min(20, Math.round(N / 50)));
+    let loops = '';
+    for (let i = 0; i < turns; i++) {
+      const x = x1 + (len * i) / (turns - 1);
+      loops += `<ellipse cx="${x.toFixed(1)}" cy="${cy}" rx="6" ry="${ry.toFixed(1)}" fill="none" stroke="var(--line-strong)" stroke-width="3"/>`;
+    }
+    $('solLoops').innerHTML = loops;
+    const strength = Math.min(1, Math.sqrt(B / 0.12));   // visual scale only
+    let lines = '';
+    [-0.6, -0.3, 0, 0.3, 0.6].forEach(f => {
+      const y = cy + f * ry;
+      lines += `<path class="bline" d="M${x1 - 14} ${y.toFixed(1)} H${x2 + 14}"/>` +
+               `<path class="bline" d="M${cx - 2} ${(y - 6).toFixed(1)} L${cx + 6} ${y.toFixed(1)} L${cx - 2} ${(y + 6).toFixed(1)}"/>`;
+    });
+    // faint return field outside
+    lines += `<path class="bline" opacity=".35" d="M${x2 + 14} ${cy - 0.6 * ry} C${x2 + 70} ${cy - 0.6 * ry} ${x2 + 40} ${cy - ry - 40} ${cx} ${cy - ry - 30} C${x1 - 40} ${cy - ry - 40} ${x1 - 70} ${cy - 0.6 * ry} ${x1 - 14} ${cy - 0.6 * ry}"/>`;
+    lines += `<path class="bline" opacity=".35" d="M${x2 + 14} ${cy + 0.6 * ry} C${x2 + 70} ${cy + 0.6 * ry} ${x2 + 40} ${cy + ry + 40} ${cx} ${cy + ry + 30} C${x1 - 40} ${cy + ry + 40} ${x1 - 70} ${cy + 0.6 * ry} ${x1 - 14} ${cy + 0.6 * ry}"/>`;
+    $('solLines').innerHTML = lines;
+    $('solLines').style.opacity = I === 0 ? 0 : (0.15 + 0.85 * strength).toFixed(3);
+    $('solB').textContent = `B = μ₀NI/ℓ = ${si(B, 'T')}   ${turns} drawn turns ≈ ${N}`;
+
+    $('rL').textContent = si(L, 'H');
+    $('rNPhi').textContent = si(L * I, 'Wb');
+    $('rUL').textContent = si(U, 'J');
+    $('wL').innerHTML = `
+      <p><span class="k">L = μ₀N²A/ℓ =</span> (4π×10⁻⁷)(${N})²(${sci(A)})/(${sci(l)}) = <span class="r">${si(L, 'H')}</span></p>
+      <p><span class="k">U = ½LI² =</span> ½(${si(L, 'H')})(${I.toFixed(2)} A)² = <span class="r">${si(U, 'J')}</span></p>
+      <p><span class="k">u = B²/2μ₀ =</span> <span class="r">${si(B * B / (2 * MU0), 'J/m³')}</span> <span class="k">× volume Aℓ = ${si(B * B / (2 * MU0) * A * l, 'J')}</span></p>`;
+  }
+
+  // ---- capacitor -----------------------------------------------------------------
+  function capacitor() {
+    const Acm = +$('inCA').value, dmm = +$('inCd').value, V = +$('inV').value;
+    const A = Acm * 1e-4, d = dmm / 1000;
+    const C = EPS0 * A / d, Q = C * V, U = 0.5 * Q * V, E = V / d;
+    $('oCA').textContent = Acm + ' cm²'; $('oCd').textContent = dmm.toFixed(1) + ' mm'; $('oV').textContent = V + ' V';
+
+    // drawing: plate height ∝ √A, gap ∝ d
+    const h = 40 + Math.sqrt(Acm) * 15, gap = 24 + dmm * 20, cx = 180, cy = 110;
+    const xl = cx - gap / 2, xr = cx + gap / 2;
+    const qFrac = Math.min(1, Math.sqrt(Q / 2.2e-9));      // visual scale only
+    const nq = Q === 0 ? 0 : Math.max(1, Math.round(qFrac * 9));
+    let plates = `<rect class="plate" x="${xl - 8}" y="${cy - h / 2}" width="8" height="${h}"/>` +
+                 `<rect class="plate" x="${xr}" y="${cy - h / 2}" width="8" height="${h}"/>` +
+                 `<path d="M${xl - 8} ${cy} H${xl - 60} M${xr + 8} ${cy} H${xr + 60}" stroke="var(--line-strong)" stroke-width="3"/>`;
+    for (let i = 0; i < nq; i++) {
+      const y = cy - h / 2 + (h * (i + 0.5)) / nq + 4;
+      plates += `<text class="chg" x="${xl - 22}" y="${y.toFixed(1)}" fill="var(--accent-text)">+</text>` +
+                `<text class="chg" x="${xr + 12}" y="${y.toFixed(1)}" fill="var(--structure)">−</text>`;
+    }
+    $('capPlates').innerHTML = plates;
+    const strength = Math.min(1, Math.sqrt(E / 1e5));
+    let lines = '';
+    const rows = 5;
+    for (let i = 0; i < rows; i++) {
+      const y = cy - h / 2 + (h * (i + 0.5)) / rows;
+      lines += `<path class="eline" d="M${xl + 3} ${y.toFixed(1)} H${xr - 3}"/>`;
+      if (gap > 30) lines += `<path class="eline" d="M${cx - 3} ${(y - 5).toFixed(1)} L${cx + 4} ${y.toFixed(1)} L${cx - 3} ${(y + 5).toFixed(1)}"/>`;
+    }
+    $('capLines').innerHTML = lines;
+    $('capLines').style.opacity = V === 0 ? 0 : (0.15 + 0.85 * strength).toFixed(3);
+    $('capE').textContent = `E = ΔV/d = ${si(E, 'V/m')}`;
+
+    $('rC').textContent = si(C, 'F');
+    $('rQ').textContent = si(Q, 'C');
+    $('rUC').textContent = si(U, 'J');
+    $('wC').innerHTML = `
+      <p><span class="k">C = ε₀A/d =</span> (8.85×10⁻¹²)(${sci(A)})/(${sci(d)}) = <span class="r">${si(C, 'F')}</span></p>
+      <p><span class="k">U = ½QΔV =</span> ½(${si(Q, 'C')})(${V} V) = <span class="r">${si(U, 'J')}</span></p>
+      <p><span class="k">u = ε₀E²/2 =</span> <span class="r">${si(EPS0 * E * E / 2, 'J/m³')}</span> <span class="k">× volume Ad = ${si(EPS0 * E * E / 2 * A * d, 'J')}</span></p>`;
+  }
+
+  document.querySelectorAll('.panel.ind input').forEach(i => i.addEventListener('input', solenoid));
+  document.querySelectorAll('.panel.cap input').forEach(i => i.addEventListener('input', capacitor));
+  solenoid(); capacitor();
+})();
+</script>
+</body>
+</html>

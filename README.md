@@ -1,0 +1,49 @@
+# Physics 2 extra-credit study site
+
+"Field notebook" study guide for the University Physics II final (Creative
+Physics II Study Guide extra credit, due Dec 1 2026). Plain static HTML with no
+build step: open `index.html` in a browser.
+
+Live site: https://rainbowcastle25.github.io/phys2-study-guide/ (GitHub Pages,
+deployed from `main`).
+
+## Pages
+
+- `index.html`: how to use the guide (required by the assignment), topic list,
+  problem-solving plan, constants, contributions.
+- `guide.html`: concept map plus all 11 topics, each with a summary, key
+  equations, a worked example, common traps, a memory aid and key terms.
+- `formulas.html`: printable formula sheet.
+- `flashcards.html`: flip cards with a topic filter and Got it / Again.
+- `practice.html`: multiple-choice and true/false fact-checks with
+  explanations and a weak-topic report. `?topic=<id>` opens one topic.
+- `election.html` + `js/election.js`: Field Election game. The 11 districts
+  are the 11 topics; questions move the polls; you need 51 of 100 EV.
+- `js/field-bg.js`: charge sandbox behind every study page (loaded by
+  `js/site.js`; add `data-nobg` to `<body>` to turn it off). Click bare page
+  background: left = electron, right = proton, shift = free (moving) charge;
+  shift-click a charge to release or pin it; ctrl/⌘-click removes it. Coulomb forces with a softened
+  core; proton mass scaled to 30 m_e so it visibly moves. Draws E field lines, dashed
+  equipotentials (V toggle), E arrows,
+  force vectors split into F_E = qE,
+  F_B = qv × B and the net F (one scale per charge), velocity (v), the B field of moving charges
+  (⊙/⊗), and an optional uniform B₀ that adds the q v × B force.
+- `sims.html`: list of the interactive simulators (`faraday.html`,
+  `self-inductance.html`, `mutual-inductance.html`,
+  `inductors-vs-capacitors.html`).
+
+## Editing content
+
+All physics content (summaries, formulas, examples, traps, flashcards,
+questions, fact-check claims, contributors) lives in `js/data.js`. Every page
+renders from it, so fix or add content there only. Add each new question to a
+topic's `questions` (multiple choice, `a` = index of the right option) or
+`claims` (true/false) and it appears in Practice and in the election.
+
+## Style
+
+`css/site.css` holds the tokens: light is engineering paper and dark is a
+chalkboard. Red (`--accent`) means + and blue (`--structure`) means −.
+Fonts are Fraunces, Source Serif 4 and DM Mono. `js/site.js` builds the shared
+header and theme toggle for the study pages; the simulator pages keep their own
+header and `js/theme.js`.

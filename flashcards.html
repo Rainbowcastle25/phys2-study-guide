@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physics 2 Flashcards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<header id="top"></header>
+<main class="wrap" style="max-width:760px">
+  <div class="toolbar">
+    <select id="topic" aria-label="Topic"></select>
+    <button id="shuffle" aria-label="Shuffle" title="Shuffle">
+      <svg class="ic sm" viewBox="0 0 24 24"><path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>Shuffle</button>
+    <span class="spacer"></span>
+    <span class="mono muted" id="count"></span>
+  </div>
+  <div class="prog"><i id="bar"></i></div>
+  <div class="card" id="card" tabindex="0" role="button" aria-label="Flashcard, press to flip">
+    <div class="in">
+      <div class="face front"><small id="ft"></small><div id="front"></div></div>
+      <div class="face back"><small id="bt"></small><div id="back"></div></div>
+    </div>
+  </div>
+  <div class="toolbar">
+    <button id="prev" aria-label="Previous card" title="Previous">
+      <svg class="ic sm" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="again">Again</button>
+    <button id="got" class="primary">Got it</button>
+    <button id="next" aria-label="Next card" title="Next">
+      <svg class="ic sm" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <span class="spacer"></span>
+    <span class="mono muted" id="tally"></span>
+  </div>
+  <p class="muted" style="font-size:14px">Space or click flips, and the ← → keys move. "Got it" removes a card from this round; "Again" sends it to the back.</p>
+</main>
+<script src="js/data.js"></script>
+<script src="js/site.js"></script>
+<script>
+(() => {
+  const { $, shuffle, num } = P2u;
+  const sel = $('#topic'); P2u.topicOptions(sel);
+  let deck = [], i = 0, got = 0;
+  function build(mix) {
+    deck = [];
+    P2.topics.forEach((t, ti) => { if (sel.value === 'all' || sel.value === t.id) t.cards.forEach(c => deck.push({ f: c[0], b: c[1], t: `${num(ti)} ${t.title}` })); });
+    if (mix) deck = shuffle(deck);
+    i = 0; got = 0; show();
+  }
+  function show() {
+    const card = $('#card'); card.classList.remove('flip');
+    if (!deck.length) {
+      $('#front').innerHTML = 'Deck cleared. <br><small style="position:static;font-size:15px">Pick a topic or shuffle to go again.</small>';
+      $('#back').textContent = ''; $('#ft').textContent = ''; $('#count').textContent = `${got} learned`; $('#bar').style.width = '100%'; return;
+    }
+    i = (i + deck.length) % deck.length;
+    const c = deck[i];
+    $('#front').innerHTML = c.f; $('#back').innerHTML = c.b; $('#ft').textContent = c.t; $('#bt').textContent = c.t;
+    $('#count').textContent = `${i + 1} / ${deck.length}`;
+    $('#tally').textContent = `✓ ${got}`;
+    $('#bar').style.width = ((got / (got + deck.length)) * 100) + '%';
+  }
+  const flip = () => { if (deck.length) $('#card').classList.toggle('flip'); };
+  $('#card').onclick = flip;
+  $('#card').onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } };
+  $('#next').onclick = () => { i++; show(); };
+  $('#prev').onclick = () => { i--; show(); };
+  $('#got').onclick = () => { if (!deck.length) return; deck.splice(i, 1); got++; show(); };
+  $('#again').onclick = () => { if (!deck.length) return; deck.push(deck.splice(i, 1)[0]); show(); };
+  $('#shuffle').onclick = () => build(true);
+  sel.onchange = () => build(false);
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'SELECT') return;
+    if (e.key === 'ArrowRight') { i++; show(); } else if (e.key === 'ArrowLeft') { i--; show(); }
+    else if (e.key === ' ' && e.target === document.body) { e.preventDefault(); flip(); }
+  });
+  build(false);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physics 2 Formulas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<header id="top"></header>
+<main class="wrap">
+  <div class="toolbar">
+    <h1 style="margin:0">Formula sheet</h1>
+    <span class="spacer"></span>
+    <button class="primary" onclick="print()" aria-label="Print formula sheet">
+      <svg class="ic sm" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H4v-6h16v6h-2M7 14h10v7H7z"/></svg>Print</button>
+  </div>
+  <section class="sheet">
+    <div class="fcols" id="sheet"></div>
+  </section>
+</main>
+<script src="js/data.js"></script>
+<script src="js/site.js"></script>
+<script>
+(() => {
+  const { $, num } = P2u;
+  const block = (title, rows) => `<div class="fblock"><h2>${title}</h2><table class="eqs">` +
+    rows.map(([e, d]) => `<tr><td>${e}</td><td>${d}</td></tr>`).join('') + '</table></div>';
+  $('#sheet').innerHTML = P2.topics.map((t, i) => block(`<span class="n">${num(i)}</span> ${t.title}`, t.formulas)).join('') +
+    block('Constants', P2.constants);
+})();
+</script>
+</body>
+</html>

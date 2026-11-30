@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Field Election</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<header id="top"></header>
+<main class="wrap">
+  <div class="toolbar">
+    <h1 style="margin:0">Field Election</h1>
+    <span class="spacer"></span>
+    <span class="mono muted" id="best"></span>
+    <button id="new" aria-label="New campaign" title="New campaign">
+      <svg class="ic sm" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg>New campaign</button>
+  </div>
+
+  <details class="sheet" id="rules" style="padding:16px 24px">
+    <summary style="cursor:pointer;font-family:var(--font-display);font-weight:700;font-size:18px">How to play</summary>
+    <ul style="margin:12px 0 0;padding-left:20px">
+      <li>You run for the <b class="plus">Positive Party (+)</b> against the <b class="minus">Misconception Party (−)</b>. Each of the 11 districts is one exam topic, worth 8–10 electoral votes (100 total). <b>Win 51.</b></li>
+      <li>Each of the 12 campaign days, pick a district on the map, then either <b>Rally</b> (a multiple-choice problem: right +12 points, wrong −7) or <b>Debate</b> (fact-check an opponent's claim: right +8, wrong −8).</li>
+      <li>A right answer also gives +3 in districts whose topics build on that one (the arrows on the Guide's concept map). Three right in a row earns an endorsement: +5 in your weakest district.</li>
+      <li>Each night the Misconception Party campaigns with a real misconception, usually in the district where your lead is smallest.</li>
+      <li>On election night a district goes to you if your share is above 50%. Afterwards you get a list of the topics to review.</li>
+    </ul>
+  </details>
+
+  <section class="sheet">
+    <div class="score">
+      <div class="p you"><span>+</span><b id="ySc">0</b><span>EV</span></div>
+      <div class="meter" aria-hidden="true"><i class="y" id="yBar"></i><i class="o" id="oBar"></i><em></em></div>
+      <div class="p opp"><b id="oSc">0</b><span>EV</span><span>−</span></div>
+    </div>
+    <div class="board">
+      <div>
+        <svg class="map" id="map" role="group" aria-label="District map"></svg>
+        <div class="legend2"><span class="a">Safe +</span><span class="b">Leans +</span><span class="c">Leans −</span><span class="d">Safe −</span></div>
+      </div>
+      <div id="panel"></div>
+    </div>
+    <ul class="log" id="log" aria-live="polite"></ul>
+  </section>
+</main>
+<script src="js/data.js"></script>
+<script src="js/site.js"></script>
+<script src="js/election.js"></script>
+</body>
+</html>

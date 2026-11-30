@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mutual Inductance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+<style>
+  .fline { fill: none; stroke: var(--structure); stroke-width: 1.6; }
+  .loop { fill: none; stroke-width: 4; }
+  .loop.p { stroke: var(--line-strong); }
+  .loop.s { stroke: var(--line-strong); }
+  .lead { fill: none; stroke: var(--line-strong); stroke-width: 3; }
+  .card { padding: var(--space-3); border-bottom: 1px solid var(--line); }
+  .card h3 { margin: 0 0 6px; font: 600 16px/22px var(--font-display); }
+  .card .eq { font: 500 14px/24px var(--font-mono); margin: 0; }
+  .card .eq .hot { color: var(--accent-text); }
+  .card .why { margin: 8px 0 0; font: 400 14px/20px var(--font-sans); color: var(--muted); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="home" href="index.html" aria-label="Home" title="Home">
+    <svg class="ic" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h14V10"/></svg>
+  </a>
+  <h1>Mutual inductance</h1>
+  <nav class="tabs" aria-label="Simulators">
+    <a href="faraday.html">Faraday</a>
+    <a href="self-inductance.html">Self-inductance</a>
+    <a href="mutual-inductance.html" aria-current="page">Mutual inductance</a>
+    <a href="inductors-vs-capacitors.html">L vs C</a>
+  </nav>
+  <button class="icon-btn" id="theme" aria-label="Toggle theme" title="Toggle theme">
+    <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" class="fill"/></svg>
+  </button>
+</header>
+
+<main class="layout">
+  <section>
+    <div class="config">
+      <label class="slider">Gap
+        <input type="range" id="inGap" min="20" max="260" step="5" value="60">
+        <output id="outGap">3.0 cm</output>
+      </label>
+      <label class="slider">N<sub>2</sub>
+        <input type="range" id="inN" min="1" max="10" step="1" value="6">
+        <output id="outN">6</output>
+      </label>
+      <p class="note">M depends only on the coils: their size, shape, turns and how far apart they are. Changing I₁ never changes M.</p>
+    </div>
+
+    <div class="stage">
+      <svg id="scene" viewBox="0 0 800 420" role="img" aria-label="Side view of a primary coil and a secondary coil on the same axis, with magnetic field lines">
+        <defs>
+          <g id="cross"><circle r="7"/><path d="M-4-4 4 4M4-4-4 4"/></g>
+          <g id="dot"><circle r="7"/><circle class="dot" r="2.5"/></g>
+        </defs>
+        <g id="lines"></g>
+        <g id="primary"></g>
+        <g id="secondary"></g>
+        <g id="pSyms"></g>
+        <g id="sSyms"></g>
+        <g id="fArrows"></g>
+        <path id="indArrow" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- source and meter -->
+        <circle class="comp" cx="265" cy="370" r="24"/>
+        <path d="M253 370 q6 -12 12 0 t12 0" fill="none" stroke="var(--ink)" stroke-width="2"/>
+        <text class="lbl-ink" x="200" y="375">I<tspan baseline-shift="sub" font-size="10">1</tspan></text>
+        <g id="meter">
+          <circle class="comp" r="24"/>
+          <path d="M-15 4 A16 16 0 0 1 15 4" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/>
+          <line id="needle" x1="0" y1="8" x2="0" y2="-14" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
+          <circle cy="8" r="2.5" fill="var(--ink)"/>
+          <text class="lbl-ink" x="34" y="5">ε<tspan baseline-shift="sub" font-size="10">2</tspan></text>
+        </g>
+        <text class="lbl-ink" x="200" y="48">Primary</text>
+        <text class="lbl-ink" id="secLabel" x="400" y="48">Secondary</text>
+      </svg>
+    </div>
+
+    <div class="controls">
+      <div class="seg modes" role="group" aria-label="How I₁ changes">
+        <button data-mode="switch" aria-pressed="true" aria-label="Switch" title="Switch">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M3 18h5V6h13"/></svg></button>
+        <button data-mode="tri" aria-label="Triangle wave" title="Triangle wave">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M2 16 7 6l5 10 5-10 5 10"/></svg></button>
+        <button data-mode="sine" aria-label="Sine wave" title="Sine wave">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M2 12c2.5-8 5.5-8 8 0s5.5 8 8 0 3-4 4-4"/></svg></button>
+        <button data-mode="manual" aria-label="Drag by hand" title="Drag by hand">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg></button>
+      </div>
+      <button class="primary" id="sw" aria-label="Close switch" title="Close switch">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="15" r="2"/><circle cx="19" cy="15" r="2"/><path id="swIcon" d="M6.5 14 17 7"/></svg>
+        <span id="swText">Close switch</span>
+      </button>
+      <label class="slider" id="freqBox" hidden>f
+        <input type="range" id="inF" min="0.1" max="1" step="0.05" value="0.3">
+        <output id="outF">0.30 Hz</output>
+      </label>
+      <label class="slider" id="manBox" hidden>I<sub>1</sub>
+        <input type="range" id="inI" min="-2" max="2" step="0.01" value="0" style="width:200px">
+        <output id="outI">0.00 A</output>
+      </label>
+      <span class="spacer"></span>
+      <button class="icon-btn" id="play" aria-label="Pause" title="Pause">
+        <svg class="ic" viewBox="0 0 24 24"><path id="playIcon" d="M8 5v14M16 5v14"/></svg>
+      </button>
+      <button class="icon-btn" id="reset" aria-label="Reset" title="Reset">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg>
+      </button>
+    </div>
+
+    <div class="readouts">
+      <div class="ro"><div class="k">I<sub>1</sub> (A)</div><div class="v" id="vI">0.00</div><div class="bar"><i id="bI"></i></div></div>
+      <div class="ro"><div class="k">ΔI<sub>1</sub>/Δt (A/s)</div><div class="v" id="vDi">0.00</div><div class="bar"><i id="bDi"></i></div></div>
+      <div class="ro"><div class="k">M (H)</div><div class="v" id="vM">0.00</div><div class="bar"><i id="bM"></i></div></div>
+      <div class="ro"><div class="k">N<sub>2</sub>Φ<sub>21</sub> = M I<sub>1</sub> (Wb)</div><div class="v" id="vPhi">0.00</div><div class="bar"><i id="bPhi"></i></div></div>
+      <div class="ro acc"><div class="k">ε<sub>2</sub> = −M ΔI<sub>1</sub>/Δt (V)</div><div class="v" id="vE">0.00</div><div class="bar"><i id="bE"></i></div></div>
+    </div>
+
+    <div class="chart">
+      <div class="legend">
+        <span class="lp">I<sub>1</sub></span><span class="li">ε<sub>2</sub></span>
+        <span class="sign" id="scale">±2 A</span>
+      </div>
+      <svg id="chart" viewBox="0 0 800 150" preserveAspectRatio="none" aria-label="Primary current and induced EMF over time">
+        <line x1="0" y1="75" x2="800" y2="75" stroke="var(--line)" stroke-width="1"/>
+        <polyline id="trI" fill="none" stroke="var(--structure)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        <polyline id="trE" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      </svg>
+    </div>
+  </section>
+
+  <aside class="rail" aria-label="Equations">
+    <div class="card">
+      <h3>Flux follows current</h3>
+      <p class="eq">B<sub>1</sub> ∝ I<sub>1</sub>, so Φ<sub>21</sub> ∝ I<sub>1</sub></p>
+      <p class="eq">N<sub>2</sub>Φ<sub>21</sub> = M I<sub>1</sub></p>
+      <p class="eq" id="eqPhi"></p>
+      <p class="why">Φ<sub>21</sub> is the flux through one turn of coil 2 caused by the current in coil 1. M is the proportionality constant.</p>
+    </div>
+    <div class="card">
+      <h3>Faraday's law</h3>
+      <p class="eq">ε<sub>2</sub> = −N<sub>2</sub> ΔΦ<sub>21</sub>/Δt</p>
+      <p class="eq">ε<sub>2</sub> = −M ΔI<sub>1</sub>/Δt</p>
+      <p class="eq hot" id="eqE"></p>
+      <p class="why">Coil 2 only feels a changing I<sub>1</sub>. A steady I<sub>1</sub>, even a big one, gives ε<sub>2</sub> = 0.</p>
+    </div>
+    <div class="card">
+      <h3>Solve for M</h3>
+      <p class="eq">M = N<sub>2</sub>Φ<sub>21</sub> / I<sub>1</sub> = −ε<sub>2</sub> / (ΔI<sub>1</sub>/Δt)</p>
+      <p class="eq" id="eqM"></p>
+    </div>
+    <div class="card">
+      <h3>Unit: henry</h3>
+      <p class="eq">1 H = 1 Wb/A = 1 V·s/A = 1 J/A²</p>
+    </div>
+    <p class="rule"><strong>Try:</strong> with the triangle wave, I<sub>1</sub> ramps at a constant rate, so ε<sub>2</sub> comes out flat (a square wave). The sine wave gives a cosine-shaped ε<sub>2</sub>: it is biggest where I<sub>1</sub> crosses zero, not at the peaks.</p>
+  </aside>
+</main>
+
+<script src="js/theme.js"></script>
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
+  const AMP = 2;            // A, peak primary current
+  const WINDOW = 8;         // seconds of chart history
+  const M_PER_TURN = 0.06;  // H per secondary turn when every field line threads it
+
+  // ---- geometry ------------------------------------------------------------------
+  const AX = 200;                       // coil axis (y)
+  const RAD = 70;                       // coil radius as drawn
+  const PX = [200, 226, 252, 278, 304, 330];   // primary turns
+  const P_END = PX[PX.length - 1];
+  // Field lines: height h inside the primary, how far right the line reaches before
+  // it turns back (reach), and how high it loops (H).
+  const LINES = [0, 16, -16, 32, -32, 48, -48, 62, -62].map(h => {
+    const a = Math.abs(h);
+    const Lk = 400 - 5 * a, Hk = Math.min(40 + 1.4 * a, AX - a - 12);
+    return { h, Lk, Hk, reach: h === 0 ? 760 : P_END - 10 + 0.75 * Lk };
+  });
+
+  let gap = 60, N2 = 6;
+  const secX = () => Array.from({ length: N2 }, (_, i) => P_END + gap + i * 18);
+  const secCenter = () => { const xs = secX(); return (xs[0] + xs[xs.length - 1]) / 2; };
+  // Weight of each line through the secondary: 1 if it clearly reaches past it.
+  const weights = () => LINES.map(l => Math.max(0, Math.min(1, (l.reach - secCenter()) / 40)));
+  const mutual = () => M_PER_TURN * N2 * weights().reduce((a, b) => a + b, 0) / LINES.length;
+
+  function linePath({ h, Lk, Hk }) {
+    const y = AX - h;
+    if (h === 0) return `M0 ${AX} H800`;
+    const s = h > 0 ? -1 : 1;          // loop up for lines above the axis
+    const yo = y + s * Hk, x1 = PX[0], x2 = P_END, xm = (x1 + x2) / 2;
+    return `M${x1} ${y} H${x2} C${x2 + Lk} ${y} ${x2 + Lk} ${yo} ${xm} ${yo} C${x1 - Lk} ${yo} ${x1 - Lk} ${y} ${x1} ${y}`;
+  }
+
+  function ellipse(x, cls) {
+    return `<ellipse class="loop ${cls}" cx="${x}" cy="${AX}" rx="9" ry="${RAD}"/>`;
+  }
+
+  let lineEls = [], pSyms = [], sSyms = [], fArrows = [];
+  function sym(parent, type, cls, x, y) {
+    const u = document.createElementNS(NS, 'use');
+    u.setAttribute('href', '#' + type);
+    u.setAttribute('class', cls);
+    u.dataset.x = x; u.dataset.y = y;
+    parent.appendChild(u);
+    return u;
+  }
+
+  function build() {
+    $('lines').innerHTML = LINES.map(l => `<path class="fline" d="${linePath(l)}"/>`).join('');
+    lineEls = [...$('lines').children];
+    const pLead = `<path class="lead" d="M${PX[0]} ${AX + RAD} V370 H241 M${P_END} ${AX + RAD} V370 H289"/>`;
+    $('primary').innerHTML = pLead + PX.map(x => ellipse(x, 'p')).join('');
+    const xs = secX(), xc = secCenter();
+    const sLead = `<path class="lead" d="M${xs[0]} ${AX + RAD} V370 H${xc - 24} M${xs[xs.length - 1]} ${AX + RAD} V370 H${xc + 24}"/>`;
+    $('secondary').innerHTML = sLead + xs.map(x => ellipse(x, 's')).join('');
+    $('meter').setAttribute('transform', `translate(${xc} 370)`);
+    $('secLabel').setAttribute('x', Math.min(xs[0], 690));
+    // field-direction arrows inside the primary, one per line
+    $('fArrows').innerHTML = LINES.map(l =>
+      `<path d="M-6-6 3 0-6 6" fill="none" stroke="var(--structure)" stroke-width="2.4" stroke-linejoin="round" data-y="${AX - l.h}"/>`).join('');
+    fArrows = [...$('fArrows').children];
+    pSymType = sSymType = 0;
+    setSyms(1, 1);
+    $('outGap').textContent = (gap / 20).toFixed(1) + ' cm';
+    $('outN').textContent = N2;
+  }
+
+  let pSymType = 0, sSymType = 0;
+  function setSyms(ps, ss) {
+    // Side view convention: + current = top of each turn out of the page (⊙),
+    // which by the right-hand rule makes the field inside point right.
+    if (ps !== pSymType) {
+      pSymType = ps; $('pSyms').replaceChildren();
+      pSyms = PX.flatMap(x => [sym($('pSyms'), ps > 0 ? 'dot' : 'cross', 'sym-p', x, AX - RAD),
+                               sym($('pSyms'), ps > 0 ? 'cross' : 'dot', 'sym-p', x, AX + RAD)]);
+    }
+    if (ss !== sSymType) {
+      sSymType = ss; $('sSyms').replaceChildren();
+      sSyms = secX().flatMap(x => [sym($('sSyms'), ss > 0 ? 'dot' : 'cross', 'sym-i', x, AX - RAD),
+                                   sym($('sSyms'), ss > 0 ? 'cross' : 'dot', 'sym-i', x, AX + RAD)]);
+    }
+  }
+  function place(list, s, op) {
+    for (const u of list) {
+      u.setAttribute('transform', `translate(${u.dataset.x} ${u.dataset.y}) scale(${s.toFixed(3)})`);
+      u.style.opacity = op.toFixed(3);
+    }
+  }
+
+  // ---- drive ---------------------------------------------------------------------
+  let mode = 'switch', closed = false, running = true;
+  let t = 0, I = 0, dI = 0, f = 0.3, target = 0;
+  const hist = [];
+  const tri = x => { const p = ((x % 1) + 1) % 1; return p < 0.25 ? 4 * p : p < 0.75 ? 2 - 4 * p : 4 * p - 4; };
+  const triSlope = x => { const p = ((x % 1) + 1) % 1; return p < 0.25 || p >= 0.75 ? 4 : -4; };
+
+  function step(dt) {
+    t += dt;
+    if (mode === 'switch') {
+      dI = ((closed ? AMP : 0) - I) / 0.5;      // primary settles with τ = 0.5 s
+      I += dI * dt;
+    } else if (mode === 'tri') {
+      I = AMP * tri(f * t); dI = AMP * f * triSlope(f * t);
+    } else if (mode === 'sine') {
+      I = AMP * Math.sin(2 * Math.PI * f * t); dI = AMP * 2 * Math.PI * f * Math.cos(2 * Math.PI * f * t);
+    } else {
+      dI = (target - I) / 0.06;                 // follow the slider closely
+      I += dI * dt;
+    }
+    const M = mutual();
+    hist.push([t, I, -M * dI]);
+    while (hist.length && hist[0][0] < t - WINDOW) hist.shift();
+  }
+
+  const fmt = (v, n = 2) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(n);
+  const fmtS = (v, n = 2) => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(n);
+  function bar(el, v) { el.style.width = (Math.min(1, Math.abs(v)) * 100) + '%'; }
+
+  function render() {
+    const M = mutual(), e2 = -M * dI, w = weights();
+    const iMag = Math.min(1, Math.abs(I) / AMP);
+    const eScale = Math.max(0.5, ...hist.map(h => Math.abs(h[2]))) * 1.1;
+
+    // field lines: brighter for stronger current and for lines that thread coil 2
+    lineEls.forEach((el, k) => {
+      el.style.opacity = (iMag * (0.25 + 0.75 * w[k])).toFixed(3);
+      el.style.stroke = w[k] > 0.5 ? 'var(--structure)' : 'var(--line-strong)';
+    });
+    fArrows.forEach(a => {
+      a.setAttribute('transform', `translate(${P_END + 22} ${a.dataset.y}) rotate(${I >= 0 ? 0 : 180})`);
+      a.style.opacity = iMag;
+    });
+
+    if (Math.abs(I) > 0.01) setSyms(I > 0 ? 1 : -1, sSymType);
+    place(pSyms, 0.5 + 0.6 * iMag, 0.1 + 0.9 * iMag);
+    const em = Math.min(1, Math.abs(e2) / eScale);
+    if (em > 0.01) setSyms(pSymType, e2 > 0 ? 1 : -1);
+    place(sSyms, 0.5 + 0.5 * em, em < 0.02 ? 0 : 0.2 + 0.8 * em);
+
+    // induced field arrow inside coil 2 (Lenz: opposes the change)
+    const xc = secCenter(), len = 70 * em, dir = e2 >= 0 ? 1 : -1;
+    $('indArrow').setAttribute('d', len < 6 ? '' :
+      `M${xc - dir * len / 2} ${AX} H${xc + dir * len / 2} M${xc + dir * (len / 2 - 10)} ${AX - 9} L${xc + dir * len / 2} ${AX} L${xc + dir * (len / 2 - 10)} ${AX + 9}`);
+    $('needle').setAttribute('transform', `rotate(${(Math.max(-1, Math.min(1, e2 / eScale)) * 60).toFixed(1)} 0 8)`);
+
+    // readouts
+    $('vI').textContent = fmt(I); bar($('bI'), I / AMP);
+    $('vDi').textContent = fmtS(dI); bar($('bDi'), dI / 13);
+    $('vM').textContent = M.toFixed(3); bar($('bM'), M / (M_PER_TURN * 10));
+    $('vPhi').textContent = fmt(M * I, 3); bar($('bPhi'), M * I / (M_PER_TURN * 10 * AMP));
+    $('vE').textContent = fmtS(e2); bar($('bE'), e2 / eScale);
+
+    $('eqPhi').innerHTML = `${fmt(M * I, 3)} Wb = (${M.toFixed(3)} H)(${fmt(I)} A)`;
+    $('eqE').innerHTML = `${fmtS(e2)} V = −(${M.toFixed(3)} H)(${fmtS(dI)} A/s)`;
+    $('eqM').innerHTML = `M = ${M.toFixed(3)} H with N<sub>2</sub> = ${N2}, gap ${(gap / 20).toFixed(1)} cm`;
+
+    // chart
+    const t0 = t - WINDOW, X = tt => ((tt - t0) / WINDOW * 800).toFixed(1);
+    $('trI').setAttribute('points', hist.map(h => `${X(h[0])},${(75 - h[1] / AMP * 62).toFixed(1)}`).join(' '));
+    $('trE').setAttribute('points', hist.map(h => `${X(h[0])},${(75 - h[2] / eScale * 62).toFixed(1)}`).join(' '));
+    $('scale').textContent = `±${AMP} A, ±${eScale.toFixed(2)} V`;
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (running) {
+      for (let i = 0; i < 4; i++) step(dt / 4);
+      render();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---- controls --------------------------------------------------------------------
+  function setSwitch(v) {
+    closed = v;
+    const label = closed ? 'Open switch' : 'Close switch';
+    $('swText').textContent = label;
+    $('sw').setAttribute('aria-label', label); $('sw').title = label;
+    $('swIcon').setAttribute('d', closed ? 'M6.5 15H17.5' : 'M6.5 14 17 7');
+  }
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll('.modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+    $('sw').hidden = m !== 'switch';
+    $('freqBox').hidden = m !== 'tri' && m !== 'sine';
+    $('manBox').hidden = m !== 'manual';
+    reset();
+  }
+  function reset() {
+    t = 0; I = 0; dI = 0; target = 0; hist.length = 0;
+    $('inI').value = 0; $('outI').textContent = '0.00 A';
+    setSwitch(false); render();
+  }
+
+  $('sw').onclick = () => setSwitch(!closed);
+  document.querySelectorAll('.modes button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+  $('inF').oninput = e => { f = +e.target.value; $('outF').textContent = f.toFixed(2) + ' Hz'; };
+  $('inI').oninput = e => { target = +e.target.value; $('outI').textContent = fmt(target) + ' A'; };
+  $('inGap').oninput = e => { gap = +e.target.value; build(); render(); };
+  $('inN').oninput = e => { N2 = +e.target.value; build(); render(); };
+  $('play').onclick = () => {
+    running = !running;
+    const label = running ? 'Pause' : 'Play';
+    $('play').setAttribute('aria-label', label); $('play').title = label;
+    $('playIcon').setAttribute('d', running ? 'M8 5v14M16 5v14' : 'M7 4l13 8-13 8z');
+  };
+  $('reset').onclick = reset;
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && e.target === document.body && mode === 'switch') { e.preventDefault(); setSwitch(!closed); }
+  });
+
+  build();
+  reset();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

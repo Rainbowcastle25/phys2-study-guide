@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physics 2 Field Notebook</title>
+<meta name="description" content="A University Physics II (E&M) final-exam study guide: topic summaries, worked examples, misconceptions, formulas, flashcards, practice and an election game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<header id="top"></header>
+<main class="wrap">
+
+  <section class="hero">
+    <div>
+      <h1>Follow the field lines to the final.</h1>
+      <p style="margin:0 0 12px">A study guide for University Physics II (calculus-based E&amp;M), covering all 11 final-exam topics.</p>
+      <ol class="how">
+        <li><b>Read</b> a topic in the <a href="guide.html">Guide</a>: summary, worked example, traps and a memory aid.</li>
+        <li><b>Drill</b> with <a href="flashcards.html">Cards</a> and the <a href="practice.html">Practice</a> exam.</li>
+        <li><b>Campaign</b> in the <a href="election.html">Election</a> to find your weak topics.</li>
+      </ol>
+    </div>
+    <svg viewBox="0 0 240 150" role="img" aria-label="Field lines of an electric dipole">
+      <g fill="none" stroke="var(--ink)" stroke-width="1.1" opacity=".7">
+        <path d="M78 75C110 40 130 40 162 75"/><path d="M78 75C110 15 130 15 162 75"/><path d="M78 75C108 -10 132 -10 162 75"/>
+        <path d="M78 75C110 110 130 110 162 75"/><path d="M78 75C110 135 130 135 162 75"/><path d="M78 75C108 160 132 160 162 75"/><path d="M78 75H162"/>
+        <path d="M78 75H10M78 75L20 30M78 75L20 120M162 75H230M162 75L220 30M162 75L220 120"/>
+      </g>
+      <path d="M124 75l-7-4v8z" fill="var(--ink)"/><path d="M123 30l-7-4v8z" fill="var(--ink)"/><path d="M123 120l-7-4v8z" fill="var(--ink)"/>
+      <circle cx="78" cy="75" r="13" fill="var(--accent)"/><circle cx="162" cy="75" r="13" fill="var(--structure)"/>
+      <path d="M72 75h12M78 69v12M156 75h12" stroke="#fff" stroke-width="2.4"/>
+    </svg>
+  </section>
+
+  <section class="sheet">
+    <h2>How to use this guide</h2>
+    <ol class="steps">
+      <li><b>Diagnose.</b> Play one <a href="election.html">election</a> (about 10 minutes). The results screen lists the topics you missed.</li>
+      <li><b>Study.</b> Open those topics in the <a href="guide.html">Guide</a>. Read the summary, then cover the worked example's steps and try it yourself.</li>
+      <li><b>Fix traps.</b> Read each topic's "Common traps". Most lost exam points come from these.</li>
+      <li><b>Drill.</b> Use <a href="flashcards.html">Cards</a> filtered to one topic until you can answer without flipping.</li>
+      <li><b>Test.</b> Take the <a href="practice.html">Practice</a> exam under time, then print the <a href="formulas.html">formula sheet</a> for the last review.</li>
+    </ol>
+    <p class="muted" style="margin:16px 0 0">Every page works on a phone. Links like <span class="mono">practice.html?topic=ac</span> open one topic directly, which is handy for study groups. Progress stays in your own browser only.</p>
+    <p class="muted" style="margin:8px 0 0"><b>Charge sandbox:</b> click any bare part of the page background. Left click places an electron, right click a proton, and shift-click a free one that moves. Shift-click an existing charge to release or pin it. The ± bar in the corner has undo, clear and field arrows.</p>
+  </section>
+
+  <section class="pages" aria-label="Sections">
+    <a href="guide.html"><b>Guide</b><span>11 topic summaries, worked examples, traps, memory aids and a concept map</span></a>
+    <a href="formulas.html"><b>Formulas</b><span>Every equation by topic, with constants. Printable.</span></a>
+    <a href="flashcards.html"><b>Cards</b><span id="nCards">Flip cards, filtered by topic</span></a>
+    <a href="practice.html"><b>Practice</b><span id="nQs">Multiple choice and fact-checks with explanations</span></a>
+    <a href="election.html"><b>Election</b><span>Win 51 electoral votes by answering physics questions</span></a>
+    <a href="sims.html"><b>Sims</b><span>Interactive Faraday, self- and mutual-inductance simulators</span></a>
+  </section>
+
+  <section class="sheet" style="margin-top:24px">
+    <h2>Topics</h2>
+    <ul class="toc" id="toc"></ul>
+  </section>
+
+  <section class="sheet">
+    <h2>Attack plan for any E&amp;M problem</h2>
+    <ol class="steps" id="strategy"></ol>
+  </section>
+
+  <section class="sheet">
+    <h2>Constants</h2>
+    <div class="consts" id="consts"></div>
+  </section>
+
+  <section class="sheet">
+    <h2>Contributions</h2>
+    <dl class="terms" id="contrib"></dl>
+    <p class="muted" style="margin:16px 0 0;font-size:14px">Physics content follows the course topics in University Physics (Young &amp; Freedman), chapters 21–32. Every worked example was recomputed by hand. Found an error? Tell the author and it will be fixed for everyone.</p>
+  </section>
+
+</main>
+<script src="js/data.js"></script>
+<script src="js/site.js"></script>
+<script>
+(() => {
+  const { $, num } = P2u;
+  $('#toc').innerHTML = P2.topics.map((t, i) =>
+    `<li><a href="guide.html#${t.id}"><span class="n">${num(i)}</span>${t.title}<span class="d">${t.district}</span></a></li>`).join('');
+  $('#strategy').innerHTML = P2.strategy.map(([h, d]) => `<li><b>${h}.</b> ${d}</li>`).join('');
+  $('#consts').innerHTML = P2.constants.map(([k, v]) => `<div><span>${k}</span><span>${v}</span></div>`).join('');
+  $('#contrib').innerHTML = P2.contributors.map(c => `<dt>${c.name}</dt><dd>${c.role}: ${c.did}</dd>`).join('');
+  const cards = P2.topics.reduce((n, t) => n + t.cards.length, 0);
+  const qs = P2.topics.reduce((n, t) => n + t.questions.length + t.claims.length, 0);
+  $('#nCards').textContent = `${cards} flip cards, filtered by topic`;
+  $('#nQs').textContent = `${qs} questions and fact-checks with explanations`;
+})();
+</script>
+</body>
+</html>

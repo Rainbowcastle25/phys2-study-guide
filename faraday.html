@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faraday's Coils</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+<style>
+  .seg.layouts button { min-width: 64px; padding: 0 10px; }
+  .seg.layouts svg { width: 40px; height: 28px; }
+  .seg.layouts .lp { fill: none; stroke: var(--structure); stroke-width: 2; }
+  .seg.layouts .ls { fill: none; stroke: var(--accent); stroke-width: 2; }
+  .seg.layouts button[aria-pressed="true"] .lp,
+  .seg.layouts button[aria-pressed="true"] .ls { stroke: var(--paper); }
+
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="home" href="index.html" aria-label="Home" title="Home">
+    <svg class="ic" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h14V10"/></svg>
+  </a>
+  <h1>Faraday's coils</h1>
+  <nav class="tabs" aria-label="Simulators">
+    <a href="faraday.html" aria-current="page">Faraday</a>
+    <a href="self-inductance.html">Self-inductance</a>
+    <a href="mutual-inductance.html">Mutual inductance</a>
+    <a href="inductors-vs-capacitors.html">L vs C</a>
+  </nav>
+  <button class="icon-btn" id="theme" aria-label="Toggle theme" title="Toggle theme">
+    <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" class="fill"/></svg>
+  </button>
+</header>
+
+<main class="layout">
+  <section>
+    <div class="config">
+      <div class="seg layouts" role="group" aria-label="Coil layout">
+        <button data-layout="side" aria-pressed="true" aria-label="Side by side" title="Side by side">
+          <svg viewBox="0 0 40 28"><rect class="lp" x="2" y="5" width="15" height="18"/><rect class="ls" x="23" y="5" width="15" height="18"/></svg>
+        </button>
+        <button data-layout="secIn" aria-label="Secondary inside primary" title="Secondary inside primary">
+          <svg viewBox="0 0 40 28"><rect class="lp" x="3" y="2" width="34" height="24"/><rect class="ls" x="12" y="8" width="16" height="12"/></svg>
+        </button>
+        <button data-layout="priIn" aria-label="Primary inside secondary" title="Primary inside secondary">
+          <svg viewBox="0 0 40 28"><rect class="ls" x="3" y="2" width="34" height="24"/><rect class="lp" x="12" y="8" width="16" height="12"/></svg>
+        </button>
+      </div>
+      <button id="flip" aria-label="Flip battery" title="Flip battery">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M7 4 4 7M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/></svg>
+        <span id="flipText">I<sub>p</sub> cw</span>
+      </button>
+      <p class="note" id="note"></p>
+    </div>
+
+    <div class="stage">
+      <svg id="scene" viewBox="0 0 800 420" role="img" aria-label="Primary coil with battery and switch, and a secondary coil with an ammeter">
+        <defs>
+          <g id="cross"><circle r="12"/><path d="M-7-7 7 7M7-7-7 7"/></g>
+          <g id="dot"><circle r="12"/><circle class="dot" r="4"/></g>
+        </defs>
+        <g id="circuit"></g>
+        <g id="symP"></g>
+        <g id="symI"></g>
+        <path id="arrP" d="M-9-8 5 0-9 8" fill="none" stroke="var(--structure)" stroke-width="3" stroke-linejoin="round"/>
+        <path id="arrS" d="M-9-8 5 0-9 8" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/>
+        <g transform="translate(120 396)">
+          <use href="#cross" class="sym-p" transform="scale(.8)"/>
+          <text class="lbl" x="18" y="5">into page</text>
+          <use href="#dot" class="sym-p" transform="translate(110 0) scale(.8)"/>
+          <text class="lbl" x="128" y="5">out of page</text>
+          <rect x="236" y="-2" width="20" height="4" fill="var(--structure)"/>
+          <text class="lbl" x="262" y="5">due to I<tspan baseline-shift="sub" font-size="10">p</tspan></text>
+          <rect x="356" y="-2" width="20" height="4" fill="var(--accent)"/>
+          <text class="lbl" x="382" y="5">induced</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="controls">
+      <button class="primary" id="sw" aria-label="Close switch" title="Close switch">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="15" r="2"/><circle cx="19" cy="15" r="2"/><path id="swIcon" d="M6.5 14 17 7"/></svg>
+        <span id="swText">Close switch</span>
+      </button>
+      <button class="icon-btn" id="play" aria-label="Pause" title="Pause">
+        <svg class="ic" viewBox="0 0 24 24"><path id="playIcon" d="M8 5v14M16 5v14"/></svg>
+      </button>
+      <button class="icon-btn" id="reset" aria-label="Reset" title="Reset">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/></svg>
+      </button>
+      <span class="spacer"></span>
+      <span class="lbl-sm" title="Slow motion">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>
+      </span>
+      <div class="seg rates" role="group" aria-label="Slow motion">
+        <button data-rate="0.25">¼×</button>
+        <button data-rate="0.5" aria-pressed="true">½×</button>
+        <button data-rate="1">1×</button>
+      </div>
+    </div>
+
+    <div class="readouts">
+      <div class="ro"><div class="k">I<sub>primary</sub></div><div class="v" id="vIp">0.00</div><div class="bar"><i id="bIp"></i></div></div>
+      <div class="ro"><div class="k">Φ<sub>secondary</sub> (from B<sub>p</sub>)</div><div class="v" id="vPhi">0.00</div><div class="bar"><i id="bPhi"></i></div></div>
+      <div class="ro"><div class="k">ΔΦ / Δt</div><div class="v" id="vDphi">0.00</div><div class="bar"><i id="bDphi"></i></div></div>
+      <div class="ro acc"><div class="k">|ε<sub>induced</sub>| = |ΔΦ/Δt|</div><div class="v" id="vEmf">0.00</div><div class="bar"><i id="bEmf"></i></div></div>
+      <div class="ro acc"><div class="k">I<sub>induced</sub></div><div class="v" id="vIi">0.00</div><div class="bar"><i id="bIi"></i></div></div>
+    </div>
+
+    <div class="chart">
+      <div class="legend"><span class="lp">I<sub>primary</sub></span><span class="li">I<sub>induced</sub></span><span class="sign">+ = cw</span></div>
+      <svg id="chart" viewBox="0 0 800 150" preserveAspectRatio="none" aria-label="Current history">
+        <line x1="0" y1="75" x2="800" y2="75" stroke="var(--line)" stroke-width="1"/>
+        <polyline id="trP" fill="none" stroke="var(--structure)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        <polyline id="trI" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      </svg>
+    </div>
+  </section>
+
+  <aside class="rail" aria-label="What is happening">
+    <div class="phase" data-phase="rise" tabindex="0"></div>
+    <div class="phase" data-phase="steady" tabindex="0"></div>
+    <div class="phase" data-phase="fall" tabindex="0"></div>
+    <div class="phase" data-phase="off" tabindex="0"></div>
+    <p class="rule"><strong>Lenz's law:</strong> the induced current always opposes the <em>change</em> in flux, not the flux itself. Flux increasing: the induced flux points the opposite way. Flux decreasing: the induced flux points the same way.</p>
+  </aside>
+</main>
+
+<script src="js/theme.js"></script>
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
+  const TAU = 0.8;          // primary time constant L/R, in slowed-down seconds
+  const WINDOW = 10;        // seconds of history in the chart
+
+  // ---- sign conventions ------------------------------------------------------
+  // Every field/flux direction is a number: +1 = into the page (⊗), −1 = out (⊙).
+  // A loop current of +1 = clockwise as seen, which (RHR) makes +1 field inside it.
+  // d = primary current direction (+1 cw, −1 ccw; set by the battery).
+  // g = how the secondary's flux from B_p relates to B_p at the primary's center:
+  //     −1 when the secondary is outside the primary (it sees the return field),
+  //     +1 when the loops are nested (net flux points the same way as the center).
+  const SYM = s => s > 0 ? '⊗' : '⊙';
+  const WORD = s => s > 0 ? 'into the page' : 'out of the page';
+  const DIR = s => s > 0 ? 'cw' : 'ccw';
+
+  // ---- layouts ---------------------------------------------------------------
+  const grid3 = (x1, y1, x2, y2) => {
+    const xs = [0.25, 0.5, 0.75].map(f => x1 + (x2 - x1) * f);
+    const ys = [0.25, 0.5, 0.75].map(f => y1 + (y2 - y1) * f);
+    return xs.flatMap(x => ys.map(y => [x, y]));
+  };
+  // Field groups: s = +1 means "same direction as B_p at the primary's center",
+  // −1 means the return field. k = how strong that region's field is.
+  const LAYOUTS = {
+    side: {
+      g: -1,
+      pri: [120, 100, 340, 320], sec: [460, 100, 680, 320],
+      priLabel: [120, 82], secLabel: [460, 82],
+      sw: [232, 100], bat: [120, 210], amm: [680, 210],
+      fields: [
+        { s: +1, k: 1.0, pts: grid3(120, 100, 340, 320) },
+        { s: -1, k: 0.55, pts: [[400, 130], [400, 210], [400, 290]] },
+        { s: -1, k: 0.7, pts: grid3(460, 100, 680, 320) },
+      ],
+      induced: [[542, 182], [597, 182], [542, 237], [597, 237]],
+      note: d => `B<sub>p</sub> is ${SYM(d)} inside the primary and loops back ${SYM(-d)} outside it. The secondary sits outside, so its flux is <b>${SYM(-d)}</b>.`,
+    },
+    secIn: {
+      g: +1,
+      pri: [140, 60, 660, 360], sec: [280, 140, 520, 300],
+      priLabel: [140, 46], secLabel: [288, 130],
+      sw: [400, 60], bat: [140, 210], amm: [520, 220],
+      fields: [
+        { s: +1, k: 1.0, pts: [[230, 100], [400, 100], [570, 100], [200, 210], [600, 210], [230, 330], [400, 330], [570, 330]] },
+        { s: +1, k: 1.0, pts: grid3(280, 140, 520, 300) },
+      ],
+      induced: [[360, 197], [440, 197], [360, 243], [440, 243]],
+      note: d => `The secondary sits inside the primary, so it sees the same B<sub>p</sub> as the primary's center: flux <b>${SYM(d)}</b>.`,
+    },
+    priIn: {
+      g: +1,
+      pri: [280, 140, 520, 300], sec: [140, 60, 660, 360],
+      priLabel: [288, 130], secLabel: [140, 46],
+      sw: [400, 140], bat: [280, 220], amm: [660, 210],
+      fields: [
+        { s: +1, k: 1.0, pts: grid3(280, 140, 520, 300) },
+        { s: -1, k: 0.4, pts: [[400, 100], [400, 330], [210, 210], [590, 210]] },
+      ],
+      induced: [[210, 110], [590, 110], [210, 310], [590, 310]],
+      note: d => `B<sub>p</sub> is strong ${SYM(d)} inside the primary and weak ${SYM(-d)} in the ring around it. The strong part wins, so the net flux through the secondary is <b>${SYM(d)}</b>.`,
+    },
+  };
+
+  // ---- scene building --------------------------------------------------------
+  const rectPath = ([x1, y1, x2, y2]) => `M${x1} ${y1} H${x2} V${y2} H${x1} Z`;   // drawn clockwise
+
+  function buildCircuit(L, d) {
+    const [sx, sy] = L.sw, [bx, by] = L.bat, [ax, ay] = L.amm;
+    const plusTop = d > 0;   // cw current leaves the + terminal going up the left side
+    const longY = plusTop ? by - 8 : by + 8, shortY = plusTop ? by + 8 : by - 8;
+    $('circuit').innerHTML = `
+      <text class="lbl-ink" x="${L.priLabel[0]}" y="${L.priLabel[1]}">Primary</text>
+      <text class="lbl-ink" x="${L.secLabel[0]}" y="${L.secLabel[1]}">Secondary</text>
+      <path class="wire" d="${rectPath(L.pri)}"/>
+      <path class="wire" d="${rectPath(L.sec)}"/>
+      <path class="flow p" id="flowP" d="${rectPath(L.pri)}"/>
+      <path class="flow s" id="flowS" d="${rectPath(L.sec)}"/>
+      <rect x="${bx - 20}" y="${by - 28}" width="40" height="56" fill="var(--paper)"/>
+      <path d="M${bx - 18} ${longY} H${bx + 18}" stroke="var(--ink)" stroke-width="3"/>
+      <path d="M${bx - 9} ${shortY} H${bx + 9}" stroke="var(--ink)" stroke-width="6"/>
+      <text class="fig" x="${bx - 32}" y="${longY + 4}">+</text>
+      <text class="lbl" x="${bx - 52}" y="${by + 4}">ε</text>
+      <rect x="${sx - 32}" y="${sy - 12}" width="64" height="24" fill="var(--paper)"/>
+      <circle cx="${sx - 28}" cy="${sy}" r="4" fill="var(--ink)"/>
+      <circle cx="${sx + 28}" cy="${sy}" r="4" fill="var(--ink)"/>
+      <line id="blade" x1="${sx - 28}" y1="${sy}" x2="${sx + 28}" y2="${sy}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
+      <text class="lbl" x="${sx - 26}" y="${sy - 22}">S</text>
+      <circle class="comp" cx="${ax}" cy="${ay}" r="28"/>
+      <path d="M${ax - 18} ${ay + 6} A20 20 0 0 1 ${ax + 18} ${ay + 6}" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/>
+      <line id="needle" x1="${ax}" y1="${ay + 12}" x2="${ax}" y2="${ay - 16}" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="${ax}" cy="${ay + 12}" r="3" fill="var(--ink)"/>
+      <text class="lbl-ink" x="${ax - 5}" y="${ay + 24}" style="font-size:10px">A</text>`;
+  }
+
+  function sym(parent, type, cls, x, y) {
+    const u = document.createElementNS(NS, 'use');
+    u.setAttribute('href', '#' + type);
+    u.setAttribute('class', cls);
+    u.dataset.x = x; u.dataset.y = y;
+    parent.appendChild(u);
+    return u;
+  }
+  function place(list, s, op) {
+    for (const u of list) {
+      u.setAttribute('transform', `translate(${u.dataset.x} ${u.dataset.y}) scale(${s.toFixed(3)})`);
+      u.style.opacity = op.toFixed(3);
+    }
+  }
+
+  // ---- state -------------------------------------------------------------------
+  let layoutKey = 'side', d = 1, L = LAYOUTS.side;
+  let closed = false, ip = 0, dip = 0, t = 0, rate = 0.5, running = true;
+  let offP = 0, offS = 0;
+  let fieldGroups = [], iSign = 0, symI = [];
+  const hist = [];
+
+  const g = () => L.g;
+  // Induced current (normalized, +1 = cw): the induced flux is −dΦ/dt, Φ = g·d·I_p.
+  const induced = () => -g() * d * dip * TAU;
+
+  function setInduced(s) {
+    if (s === iSign) return;
+    iSign = s;
+    $('symI').replaceChildren();
+    symI = L.induced.map(([x, y]) => sym($('symI'), s > 0 ? 'cross' : 'dot', 'sym-i', x, y));
+  }
+
+  function buildPhases() {
+    const bp = d, phi = g() * d;
+    const html = {
+      rise: { title: 'Switch closed, I<sub>p</sub> rising', obs: 'Obs 1',
+        chain: [`I<sub>p</sub> ↑ ${DIR(d)} → B<sub>p</sub> ${SYM(bp)} ↑`,
+                `Φ<sub>sec</sub> ${SYM(phi)} increasing`,
+                `Φ<sub>ind</sub> ${SYM(-phi)} → I<sub>ind</sub> ${DIR(-phi)}`],
+        why: `The secondary had no flux and doesn't want any. Its induced flux points the opposite way (${WORD(-phi)}) to cancel the new flux. Thumb ${WORD(-phi)}, so your fingers curl ${DIR(-phi)}.` },
+      steady: { title: 'Steady current', obs: 'Obs 2',
+        chain: [`I<sub>p</sub> constant → B<sub>p</sub> ${SYM(bp)} constant`,
+                `Φ<sub>sec</sub> ${SYM(phi)} not changing`,
+                `none → ammeter 0`],
+        why: 'Flux still passes through the secondary, but only a changing flux induces an EMF. No change means no action, so there is no reaction.' },
+      fall: { title: 'Switch opened, I<sub>p</sub> falling', obs: 'Obs 3',
+        chain: [`I<sub>p</sub> ↓ ${DIR(d)} → B<sub>p</sub> ${SYM(bp)} ↓`,
+                `Φ<sub>sec</sub> ${SYM(phi)} decreasing`,
+                `Φ<sub>ind</sub> ${SYM(phi)} → I<sub>ind</sub> ${DIR(phi)}`],
+        why: `The secondary had flux and doesn't want to lose it. Its induced flux points the same way (${WORD(phi)}) to replace what is fading. Thumb ${WORD(phi)}, so your fingers curl ${DIR(phi)} and the ammeter swings the other way.` },
+      off: { title: 'Off', obs: '',
+        chain: ['I<sub>p</sub> = 0 → B<sub>p</sub> = 0', 'Φ<sub>sec</sub> = 0, not changing', 'none → ammeter 0'],
+        why: 'Nothing is changing. Close the switch to start.' },
+    };
+    document.querySelectorAll('.phase').forEach(el => {
+      const p = html[el.dataset.phase];
+      const [a, b, c] = p.chain;
+      el.innerHTML = `
+        <h3><span>${p.title}</span>${p.obs ? ` <span class="obs">${p.obs}</span>` : ''}</h3>
+        <ul class="chain">
+          <li><b>Primary</b><span>${a}</span></li>
+          <li><b>Action</b><span>${b}</span></li>
+          <li class="hot"><b>Reaction</b><span>${c}</span></li>
+        </ul>
+        <p class="why">${p.why}</p>`;
+    });
+  }
+
+  function applyConfig() {
+    L = LAYOUTS[layoutKey];
+    buildCircuit(L, d);
+    $('symP').replaceChildren();
+    fieldGroups = L.fields.map(f => ({
+      ...f,
+      els: f.pts.map(([x, y]) => sym($('symP'), f.s * d > 0 ? 'cross' : 'dot', 'sym-p', x, y)),
+    }));
+    iSign = 0; setInduced(1);
+    $('note').innerHTML = L.note(d);
+    $('flipText').innerHTML = `I<sub>p</sub> ${DIR(d)}`;
+    document.querySelectorAll('.layouts button').forEach(b =>
+      b.setAttribute('aria-pressed', b.dataset.layout === layoutKey));
+    buildPhases();
+    lastPhase = null;
+    reset();
+  }
+
+  function phase() {
+    if (closed) return ip < 0.97 ? 'rise' : 'steady';
+    return ip > 0.03 ? 'fall' : 'off';
+  }
+
+  function step(dt) {
+    const target = closed ? 1 : 0;
+    dip = (target - ip) / TAU;               // dI/dt for an RL circuit
+    ip += dip * dt;
+    if (Math.abs(ip - target) < 1e-4) ip = target;
+    t += dt;
+    hist.push([t, d * ip, induced()]);
+    while (hist.length && hist[0][0] < t - WINDOW) hist.shift();
+  }
+
+  function bar(el, v) { el.style.width = (Math.min(1, Math.abs(v)) * 100) + '%'; }
+  const ICON_CW = '<svg class="ic sm" viewBox="0 0 24 24" aria-label="clockwise"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4.5h-4.5"/></svg>';
+  const ICON_CCW = '<svg class="ic sm" viewBox="0 0 24 24" aria-label="counterclockwise"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4.5h4.5"/></svg>';
+  const dirIcon = s => s > 0 ? ICON_CW : ICON_CCW;
+
+  let lastPhase = null;
+  function render(realDt) {
+    const ii = induced();
+    const [px1, py1, px2] = L.pri, [sx1, , sx2, sy2] = L.sec;
+
+    // current flow (dashes move along the path for cw, backwards for ccw)
+    offP = (offP - d * ip * 160 * realDt) % 3200;
+    offS = (offS - ii * 160 * realDt) % 3200;
+    $('flowP').style.strokeDashoffset = offP;
+    $('flowS').style.strokeDashoffset = offS;
+    $('flowP').style.opacity = Math.min(1, ip * 1.2);
+    $('flowS').style.opacity = Math.min(1, Math.abs(ii) * 1.5);
+
+    // arrows: primary on its top edge, secondary on its bottom edge
+    $('arrP').setAttribute('transform', `translate(${px2 - 40} ${py1}) rotate(${d > 0 ? 0 : 180})`);
+    $('arrP').style.opacity = Math.min(1, ip * 1.5);
+    $('arrS').setAttribute('transform', `translate(${sx1 + (sx2 - sx1) * 0.35} ${sy2}) rotate(${ii >= 0 ? 180 : 0})`);
+    $('arrS').style.opacity = Math.min(1, Math.abs(ii) * 2);
+
+    // field symbols
+    for (const f of fieldGroups) place(f.els, 0.3 + 0.7 * f.k * ip, 0.08 + 0.92 * f.k * ip);
+    if (Math.abs(ii) > 0.005) setInduced(ii > 0 ? 1 : -1);
+    const m = Math.min(1, Math.abs(ii));
+    place(symI, 0.3 + 0.9 * m, m < 0.02 ? 0 : 0.25 + 0.75 * m);
+
+    // switch blade + ammeter needle
+    const [swx, swy] = L.sw, [ax, ay] = L.amm;
+    $('blade').setAttribute('x2', closed ? swx + 28 : swx + 20);
+    $('blade').setAttribute('y2', closed ? swy : swy - 28);
+    $('needle').setAttribute('transform', `rotate(${(ii * 60).toFixed(1)} ${ax} ${ay + 12})`);
+
+    // readouts
+    const phi = g() * d * ip;
+    $('vIp').innerHTML = ip.toFixed(2) + (ip > 0.005 ? dirIcon(d) : ''); bar($('bIp'), ip);
+    $('vPhi').textContent = ip.toFixed(2) + (ip > 0.005 ? ' ' + SYM(phi) : ''); bar($('bPhi'), ip);
+    const rateMag = Math.abs(dip * TAU);
+    $('vDphi').textContent = rateMag.toFixed(2) + (rateMag > 0.005 ? (dip > 0 ? ' ↑' : ' ↓') : ''); bar($('bDphi'), rateMag);
+    $('vEmf').textContent = rateMag.toFixed(2); bar($('bEmf'), rateMag);
+    $('vIi').innerHTML = Math.abs(ii).toFixed(2) + (Math.abs(ii) < 0.005 ? '' : dirIcon(ii)); bar($('bIi'), ii);
+
+    // chart (+ = cw)
+    const t0 = t - WINDOW;
+    const pts = k => hist.map(h => `${((h[0] - t0) / WINDOW * 800).toFixed(1)},${(75 - h[k] * 62).toFixed(1)}`).join(' ');
+    $('trP').setAttribute('points', pts(1));
+    $('trI').setAttribute('points', pts(2));
+
+    // phase rail
+    const ph = phase();
+    if (ph !== lastPhase) {
+      lastPhase = ph;
+      document.querySelectorAll('.phase').forEach(el => {
+        if (el.dataset.phase === ph) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current');
+      });
+    }
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const realDt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (running) {
+      const simDt = realDt * rate;
+      for (let i = 0; i < 4; i++) step(simDt / 4);
+      render(realDt * rate);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---- controls ----------------------------------------------------------------
+  function setSwitch(v) {
+    closed = v;
+    const label = closed ? 'Open switch' : 'Close switch';
+    $('swText').textContent = label;
+    $('sw').setAttribute('aria-label', label);
+    $('sw').title = label;
+    $('swIcon').setAttribute('d', closed ? 'M6.5 15H17.5' : 'M6.5 14 17 7');
+  }
+  function reset() { setSwitch(false); ip = 0; dip = 0; hist.length = 0; render(0); }
+
+  $('sw').onclick = () => setSwitch(!closed);
+  $('play').onclick = () => {
+    running = !running;
+    const label = running ? 'Pause' : 'Play';
+    $('play').setAttribute('aria-label', label); $('play').title = label;
+    $('playIcon').setAttribute('d', running ? 'M8 5v14M16 5v14' : 'M7 4l13 8-13 8z');
+    if (!running) render(0);
+  };
+  $('reset').onclick = reset;
+  $('flip').onclick = () => { d = -d; applyConfig(); };
+  document.querySelectorAll('.layouts button').forEach(b => b.onclick = () => { layoutKey = b.dataset.layout; applyConfig(); });
+  document.querySelectorAll('.rates button').forEach(b => b.onclick = () => {
+    rate = +b.dataset.rate;
+    document.querySelectorAll('.rates button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); setSwitch(!closed); }
+  });
+  // clicking a phase card jumps the circuit into that situation
+  const jump = p => {
+    if (p === 'rise') { ip = 0; setSwitch(true); }
+    if (p === 'steady') { ip = 1; setSwitch(true); }
+    if (p === 'fall') { ip = 1; setSwitch(false); }
+    if (p === 'off') { ip = 0; setSwitch(false); }
+  };
+  document.querySelectorAll('.phase').forEach(el => {
+    el.onclick = () => jump(el.dataset.phase);
+    el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jump(el.dataset.phase); } };
+  });
+
+  applyConfig();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

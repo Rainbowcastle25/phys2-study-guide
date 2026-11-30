@@ -404,7 +404,7 @@
       <button data-a="clear" aria-label="Clear charges" title="Clear">✕</button>
       <button data-a="help" aria-label="How it works" title="How it works">?</button>
     </div>
-    <div class="fb-help" tabindex="0" aria-label="Charge sandbox help">
+    <div class="fb-help" role="region" tabindex="0" aria-label="Charge sandbox help">
       <b>Charge sandbox.</b> Click any bare part of the page (not a panel):
       <ul>
         <li><b>Left click</b>: electron. <b>Right click</b>: proton. Both stay pinned (square frame).</li>

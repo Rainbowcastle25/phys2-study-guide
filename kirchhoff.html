@@ -10,8 +10,8 @@
 <link rel="stylesheet" href="css/site.css">
 <style>
   main { max-width: 1200px; margin: 0 auto; }
-  :root, [data-theme="light"] { --l0: #7b3fb5; --l1: #2f7a4f; --l2: #b26a00; }
-  [data-theme="dark"] { --l0: #c39bff; --l1: #6ccf96; --l2: #ffb547; }
+  :root, [data-theme="light"] { --l0: #7b3fb5; --l1: #2f7a4f; --l2: #b26a00; --l3: #0f7f8a; --l4: #c2417a; --l5: #5f7a00; --l6: #8a5a2b; }
+  [data-theme="dark"] { --l0: #c39bff; --l1: #6ccf96; --l2: #ffb547; --l3: #5fd4de; --l4: #ff8fc0; --l5: #c4e05a; --l6: #e0a878; }
 
   .config .name { font: 700 18px var(--font-display); }
   button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
@@ -30,13 +30,23 @@
   .k-node { fill: var(--ink); }
   .k-start { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
   .k-nl { font: italic 600 16px var(--font-sans); fill: var(--muted); }
-  @media (max-width: 640px) { .k-val, .k-cur, .k-loop text { font-size: 21px; } .k-val .nm { display: none; } .k-nl { font-size: 22px; } }
-  .k-loop path { fill: none; stroke-width: 2.5; }
-  .k-loop .hd { stroke: none; }
-  .k-loop text { font: 700 14px var(--font-mono); }
-  .k-loop.l0 path { stroke: var(--l0); } .k-loop.l0 .hd, .k-loop.l0 text { fill: var(--l0); }
-  .k-loop.l1 path { stroke: var(--l1); } .k-loop.l1 .hd, .k-loop.l1 text { fill: var(--l1); }
-  .k-loop.l2 path { stroke: var(--l2); } .k-loop.l2 .hd, .k-loop.l2 text { fill: var(--l2); }
+  @media (max-width: 640px) { .k-val, .k-cur, .k-trace text { font-size: 21px; } .k-val .nm { display: none; } .k-nl { font-size: 22px; } }
+  .k-trace { opacity: .45; transition: opacity 150ms ease-out; }
+  .k-trace.big { opacity: .3; }
+  .k-trace.on { opacity: 1; } .k-trace.off { opacity: .08; }
+  .k-trace path { fill: none; stroke: var(--lc); stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }
+  .k-trace.on path:first-child { stroke-opacity: .55; }
+  .k-trace .hd { fill: var(--lc); stroke: none; }
+  .k-trace circle { fill: var(--lc); }
+  .k-trace text { font: 700 13px var(--font-mono); fill: var(--paper); }
+
+  .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 var(--space-3) var(--space-3); }
+  .chips[hidden] { display: none; }
+  .chips .muted { font: 500 13px var(--font-sans); margin-right: 4px; }
+  .chips .sep { width: 1px; height: 24px; background: var(--line-strong); margin: 0 4px; }
+  .chips button { min-height: 32px; width: 36px; padding: 0; justify-content: center; font: 700 14px var(--font-mono);
+    color: var(--lc); border: 2px solid var(--lc); background: var(--surface); }
+  .chips button[aria-pressed="true"] { background: var(--lc); color: var(--surface); }
 
   /* answer rail */
   .rail h2 { margin: 0; padding: var(--space-3) var(--space-3) 4px; font: 700 18px var(--font-display); }
@@ -68,15 +78,18 @@
   .eq li i { font: italic 400 13px var(--font-sans); color: var(--muted); margin-left: auto; white-space: nowrap; }
   .eq li.skip { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-strong); }
   .eq li.skip i { text-decoration: none; }
-  .lp { border-left: 3px solid; padding: 4px 0 4px var(--space-3); margin-bottom: var(--space-3); }
-  .lp.l0 { border-color: var(--l0); } .lp.l1 { border-color: var(--l1); } .lp.l2 { border-color: var(--l2); }
-  .lh { font: 700 15px var(--font-display); margin-bottom: 2px; }
-  .lp.l0 .lh { color: var(--l0); } .lp.l1 .lh { color: var(--l1); } .lp.l2 .lh { color: var(--l2); }
-  .lh .muted { font: italic 400 14px var(--font-sans); margin-left: 6px; }
+  .work h4 { font: 600 15px var(--font-display); margin: var(--space-3) 0 var(--space-2); }
+  .work h4 .muted { font: 500 13px var(--font-mono); margin-left: 4px; }
+  .lp { display: block; width: 100%; text-align: left; min-height: 0; font: inherit; color: var(--ink); background: none;
+    border: 0; border-left: 4px solid var(--lc); border-radius: 0; padding: 4px 0 4px var(--space-3); margin-bottom: var(--space-3); }
+  .lp:hover { background: var(--paper); }
+  .lp.on { background: color-mix(in srgb, var(--lc) 12%, transparent); }
+  .lp > span { display: block; }
+  .lh { font: 700 15px var(--font-display); margin-bottom: 2px; color: var(--lc); }
+  .lh .muted { display: inline; font: italic 400 14px var(--font-sans); margin-left: 6px; }
   .lp .m { font: 500 15px var(--font-mono); margin: 0; overflow-x: auto; white-space: nowrap; }
   .lp .m.r { font-weight: 600; }
   .lp .why { font: 400 13px var(--font-sans); color: var(--muted); margin: 2px 0 4px; padding: 0; background: none; border: 0; }
-  .c0 { color: var(--l0) !important; } .c1 { color: var(--l1) !important; } .c2 { color: var(--l2) !important; }
   .rt { border-collapse: collapse; width: 100%; font: 400 14px var(--font-mono); }
   .rt th { font: 500 13px var(--font-sans); color: var(--muted); text-align: left; }
   .rt th, .rt td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -119,6 +132,7 @@
   <div class="layout">
     <div class="stage">
       <svg id="kSvg" viewBox="-20 0 680 350" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Circuit"></svg>
+      <div class="chips" id="kChips" hidden></div>
     </div>
     <aside class="rail" aria-label="Your answers">
       <h2>Your answers</h2>

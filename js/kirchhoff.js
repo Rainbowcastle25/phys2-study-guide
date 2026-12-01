@@ -155,6 +155,7 @@
       }
       c.I = solve(c);
       if (!c.I) continue;
+      c.all = allLoops(c);
       const bad = c.I.some((I, i) => Math.abs(I) > 15 || (Math.abs(I) < 0.02 && !(c.balanced && i === 4)));
       if (bad) continue;
       return c;
@@ -256,6 +257,52 @@
     return { terms, coef: coef.map(x => x * flip), emf: emf * flip, path };
   }
 
+  // Every simple loop in the circuit, walked clockwise. The template's window loops
+  // come first (enough for the equations); the bigger loops follow, smallest first.
+  function loopPoly(c, edges) {
+    const pts = [];
+    for (const [bi, s] of edges) {
+      const path = s > 0 ? c.branches[bi].path : c.branches[bi].path.slice().reverse();
+      for (const q of path) { const l = pts[pts.length - 1]; if (!l || l[0] !== q[0] || l[1] !== q[1]) pts.push(q); }
+    }
+    const f = pts[0], l = pts[pts.length - 1];
+    if (pts.length > 1 && f[0] === l[0] && f[1] === l[1]) pts.pop();
+    return pts;
+  }
+  // Positive for a clockwise loop on screen (y points down).
+  function area(pts) {
+    let s = 0;
+    pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; s += p[0] * q[1] - q[0] * p[1]; });
+    return s / 2;
+  }
+
+  function allLoops(c) {
+    const seen = new Set(), windows = [], big = [];
+    const add = (edges, win) => {
+      const k = edges.map(e => e[0]).sort((x, y) => x - y).join(',');
+      if (seen.has(k)) return;
+      seen.add(k);
+      let pts = loopPoly(c, edges);
+      if (area(pts) < 0) { edges = edges.slice().reverse().map(([b, s]) => [b, -s]); pts = loopPoly(c, edges); }
+      (win ? windows : big).push({ edges, pts, window: win });
+    };
+    c.loops.forEach(l => add(l.edges, true));
+    // Depth-first search from each node, keeping only loops whose lowest node is the start.
+    for (let s = 0; s < c.nodes.length; s++) {
+      const walk = (u, edges, visited) => c.branches.forEach((br, bi) => {
+        if (edges.some(e => e[0] === bi)) return;
+        let v, dir;
+        if (br.a === u) { v = br.b; dir = 1; } else if (br.b === u) { v = br.a; dir = -1; } else return;
+        const next = edges.concat([[bi, dir]]);
+        if (v === s) add(next, false);
+        else if (v > s && !visited.has(v)) walk(v, next, new Set(visited).add(v));
+      });
+      walk(s, [], new Set([s]));
+    }
+    big.sort((p, q) => p.edges.length - q.edges.length || area(p.pts) - area(q.pts));
+    return windows.concat(big);
+  }
+
   function fmt(v) {
     if (Math.abs(v) < 5e-10) return '0';
     const a = Math.abs(v);
@@ -263,13 +310,13 @@
     return (v < 0 ? '−' : '') + s.replace(/\.?0+$/, '');
   }
 
-  const api = { TEMPLATES, build, solve, junctions, loopTerms, fmt, gauss };
+  const api = { TEMPLATES, build, solve, junctions, loopTerms, allLoops, area, fmt, gauss };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   // ---- browser UI ---------------------------------------------------------------
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  let circuit = null, showLoops = false, showAnswer = false;
+  let circuit = null, showLoops = false, showAnswer = false, focus = null;
 
   function at(path, seg, f) {
     const [x1, y1] = path[seg], [x2, y2] = path[seg + 1];
@@ -311,16 +358,47 @@
       `<text class="k-sign" x="${plus.x.toFixed(1)}" y="${plus.y.toFixed(1)}" text-anchor="middle">+</text>`;
   }
 
-  function loopMarker(l, i) {
-    const r = 19, cx = l.cx, cy = l.cy;
-    // clockwise arc from about 10 o'clock round to 8 o'clock, arrowhead at the end
-    const a0 = -150 * Math.PI / 180, a1 = 150 * Math.PI / 180;
-    const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0), x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
-    const tx = -Math.sin(a1), ty = Math.cos(a1);                 // clockwise tangent at the end
-    const nx = Math.cos(a1), ny = Math.sin(a1);
-    const head = `M${x1 + tx * 7} ${y1 + ty * 7} L${x1 - nx * 5} ${y1 - ny * 5} L${x1 + nx * 5} ${y1 + ny * 5} Z`;
-    return `<g class="k-loop l${i}"><path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 1 1 ${x1.toFixed(1)} ${y1.toFixed(1)}"/>` +
-      `<path class="hd" d="${head}"/><text x="${cx}" y="${cy + 5}" text-anchor="middle">${i + 1}</text></g>`;
+  // Shift a clockwise loop polygon inward by d so each loop gets its own lane.
+  // Shift a clockwise loop polygon inward by d so each loop gets its own lane.
+  // Sharp corners get a bevel (two points) instead of a long miter spike.
+  function inset(pts, d) {
+    const n = pts.length, out = [];
+    if (n < 3) return pts;
+    pts.forEach((q, i) => {
+      const p = pts[(i - 1 + n) % n], r = pts[(i + 1) % n];
+      const l1 = Math.hypot(q[0] - p[0], q[1] - p[1]), l2 = Math.hypot(r[0] - q[0], r[1] - q[1]);
+      const a = [-(q[1] - p[1]) / l1, (q[0] - p[0]) / l1], b = [-(r[1] - q[1]) / l2, (r[0] - q[0]) / l2];
+      let mx = a[0] + b[0], my = a[1] + b[1];
+      const ml = Math.hypot(mx, my) || 1; mx /= ml; my /= ml;
+      const cos = mx * a[0] + my * a[1];
+      if (cos > 0.7) out.push([q[0] + mx * d / cos, q[1] + my * d / cos]);
+      else out.push([q[0] + a[0] * d, q[1] + a[1] * d], [q[0] + b[0] * d, q[1] + b[1] * d]);
+    });
+    return out;
+  }
+
+  function trace(l, i) {
+    const d = l.window ? 7 : 7 + 4 * (i - circuit.loops.length + 1);
+    const pts = l.pts.length < 3 ? l.pts : inset(l.pts, d);
+    const cls = (l.window ? '' : ' big') + (focus === null ? '' : focus === i ? ' on' : ' off');
+    let g = `<g class="k-trace${cls}" style="--lc: var(--l${i})"><path d="M${pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L')} Z"/>`;
+    let best = -1, bestLen = 0;
+    pts.forEach((p, k) => {
+      const q = pts[(k + 1) % pts.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (L > bestLen) { bestLen = L; best = k; }
+      if (L < 70) return;
+      // chevron showing the clockwise walk
+      const ux = (q[0] - p[0]) / L, uy = (q[1] - p[1]) / L, f = L > 200 ? [0.3, 0.75] : [0.35];
+      f.forEach(t => {
+        const x = p[0] + (q[0] - p[0]) * t, y = p[1] + (q[1] - p[1]) * t;
+        g += `<path class="hd" d="M${(x + ux * 6).toFixed(1)} ${(y + uy * 6).toFixed(1)} L${(x - ux * 5 - uy * 6).toFixed(1)} ${(y - uy * 5 + ux * 6).toFixed(1)} L${(x - ux * 5 + uy * 6).toFixed(1)} ${(y - uy * 5 - ux * 6).toFixed(1)} Z"/>`;
+      });
+    });
+    const p = pts[best], q = pts[(best + 1) % pts.length];
+    const t = [0.5, 0.3, 0.7, 0.4, 0.6, 0.2, 0.8][i % 7];   // spread badges out
+    const x = p[0] + (q[0] - p[0]) * t, y = p[1] + (q[1] - p[1]) * t;
+    g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10"/><text x="${x.toFixed(1)}" y="${(y + 4.5).toFixed(1)}" text-anchor="middle">${i + 1}</text></g>`;
+    return g;
   }
 
   function draw() {
@@ -352,8 +430,14 @@
         : `<circle class="k-node" cx="${nd.x}" cy="${nd.y}" r="5.5"/>`;
       nodes += `<text class="k-nl" x="${nd.x + nd.dx}" y="${nd.y + nd.dy}" text-anchor="middle">${NODE[i]}</text>`;
     });
-    const loops = showLoops ? c.loops.map(loopMarker).join('') : '';
-    $('kSvg').innerHTML = wires + parts + nodes + labels + arrows + loops;
+    let traces = '';
+    if (showLoops) {
+      // traces sit under the wires; the highlighted loop is drawn last so it is on top
+      const order = c.all.map((l, i) => i).filter(i => i !== focus);
+      if (focus !== null) order.push(focus);
+      traces = order.map(i => trace(c.all[i], i)).join('');
+    }
+    $('kSvg').innerHTML = traces + wires + parts + nodes + labels + arrows;
     $('kSvg').setAttribute('aria-label', `${c.name} circuit with ${c.branches.length} branch currents`);
   }
 
@@ -387,7 +471,7 @@
     }
     h += `<h3>${js.length ? 3 : 2} · Loop rule <span class="muted">ΣΔV = 0 around any closed loop</span></h3>` +
       '<p class="rules">Walk each loop clockwise. Resistor <b>with</b> the arrow: −IR, <b>against</b> it: +IR. Battery − → +: +ℰ, + → −: −ℰ.</p>';
-    c.loops.forEach((l, i) => {
+    const card = (l, i) => {
       const lt = loopTerms(c, l);
       let walk = '';
       lt.terms.forEach((t, j) => {
@@ -397,10 +481,20 @@
       const why = lt.terms.map(t => t.k === 'R'
         ? `${t.e.name}: ${t.sign < 0 ? 'with' : 'against'} ${names[t.br]}`
         : `${t.e.name}: ${t.sign > 0 ? '− → +' : '+ → −'}`).join(' · ');
-      h += `<div class="lp l${i}"><div class="lh">Loop ${i + 1} <span class="muted">${lt.path.join(' → ')}</span></div>` +
-        `<p class="m">${walk} = 0</p><p class="why">${why}</p>` +
-        `<p class="m r">${lhs(lt.coef, names)} = ${fmt(lt.emf)}</p></div>`;
-    });
+      return `<button type="button" class="lp${focus === i ? ' on' : ''}" data-loop="${i}" aria-pressed="${focus === i}" style="--lc: var(--l${i})">` +
+        `<span class="lh">Loop ${i + 1} <span class="muted">${lt.path.join(' → ')}</span></span>` +
+        `<span class="m">${walk} = 0</span><span class="why">${why}</span>` +
+        `<span class="m r">${lhs(lt.coef, names)} = ${fmt(lt.emf)}</span></button>`;
+    };
+    const need = c.loops.length, extra = c.all.length - need;
+    h += `<p class="rules">Tap a loop to highlight its trace on the circuit.</p>`;
+    h += `<h4>Loops you need <span class="muted">${need}</span></h4>` + c.all.slice(0, need).map(card).join('');
+    if (extra) {
+      h += `<h4>Bigger loops <span class="muted">${extra}</span></h4>` +
+        '<p class="rules">These run around more than one window. Each one is a sum of the loops above, so it adds no new information, ' +
+        'but you can use one in place of a window loop, or plug your answers in to check them.</p>' +
+        c.all.slice(need).map((l, k) => card(l, need + k)).join('');
+    }
     h += `<p class="rules">${nb === 1 ? 'Solve for I₁. ' : `${nb} equations, ${nb} unknowns: substitute the junction equations into the loop equations and solve. `}` +
       'A negative answer means the current really flows against your arrow, and that is fine.</p>';
     return h;
@@ -416,7 +510,7 @@
     h += '</ul>';
     if (c.balanced) h += `<p class="rules"><b>Balanced bridge:</b> R₁/R₂ = R₃/R₄, so b and d sit at the same potential and no current crosses the middle (${names[4]} = 0).</p>`;
     h += '<h3>Check the loops</h3><ul class="eq">';
-    c.loops.forEach((l, i) => {
+    c.all.forEach((l, i) => {
       const lt = loopTerms(c, l);
       let sum = 0, s = '';
       lt.terms.forEach((t, j) => {
@@ -425,7 +519,7 @@
         const sg = t.sign < 0 ? (j ? ' − ' : '−') : (j ? ' + ' : '');
         s += t.k === 'R' ? `${sg}${t.e.v}(${fmt(c.I[t.br])})` : `${sg}${t.e.v}`;
       });
-      h += `<li><b class="c${i}">${i + 1}</b>${s} = ${fmt(sum)} ✓</li>`;
+      h += `<li><b style="color: var(--l${i})">${i + 1}</b>${s} = ${fmt(sum)} ✓</li>`;
     });
     h += '</ul><h3>Each resistor</h3><table class="rt"><tr><th></th><th>|I|</th><th>ΔV = |I|R</th><th>P = I²R</th></tr>';
     c.branches.forEach((br, k) => br.els.filter(e => e.k === 'R').forEach(e => {
@@ -438,6 +532,11 @@
   function render() {
     draw();
     $('kSteps').innerHTML = showLoops ? stepsHtml() : '';
+    $('kChips').hidden = !showLoops;
+    $('kChips').innerHTML = showLoops ? '<span class="muted">Loops</span>' + circuit.all.map((l, i) =>
+      `${i === circuit.loops.length ? '<span class="sep" aria-hidden="true"></span>' : ''}` +
+      `<button type="button" data-loop="${i}" aria-pressed="${focus === i}" style="--lc: var(--l${i})" ` +
+      `title="Loop ${i + 1}${l.window ? '' : ' (bigger loop)'}">${i + 1}</button>`).join('') : '';
     $('kAnswer').innerHTML = showAnswer ? answerHtml() : '';
     $('kLoops').setAttribute('aria-pressed', showLoops);
     $('kShow').setAttribute('aria-pressed', showAnswer);
@@ -474,7 +573,7 @@
     let key = sel === 'random' ? pick(keys) : sel;
     if (sel === 'random' && circuit && keys.length > 1) while (key === circuit.key) key = pick(keys);
     circuit = build(key);
-    showLoops = false; showAnswer = false;
+    showLoops = false; showAnswer = false; focus = null;
     $('kName').textContent = circuit.name;
     inputs(); render();
   }
@@ -484,7 +583,16 @@
       Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}">${esc(t.name)}</option>`).join('');
     $('kNew').addEventListener('click', fresh);
     $('kType').addEventListener('change', fresh);
-    $('kLoops').addEventListener('click', () => { showLoops = !showLoops; render(); });
+    $('kLoops').addEventListener('click', () => { showLoops = !showLoops; focus = null; render(); });
+    const pickLoop = e => {
+      const b = e.target.closest('[data-loop]');
+      if (!b) return;
+      const i = +b.dataset.loop;
+      focus = focus === i ? null : i;
+      render();
+    };
+    $('kSteps').addEventListener('click', pickLoop);
+    $('kChips').addEventListener('click', pickLoop);
     $('kShow').addEventListener('click', () => { showAnswer = !showAnswer; render(); });
     $('kCheck').addEventListener('click', check);
     $('kInputs').addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
@@ -492,6 +600,11 @@
     const q = new URLSearchParams(location.search);
     if (TEMPLATES[q.get('type')]) $('kType').value = q.get('type');
     fresh();
-    if (q.has('loops') || q.has('answer')) { showLoops = q.has('loops'); showAnswer = q.has('answer'); render(); }
+    if (q.has('loops') || q.has('answer')) {
+      showLoops = q.has('loops'); showAnswer = q.has('answer');
+      const f = +q.get('loops') - 1;                       // ?loops=4 highlights loop 4
+      if (showLoops && f >= 0 && f < circuit.all.length) focus = f;
+      render();
+    }
   });
 })();

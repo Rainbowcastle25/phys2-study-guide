@@ -811,7 +811,7 @@
         `<button type="button" class="jc" data-junction="${i}" aria-pressed="${jfocus === i}" title="Junction ${j.node}">${j.node}</button>`).join('');
       if (jfocus !== null) {
         const j = js[jfocus], side = ks => listSide(c, ks);
-        const num = ks => ks.length ? ks.map(k => c.I[k] < 0 ? `(${fmt(c.I[k])})` : fmt(c.I[k])).join(' + ') : '0';
+        const num = ks => ks.length ? ks.map(k => { const f = fmt(c.I[k]); return f.startsWith('−') ? `(${f})` : f; }).join(' + ') : '0';
         h += `<span class="jeq"><span class="jin">${side(j.ins)}</span> = <span class="jout">${side(j.outs)}</span>` +
           (showAnswer ? ` <span class="muted">→ ${num(j.ins)} ≈ ${num(j.outs)}</span>` : '') + '</span>';
       }

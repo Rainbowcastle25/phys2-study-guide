@@ -30,7 +30,13 @@ deployed from `main`).
   (⊙/⊗), and an optional uniform B₀ that adds the q v × B force.
 - `sims.html`: list of the interactive simulators (`faraday.html`,
   `self-inductance.html`, `mutual-inductance.html`,
-  `inductors-vs-capacitors.html`).
+  `inductors-vs-capacitors.html`, `kirchhoff.html`).
+- `kirchhoff.html` + `js/kirchhoff.js`: random DC circuits (single loop, two loops,
+  series–parallel, four parallel branches, three-loop ladder, Wheatstone bridge, sometimes
+  balanced). Type in the branch currents and check them, or reveal the junction and loop
+  equations (each loop walked term by term) and the solved answer with a loop check.
+  `node tests/kirchhoff.test.js` builds thousands of random circuits and checks that every
+  solution satisfies both rules.
 
 ## Editing content
 

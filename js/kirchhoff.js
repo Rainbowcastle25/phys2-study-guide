@@ -42,7 +42,7 @@
       loops: [{ edges: [[0, 1]] }]
     },
     twoLoop: {
-      name: 'Two loops', minE: 2, maxE: 3, geo: twoLoopGeo,
+      name: 'Two loops', minE: 2, maxE: 3, geo: twoLoopGeo, caps: [{ br: 2, seg: 2, f: 0.5 }],
       slots: [
         [{ k: 'R', seg: 0, f: 0.5, p: 0.5 }, { k: 'E', seg: 1, f: 0.35, p: 0.75 }, { k: 'R', seg: 1, f: 0.7 }],
         [{ k: 'E', seg: 0, f: 0.35, p: 0.5 }, { k: 'R', seg: 0, f: 0.7 }],
@@ -50,7 +50,7 @@
       ]
     },
     oneSource: {
-      name: 'One battery, series–parallel', minE: 1, maxE: 1, geo: twoLoopGeo,
+      name: 'One battery, series–parallel', minE: 1, maxE: 1, geo: twoLoopGeo, caps: [{ br: 2, seg: 2, f: 0.5 }],
       slots: [
         [{ k: 'R', seg: 0, f: 0.5, p: 0.6 }, { k: 'E', seg: 1, f: 0.5 }],
         [{ k: 'R', seg: 0, f: 0.5 }],
@@ -58,7 +58,7 @@
       ]
     },
     parallel: {
-      name: 'Four parallel branches', minE: 2, maxE: 4,
+      name: 'Four parallel branches', minE: 2, maxE: 4, caps: [1, 2, 3].map(br => ({ br, seg: 1, f: 0.3 })),
       nodes: [{ x: 100, y: 170, dx: -16, dy: 5 }, { x: 540, y: 170, dx: 16, dy: 5 }],
       branches: fanY.map(y => ({
         a: 0, b: 1, path: [[100, 170], [180, y], [460, y], [540, 170]],
@@ -68,7 +68,7 @@
       loops: [0, 1, 2].map(k => ({ edges: [[k, 1], [k + 1, -1]] }))
     },
     ladder: {
-      name: 'Three-loop ladder', minE: 2, maxE: 3,
+      name: 'Three-loop ladder', minE: 2, maxE: 3, caps: [{ br: 4, seg: 0, f: 0.35 }],
       nodes: [{ x: 230, y: 50, dx: 0, dy: -12 }, { x: 410, y: 50, dx: 0, dy: -12 },
         { x: 230, y: 290, dx: 0, dy: 24 }, { x: 410, y: 290, dx: 0, dy: 24 }],
       branches: [
@@ -92,7 +92,7 @@
       ]
     },
     bridge: {
-      name: 'Wheatstone bridge', minE: 1, maxE: 2, bridge: true,
+      name: 'Wheatstone bridge', minE: 1, maxE: 2, bridge: true, caps: [{ br: 4, seg: 0, f: 0.3 }],
       nodes: [{ x: 110, y: 165, dx: -6, dy: -12 }, { x: 320, y: 60, dx: 0, dy: -12 },
         { x: 530, y: 165, dx: 6, dy: -12 }, { x: 320, y: 270, dx: 14, dy: 20 }],
       branches: [
@@ -122,52 +122,64 @@
   }
 
   // ---- generation ---------------------------------------------------------------
-  function build(key) {
+  // opts.caps: sometimes put a capacitor in (steady state, so its branch has no current).
+  // opts.mixed: hide a random, solvable mix of currents, resistors, EMFs and charges.
+  const C_POOL = [1, 2, 3, 4, 5, 6, 10];          // μF
+  function build(key, opts = {}) {
     const t = TEMPLATES[key];
-    for (let tries = 0; tries < 200; tries++) {
+    for (let tries = 0; tries < 400; tries++) {
       const branches = t.branches.map(br => ({
         a: br.a, b: br.b, path: br.path, arrow: br.arrow,
         dir: Math.random() < 0.5 ? 1 : -1,
         els: br.slots.filter(s => s.p === undefined || Math.random() < s.p)
           .map(s => ({ k: s.k, seg: s.seg, f: s.f }))
       }));
+      if (opts.caps && t.caps && Math.random() < 0.5) {
+        const sp = pick(t.caps), br = branches[sp.br];
+        br.els = br.els.filter(e => !(e.seg === sp.seg && e.f === sp.f)).concat({ k: 'C', seg: sp.seg, f: sp.f });
+      }
+      branches.forEach(br => { br.cap = br.els.some(e => e.k === 'C'); });
       const nE = branches.reduce((n, br) => n + br.els.filter(e => e.k === 'E').length, 0);
       if (nE < t.minE || nE > t.maxE) continue;
-      // Every branch needs some resistance or the currents are undefined.
-      if (branches.some(br => !br.els.some(e => e.k === 'R'))) continue;
-      let ri = 0, ei = 0;
+      // Every branch that carries current needs some resistance.
+      if (branches.some(br => !br.cap && !br.els.some(e => e.k === 'R'))) continue;
+      let ri = 0, ei = 0, ci = 0, ii = 0;
       for (const br of branches) {
         br.els.sort((p, q) => p.seg - q.seg || p.f - q.f);
         for (const e of br.els) {
           if (e.k === 'R') { e.v = pick(R_POOL); e.name = 'R' + sub(++ri); }
-          else { e.v = pick(E_POOL); e.pol = Math.random() < 0.5 ? 1 : -1; e.name = 'ℰ' + sub(++ei); }
+          else if (e.k === 'E') { e.v = pick(E_POOL); e.pol = Math.random() < 0.5 ? 1 : -1; e.name = 'ℰ' + sub(++ei); }
+          else { e.v = pick(C_POOL); e.pol = Math.random() < 0.5 ? 1 : -1; ci++; e.name = 'C' + sub(ci); e.qname = 'Q' + sub(ci); }
         }
+        br.name = br.cap ? null : 'I' + sub(++ii);
       }
-      branches.forEach((br, i) => { br.name = 'I' + sub(i + 1); });
       const c = { key, name: t.name, nodes: t.nodes, branches, loops: t.loops };
-      if (t.bridge && !branches[4].els.some(e => e.k === 'E') && Math.random() < 0.35) {
+      if (t.bridge && !branches[4].cap && !branches[4].els.some(e => e.k === 'E') && Math.random() < 0.35) {
         // Balanced bridge: R_ab / R_bc = R_ad / R_dc, so no current through the middle.
         const r = (i, v) => { branches[i].els[0].v = v; };
         const a = pick([1, 2, 3, 4, 5, 6]), b = pick([1, 2, 3, 4, 5, 6]), k = pick([2, 3]);
         r(0, a); r(1, b); r(2, k * a); r(3, k * b);
         c.balanced = true;
       }
-      c.I = solve(c);
-      if (!c.I) continue;
+      if (!solve(c)) continue;
+      const bad = branches.some((br, i) => !br.cap && (Math.abs(br.I) > 15 || (Math.abs(br.I) < 0.02 && !(c.balanced && i === 4))));
+      const flat = branches.some(br => br.els.some(e => e.k === 'C' && Math.abs(e.Q / e.v) < 0.2));
+      if (bad || flat) continue;
       c.all = allLoops(c);
-      const bad = c.I.some((I, i) => Math.abs(I) > 15 || (Math.abs(I) < 0.02 && !(c.balanced && i === 4)));
-      if (bad) continue;
+      quantities(c);
+      if (!pickUnknowns(c, opts.mixed)) continue;
       return c;
     }
     throw new Error('could not build a ' + key + ' circuit');
   }
 
-  // ---- solving (node voltages, then branch currents) -----------------------------
+  // ---- solving the real circuit (node voltages, then branch currents) -----------
   // Branch current along a→b: I = (V_a − V_b + ℰ_ab) / R_branch, where ℰ_ab counts
-  // a battery positive when its + terminal faces b.
+  // a battery positive when its + terminal faces b. A capacitor branch is open in
+  // steady state: no current, and the capacitor takes up the voltage left over.
   function branchRE(br) {
     let R = 0, E = 0;
-    for (const e of br.els) if (e.k === 'R') R += e.v; else E += e.pol * e.v;
+    for (const e of br.els) if (e.k === 'R') R += e.v; else if (e.k === 'E') E += e.pol * e.v;
     return { R, E };
   }
 
@@ -176,22 +188,25 @@
     const G = Array.from({ length: n }, () => new Array(n).fill(0));
     const rhs = new Array(n).fill(0);
     for (const br of c.branches) {
-      const { R, E } = branchRE(br);
-      if (br.a === br.b) continue;
-      const g = 1 / R;
+      if (br.a === br.b || br.cap) continue;
+      const { R, E } = branchRE(br), g = 1 / R;
       const add = (i, j, v) => { if (i < n && j < n) G[i][j] += v; };
       add(br.a, br.a, g); add(br.b, br.b, g); add(br.a, br.b, -g); add(br.b, br.a, -g);
       if (br.a < n) rhs[br.a] -= E * g;
       if (br.b < n) rhs[br.b] += E * g;
     }
     const V = gauss(G, rhs);
-    if (!V) return null;
+    if (!V) return false;
     V.push(0);
-    // Report each current along its assumed (arrow) direction.
-    return c.branches.map(br => {
+    for (const br of c.branches) {
       const { R, E } = branchRE(br);
-      return br.dir * (V[br.a] - V[br.b] + E) / R;
-    });
+      if (!br.cap) { br.I = br.dir * (V[br.a] - V[br.b] + E) / R; continue; }   // along the arrow
+      br.I = 0;
+      // walking a→b: V_b = V_a + Σℰ + pol·Q/C (no current, so no IR drop)
+      const cap = br.els.find(e => e.k === 'C');
+      cap.Q = cap.v * cap.pol * (V[br.b] - V[br.a] - E);                         // μC with C in μF
+    }
+    return true;
   }
 
   function gauss(A, b) {
@@ -200,7 +215,7 @@
     for (let col = 0; col < n; col++) {
       let piv = col;
       for (let r = col + 1; r < n; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
-      if (Math.abs(M[piv][col]) < 1e-12) return null;
+      if (Math.abs(M[piv][col]) < 1e-9) return null;
       [M[col], M[piv]] = [M[piv], M[col]];
       for (let r = 0; r < n; r++) {
         if (r === col) continue;
@@ -214,13 +229,14 @@
   // ---- equations ----------------------------------------------------------------
   const NODE = 'abcdefgh';
 
+  // Junctions list the current-carrying branches in and out (capacitor branches carry none).
   function junctions(c) {
     const out = [];
     c.nodes.forEach((nd, i) => {
       if (nd.hidden) return;
       const ins = [], outs = [];
       c.branches.forEach((br, k) => {
-        if (br.a === br.b) return;
+        if (br.a === br.b || br.cap) return;
         const from = br.dir > 0 ? br.a : br.b, to = br.dir > 0 ? br.b : br.a;
         if (to === i) ins.push(k); if (from === i) outs.push(k);
       });
@@ -230,30 +246,117 @@
   }
 
   // Walk a loop: every element gives a term. Resistor: −IR walking with the arrow,
-  // +IR against it. Battery: +ℰ going − to +, −ℰ going + to −.
+  // +IR against it (none in a capacitor branch). Battery and capacitor: + going
+  // − to +, − going + to −; a capacitor's voltage is Q/C.
   function loopTerms(c, loop) {
     const terms = [];
     for (const [bi, s] of loop.edges) {
       const br = c.branches[bi];
       const els = s > 0 ? br.els : br.els.slice().reverse();
       for (const e of els) {
-        if (e.k === 'R') terms.push({ k: 'R', e, br: bi, sign: s * br.dir > 0 ? -1 : 1 });
-        else terms.push({ k: 'E', e, sign: s * e.pol });
+        if (e.k === 'R') terms.push({ k: 'R', e, br: bi, zero: br.cap, sign: s * br.dir > 0 ? -1 : 1 });
+        else terms.push({ k: e.k, e, sign: s * e.pol });
       }
     }
-    const coef = c.branches.map(() => 0);
-    let emf = 0;
-    for (const t of terms) if (t.k === 'R') coef[t.br] -= t.sign * t.e.v; else emf += t.sign * t.e.v;
-    // coef·I = emf  (sum of IR drops equals sum of EMFs)
-    let flip = coef.filter(x => x !== 0).every(x => x < 0) ? -1 : 1;
-    if (coef.every(x => x === 0)) flip = 1;
     const path = [];
     for (const [bi, s] of loop.edges) {
       const br = c.branches[bi];
       if (!path.length) path.push(NODE[s > 0 ? br.a : br.b]);
       path.push(NODE[s > 0 ? br.b : br.a]);
     }
-    return { terms, coef: coef.map(x => x * flip), emf: emf * flip, path };
+    return { terms, path };
+  }
+
+  // Algebra form of a term: value = c × product of quantities in f.
+  function algebra(c, t) {
+    if (t.k === 'R') return t.zero ? null : { c: t.sign, f: [t.e.q, c.branches[t.br].q] };
+    if (t.k === 'E') return { c: t.sign, f: [t.e.q] };
+    return { c: t.sign / t.e.v, f: [t.e.q] };                          // Q/C
+  }
+
+  // The equations used to solve: junctions (all but the last) and the window loops.
+  function equations(c) {
+    const rows = [];
+    const js = junctions(c);
+    js.slice(0, -1).forEach(j => rows.push({ terms: j.ins.map(k => ({ c: 1, f: [c.branches[k].q] }))
+      .concat(j.outs.map(k => ({ c: -1, f: [c.branches[k].q] }))) }));
+    c.loops.forEach(l => rows.push({ terms: loopTerms(c, l).terms.map(t => algebra(c, t)).filter(Boolean) }));
+    return rows;
+  }
+
+  // Every quantity in the circuit. truth = the real value; once the unknowns are
+  // picked, known ones get a shown value and unknown ones a solved answer.
+  function quantities(c) {
+    const qs = [];
+    c.branches.forEach(br => {
+      if (!br.cap) qs.push(br.q = { kind: 'I', name: br.name, unit: 'A', truth: br.I, br });
+      for (const e of br.els) {
+        if (e.k === 'R') qs.push(e.q = { kind: 'R', name: e.name, unit: 'Ω', truth: e.v, fixed: br.cap, brQ: br.q });
+        else if (e.k === 'E') qs.push(e.q = { kind: 'E', name: e.name, unit: 'V', truth: e.v });
+        else qs.push(e.q = { kind: 'Q', name: e.qname, unit: 'μC', truth: e.Q, C: e.v, el: e });
+      }
+    });
+    c.qs = qs;
+    return qs;
+  }
+
+  // Round the way fmt() prints, so a given value is exactly what the student sees.
+  const round = v => { const a = Math.abs(v), d = a >= 100 ? 1 : a >= 10 ? 2 : 3; return Number(v.toFixed(d)); };
+  const value = q => q.unknown ? q.ans : q.shown;
+
+  // Solve the equations for this set of unknowns; keep it only if the answer is
+  // unique and matches the real circuit (so the problem is well posed).
+  function trySet(c, set) {
+    const idx = new Map(set.map((q, i) => [q, i]));
+    for (const q of c.qs) {
+      q.unknown = idx.has(q);
+      // A given current or charge reads better positive: flip its arrow / + plate instead.
+      if (!q.unknown && q.truth < 0 && q.kind === 'I') { q.br.dir *= -1; q.truth *= -1; }
+      if (!q.unknown && q.truth < 0 && q.kind === 'Q') { q.el.pol *= -1; q.el.Q *= -1; q.truth *= -1; }
+      q.shown = q.unknown ? null : (q.kind === 'I' || q.kind === 'Q' ? round(q.truth) : q.truth);
+    }
+    c.eqs = equations(c);                                                  // signs follow the arrows
+    const n = set.length;
+    if (c.eqs.length !== n) return false;
+    const A = c.eqs.map(() => new Array(n).fill(0)), b = new Array(n).fill(0);
+    for (let r = 0; r < n; r++) for (const t of c.eqs[r].terms) {
+      const unk = t.f.filter(q => q.unknown);
+      if (unk.length > 1) return false;                                   // not linear
+      const known = t.f.filter(q => !q.unknown).reduce((a, q) => a * q.shown, t.c);
+      if (unk.length) A[r][idx.get(unk[0])] += known; else b[r] -= known;
+    }
+    const x = gauss(A, b);
+    if (!x) return false;
+    // Well conditioned only: solving from the shown (rounded) givens must land within 0.5%
+    // of every true answer (a true zero, like a balanced bridge, within 0.001).
+    const near = (v, t) => Math.abs(v - t) <= (Math.abs(t) < 1e-6 ? 1e-3 : 0.005 * Math.abs(t));
+    if (x.some((v, i) => !near(v, set[i].truth))) return false;
+    // Answers are the real values (R and ℰ stay whole numbers). Solving from the rounded
+    // given values lands within 0.5% of them (checked above), well inside the 2% marking.
+    set.forEach((q, i) => { q.ans = q.truth; q.solved = x[i]; });
+    const order = { I: 0, R: 1, E: 2, Q: 3 };
+    c.unknowns = set.slice().sort((p, q) => order[p.kind] - order[q.kind] || c.qs.indexOf(p) - c.qs.indexOf(q));
+    c.I = c.branches.map(br => br.cap ? 0 : value(br.q));
+    return true;
+  }
+
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  function pickUnknowns(c, mixed) {
+    const cur = c.qs.filter(q => q.kind === 'I');
+    const base = cur.concat(c.qs.filter(q => q.kind === 'Q'));           // every current (and charge)
+    if (!mixed) return trySet(c, base);
+    const other = c.qs.filter(q => q.kind !== 'I' && !q.fixed), rows = equations(c).length;
+    for (let t = 0; t < 120; t++) {
+      const k = 1 + Math.floor(Math.random() * Math.min(3, other.length, rows));
+      const picked = shuffle(other).slice(0, k);
+      // a resistor and its own current can't both be unknown (I·R would not be linear)
+      const blocked = new Set(picked.filter(q => q.kind === 'R').map(q => q.brQ));
+      const avail = shuffle(cur.filter(q => !blocked.has(q)));
+      if (avail.length < rows - k) continue;
+      if (trySet(c, picked.concat(avail.slice(0, rows - k)))) return true;
+    }
+    return false;
   }
 
   // Every simple loop in the circuit, walked clockwise. The template's window loops
@@ -309,13 +412,21 @@
     return (v < 0 ? '−' : '') + s.replace(/\.?0+$/, '');
   }
 
-  const api = { TEMPLATES, build, solve, junctions, loopTerms, allLoops, area, fmt, gauss };
+  const api = { TEMPLATES, build, solve, junctions, loopTerms, algebra, allLoops, area, fmt, gauss, value };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   // ---- browser UI ---------------------------------------------------------------
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  let circuit = null, showLoops = false, showAnswer = false, focus = null;
+  let circuit = null, showLoops = false, showAnswer = false, focus = null, jfocus = null, caps = true;   // highlighted loop / junction
+
+  // "4 Ω" for a given value, "?" for an unknown, or the solved value once answers show.
+  function qText(q) {
+    if (!q.unknown) return { plain: `${fmt(q.shown)} ${q.unit}`, html: `${fmt(q.shown)} ${q.unit}` };
+    if (!showAnswer) return { plain: '?', html: '<tspan class="unk">?</tspan>' };
+    return { plain: `${fmt(q.ans)} ${q.unit}`, html: `<tspan class="ans">${fmt(q.ans)} ${q.unit}</tspan>` };
+  }
+  const allCurrentsUnknown = c => c.branches.every(br => br.cap || br.q.unknown);
 
   function at(path, seg, f) {
     const [x1, y1] = path[seg], [x2, y2] = path[seg + 1];
@@ -334,6 +445,102 @@
   function textAt(x, y, nx, ny, off, cls, html) {
     const tx = x + nx * off, ty = y + ny * off + (ny > 0.6 ? 10 : ny < -0.6 ? -2 : 4);
     return `<text class="${cls}" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anchorFor(nx, ny)}">${html}</text>`;
+  }
+  // Rough box a textAt label covers (monospace, so width ≈ chars × 0.6 em).
+  function textBox(x, y, nx, ny, off, chars, px) {
+    const tx = x + nx * off, ty = y + ny * off + (ny > 0.6 ? 10 : ny < -0.6 ? -2 : 4);
+    const w = chars * px * 0.6, a = anchorFor(nx, ny);
+    const x0 = a === 'start' ? tx : a === 'end' ? tx - w : tx - w / 2;
+    return [x0, ty - px * 0.8, x0 + w, ty + px * 0.25];
+  }
+  const overlap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  // Does segment p→q pass through box r?
+  function hits(p, q, r) {
+    let t0 = 0, t1 = 1;
+    const dx = q[0] - p[0], dy = q[1] - p[1];
+    for (const [pp, qq] of [[-dx, p[0] - r[0]], [dx, r[2] - p[0]], [-dy, p[1] - r[1]], [dy, r[3] - p[1]]]) {
+      if (pp === 0) { if (qq < 0) return false; continue; }
+      const t = qq / pp;
+      if (pp < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+      if (t0 > t1) return false;
+    }
+    return true;
+  }
+
+  const pathLen = path => path.reduce((a, p, i) => i ? a + Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]) : 0, 0);
+
+  // The first `len` units of a branch, walking out of `node`.
+  function stub(br, node, len) {
+    const pts = br.a === node ? br.path : br.path.slice().reverse(), out = [pts[0]];
+    let left = len;
+    for (let i = 1; i < pts.length && left > 0; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], L = Math.hypot(x1 - x0, y1 - y0);
+      if (L <= left) { out.push(pts[i]); left -= L; } else { out.push([x0 + (x1 - x0) * left / L, y0 + (y1 - y0) * left / L]); left = 0; }
+    }
+    return out;
+  }
+
+  // Junction view: ring the node, colour the currents flowing in (green) and out (red).
+  function junctionMarks(c, j) {
+    const node = c.nodes.indexOf(c.nodes.filter(n => !n.hidden)[j]);
+    let under = '';
+    c.branches.forEach(br => {
+      if (br.a === br.b || br.cap || (br.a !== node && br.b !== node)) return;
+      const into = (br.dir > 0 ? br.b : br.a) === node;
+      const pts = stub(br, node, Math.min(85, pathLen(br.path) / 2 - 6));
+      // arrow two-thirds of the way out, pointing along the current
+      const L = pathLen(pts), w = stub({ a: 0, b: 1, path: pts }, 0, L * 0.6);
+      const [x0, y0] = w[w.length - 2], [x1, y1] = w[w.length - 1], d = Math.hypot(x1 - x0, y1 - y0) || 1;
+      let ux = (x1 - x0) / d, uy = (y1 - y0) / d;
+      if (into) { ux = -ux; uy = -uy; }
+      under += `<g class="k-j ${into ? 'in' : 'out'}"><polyline points="${pts.map(p => p.join(',')).join(' ')}"/>` +
+        `<path d="M${(x1 + ux * 9).toFixed(1)} ${(y1 + uy * 9).toFixed(1)} L${(x1 - ux * 6 - uy * 8).toFixed(1)} ${(y1 - uy * 6 + ux * 8).toFixed(1)} L${(x1 - ux * 6 + uy * 8).toFixed(1)} ${(y1 - uy * 6 - ux * 8).toFixed(1)} Z"/></g>`;
+    });
+    const nd = c.nodes[node];
+    return { under, ring: `<circle class="k-ring" cx="${nd.x}" cy="${nd.y}" r="14"/>` };
+  }
+
+  // With answers showing, "I₂ = −0.268 A" is long: try spots along each branch,
+  // both sides of the wire, and keep the one that collides least, near the default.
+  function placeCurrents(c, boxes, px, texts) {
+    const segs = [];
+    c.branches.forEach(br => br.path.forEach((p, i) => { if (i) segs.push([br.path[i - 1], p]); }));
+    const cost = r => {
+      let k = 0;
+      const pad = [r[0] - 3, r[1] - 3, r[2] + 3, r[3] + 3];
+      for (const b of boxes) { const o = overlap(pad, b); if (o > 0) k += 500 + o; }
+      for (const [p, q] of segs) if (hits(p, q, r)) k += 400;
+      if (r[0] < -58 || r[2] > 698 || r[1] < -8 || r[3] > 363) k += 1000;
+      return k;
+    };
+    // short branches have the fewest free spots, so they choose first
+    const order = c.branches.map((br, k) => k).filter(k => !c.branches[k].cap).sort((x, y) => pathLen(c.branches[x].path) - pathLen(c.branches[y].path));
+    const out = [];
+    order.forEach(k => {
+      const br = c.branches[k];
+      const text = texts[k];
+      const home = at(br.path, br.arrow.seg, br.arrow.f);
+      let best = null;
+      br.path.forEach((q0, seg) => {
+        if (seg === br.path.length - 1) return;
+        const q1 = br.path[seg + 1], L = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]);
+        for (let d = 20; d <= L - 20; d += 6) {
+          const p = at(br.path, seg, d / L);
+          if (br.els.some(e => e.seg === seg && Math.abs(e.f * L - d) < 30)) continue;
+          const o = outward(p);
+          for (const side of [-1, 1]) for (const off of [14, 30]) {
+            const r = textBox(p.x, p.y, side * o.nx, side * o.ny, off, text.length, px);
+            const arrowBox = [p.x - 9, p.y - 9, p.x + 9, p.y + 9];
+            const score = cost(r) + boxes.reduce((a, b) => a + (overlap(arrowBox, b) > 0 ? 300 : 0), 0) +
+              0.4 * Math.hypot(p.x - home.x, p.y - home.y) + (side === 1 ? 15 : 0) + (off > 14 ? 25 : 0);
+            if (!best || score < best.score) best = { score, p, off, r, arrowBox, nx: side * o.nx, ny: side * o.ny };
+          }
+        }
+      });
+      boxes.push(best.r, best.arrowBox);
+      out[k] = { p: best.p, nx: best.nx, ny: best.ny, off: best.off };
+    });
+    return out;
   }
 
   function drawResistor(p) {
@@ -357,7 +564,14 @@
       `<text class="k-sign" x="${plus.x.toFixed(1)}" y="${plus.y.toFixed(1)}" text-anchor="middle">+</text>`;
   }
 
-  // Shift a clockwise loop polygon inward by d so each loop gets its own lane.
+  function drawCapacitor(p, pol) {
+    const nx = -p.uy, ny = p.ux, g = 5;
+    const plate = sgn => { const x = p.x + p.ux * g * sgn, y = p.y + p.uy * g * sgn;
+      return `<line class="k-cap" x1="${x - nx * 14}" y1="${y - ny * 14}" x2="${x + nx * 14}" y2="${y + ny * 14}"/>`; };
+    const plus = { x: p.x + p.ux * 13 * pol - nx * 14, y: p.y + p.uy * 13 * pol - ny * 14 + 4 };
+    return plate(1) + plate(-1) + `<text class="k-sign" x="${plus.x.toFixed(1)}" y="${plus.y.toFixed(1)}" text-anchor="middle">+</text>`;
+  }
+
   // Shift a clockwise loop polygon inward by d so each loop gets its own lane.
   // Sharp corners get a bevel (two points) instead of a long miter spike.
   function inset(pts, d) {
@@ -379,7 +593,7 @@
   function trace(l, i) {
     const d = l.window ? 7 : 7 + 4 * (i - circuit.loops.length + 1);
     const pts = l.pts.length < 3 ? l.pts : inset(l.pts, d);
-    const cls = (l.window ? '' : ' big') + (focus === null ? '' : focus === i ? ' on' : ' off');
+    const cls = (l.window ? '' : ' big') + (jfocus !== null ? ' off' : focus === null ? '' : focus === i ? ' on' : ' off');
     let g = `<g class="k-trace${cls}" style="--lc: var(--l${i})"><path d="M${pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L')} Z"/>`;
     let best = -1, bestLen = 0;
     pts.forEach((p, k) => {
@@ -403,23 +617,50 @@
   function draw() {
     const c = circuit;
     let wires = '', parts = '', labels = '', arrows = '';
-    c.branches.forEach((br, k) => {
+    const px = matchMedia('(max-width: 640px)').matches ? 18 : 14, boxes = [];
+    c.branches.forEach(br => {
       wires += `<polyline class="k-wire" points="${br.path.map(p => p.join(',')).join(' ')}"/>`;
       for (const e of br.els) {
         const p = at(br.path, e.seg, e.f);
         const len = e.k === 'R' ? 20 : 5;   // resistor ends / battery plates
         parts += `<line class="k-gap" x1="${p.x - p.ux * len}" y1="${p.y - p.uy * len}" x2="${p.x + p.ux * len}" y2="${p.y + p.uy * len}"/>`;
-        parts += e.k === 'R' ? drawResistor(p) : drawBattery(p, e.pol);
+        parts += e.k === 'R' ? drawResistor(p) : e.k === 'E' ? drawBattery(p, e.pol) : drawCapacitor(p, e.pol);
         const { nx, ny } = outward(p);
-        const unit = e.k === 'R' ? 'Ω' : 'V';
-        labels += textAt(p.x, p.y, nx, ny, e.k === 'R' ? 14 : 22, 'k-val', `<tspan class="nm">${e.name}</tspan> ${e.v} ${unit}`);
+        const off = e.k === 'R' ? 14 : 22;
+        // capacitance is always given; R and ℰ show their value, or "= ?" when unknown
+        let plain, html;
+        if (e.k === 'C') { plain = `${e.name} ${e.v} μF`; html = `<tspan class="nm">${e.name}</tspan> ${e.v} μF`; }
+        else if (!e.q.unknown) { plain = `${e.name} ${e.v} ${e.q.unit}`; html = `<tspan class="nm">${e.name}</tspan> ${e.v} ${e.q.unit}`; }
+        else { const t = qText(e.q); plain = `${e.name} = ${t.plain}`; html = `<tspan class="nm">${e.name}</tspan> = ${t.html}`; }
+        labels += textAt(p.x, p.y, nx, ny, off, 'k-val', html);
+        boxes.push(textBox(p.x, p.y, nx, ny, off, plain.length, px));
+        if (e.k === 'C') {
+          // the charge sits on a second line next to the capacitance, stacked away from the wire
+          const t = qText(e.q), dy = ny < -0.6 ? -17 : 17;
+          labels += textAt(p.x, p.y + dy, nx, ny, off, 'k-cur', `${e.qname} = ${t.html}`);
+          boxes.push(textBox(p.x, p.y + dy, nx, ny, off, `${e.qname} = ${t.plain}`.length, px));
+        }
+        boxes.push(
+          // the symbol itself: 40 long and about 20 wide along its wire
+          [p.x - Math.max(10, 21 * Math.abs(p.ux)), p.y - Math.max(10, 21 * Math.abs(p.uy)),
+           p.x + Math.max(10, 21 * Math.abs(p.ux)), p.y + Math.max(10, 21 * Math.abs(p.uy))]);
       }
-      // current arrow along the assumed direction
-      const p = at(br.path, br.arrow.seg, br.arrow.f);
+    });
+    c.nodes.forEach((nd, i) => boxes.push([nd.x - 7, nd.y - 7, nd.x + 7, nd.y + 7], textBox(nd.x + nd.dx, nd.y + nd.dy - 4, 0, 0, 0, 1, px + 4)));
+    // Current arrows along the assumed direction. Just the name while every current is
+    // unknown; given values and answers make labels longer, so they get placed.
+    const named = allCurrentsUnknown(c) && !showAnswer;
+    const curText = c.branches.map(br => br.cap ? null : named ? { plain: br.name, html: br.name }
+      : (t => ({ plain: `${br.name} = ${t.plain}`, html: `${br.name} = ${t.html}` }))(qText(br.q)));
+    const spots = named
+      ? c.branches.map(br => { const p = at(br.path, br.arrow.seg, br.arrow.f), o = outward(p); return { p, nx: -o.nx, ny: -o.ny, off: 14 }; })
+      : placeCurrents(c, boxes, px, curText.map(t => t && t.plain));
+    c.branches.forEach((br, k) => {
+      if (br.cap) return;                                // no current once the capacitor is charged
+      const { p, nx: lx, ny: ly, off } = spots[k];
       const dx = p.ux * br.dir, dy = p.uy * br.dir, nx = -dy, ny = dx;
       arrows += `<path class="k-arrow" d="M${p.x + dx * 8} ${p.y + dy * 8} L${p.x - dx * 6 + nx * 6} ${p.y - dy * 6 + ny * 6} L${p.x - dx * 6 - nx * 6} ${p.y - dy * 6 - ny * 6} Z"/>`;
-      const o = outward(p);
-      arrows += textAt(p.x, p.y, -o.nx, -o.ny, 14, 'k-cur', br.name);
+      arrows += textAt(p.x, p.y, lx, ly, off, 'k-cur', curText[k].html);
     });
     let nodes = '';
     c.nodes.forEach((nd, i) => {
@@ -435,54 +676,89 @@
       if (focus !== null) order.push(focus);
       traces = order.map(i => trace(c.all[i], i)).join('');
     }
-    $('kSvg').innerHTML = traces + wires + parts + nodes + labels + arrows;
+    const jm = showLoops && jfocus !== null ? junctionMarks(c, jfocus) : { under: '', ring: '' };
+    $('kSvg').innerHTML = traces + jm.under + wires + parts + nodes + jm.ring + labels + arrows;
     $('kSvg').setAttribute('aria-label', `${c.name} circuit with ${c.branches.length} branch currents`);
   }
 
-  function signed(coef, name, first) {
-    if (coef === 0) return '';
-    const a = Math.abs(coef), s = coef < 0 ? (first ? '−' : ' − ') : (first ? '' : ' + ');
-    return `${s}${a === 1 ? '' : a}${name}`;
+  // One walked term as text: unknowns stay symbols, given values are filled in.
+  function termText(c, t, first) {
+    const sg = t.sign < 0 ? (first ? '−' : ' − ') : (first ? '' : ' + ');
+    const par = v => v < 0 ? `(${fmt(v)})` : fmt(v);
+    if (t.k === 'R') {
+      const R = t.e.q, I = c.branches[t.br].q;
+      if (R.unknown) return `${sg}${par(I.shown)}${R.name}`;
+      if (I.unknown) return `${sg}${R.shown === 1 ? '' : R.shown}${I.name}`;
+      return `${sg}${R.shown}(${fmt(I.shown)})`;
+    }
+    if (t.k === 'E') return `${sg}${t.e.q.unknown ? t.e.name : t.e.v}`;
+    return `${sg}${t.e.q.unknown ? t.e.qname : par(t.e.q.shown)}/${t.e.v}`;           // Q/C
   }
-  function lhs(coef, names) {
-    let out = '';
-    coef.forEach((v, k) => { if (v) out += signed(v, names[k], !out); });
-    return out || '0';
+  // The same term with every value filled in (for checking an answer).
+  function termFull(c, t, first) {
+    const sg = t.sign < 0 ? (first ? '−' : ' − ') : (first ? '' : ' + ');
+    if (t.k === 'R') return `${sg}${fmt(value(t.e.q))}(${fmt(c.I[t.br])})`;
+    if (t.k === 'E') return `${sg}${fmt(value(t.e.q))}`;
+    return `${sg}${fmt(value(t.e.q))}/${t.e.v}`;
+  }
+  const live = terms => terms.filter(t => !t.zero);
+
+  // Collect a loop into "a·x + b·y = k" over the unknowns.
+  function simplified(c, terms) {
+    const coef = new Map();
+    let k = 0;
+    for (const t of terms) {
+      const a = algebra(c, t);
+      if (!a) continue;
+      const unk = a.f.find(q => q.unknown), m = a.f.filter(q => !q.unknown).reduce((p, q) => p * q.shown, a.c);
+      if (unk) coef.set(unk, (coef.get(unk) || 0) + m); else k += m;
+    }
+    const ent = c.unknowns.filter(q => coef.has(q) && Math.abs(coef.get(q)) > 1e-12).map(q => [q, coef.get(q)]);
+    const flip = ent.length && ent.every(([, v]) => v < 0) ? -1 : 1;
+    let lhs = '';
+    for (const [q, v0] of ent) {
+      const v = v0 * flip, a = Math.abs(q.kind === 'Q' ? v * q.C : v);
+      const sym = q.kind === 'Q' ? `${a === 1 ? '' : fmt(a)}${q.name}/${q.C}` : `${Math.abs(a - 1) < 1e-12 ? '' : fmt(a)}${q.name}`;
+      lhs += (v < 0 ? (lhs ? ' − ' : '−') : (lhs ? ' + ' : '')) + sym;
+    }
+    return `${lhs || '0'} = ${fmt(-k * flip)}`;
   }
 
+  const listSide = (c, ks) => ks.length ? ks.map(k => { const q = c.branches[k].q; return q.unknown ? q.name : q.shown < 0 ? `(${fmt(q.shown)})` : fmt(q.shown); }).join(' + ') : '0';
+
   function stepsHtml() {
-    const c = circuit, names = c.branches.map(b => b.name);
-    const nb = c.branches.length, nj = c.nodes.filter(n => !n.hidden).length;
-    const js = junctions(c);
-    let h = `<h3>1 · Count</h3><p>${nb} unknown current${nb > 1 ? 's' : ''} (${names.join(', ')}), drawn with an assumed direction. ` +
+    const c = circuit;
+    const nj = c.nodes.filter(n => !n.hidden).length, nu = c.unknowns.length;
+    const js = junctions(c), hasCap = c.branches.some(br => br.cap);
+    let h = `<h3>1 · Count</h3><p>${nu} unknown${nu > 1 ? 's' : ''}: <b>${c.unknowns.map(q => q.name).join(', ')}</b>. ` +
+      'Everything else on the diagram is given. ' +
       (nj ? `${nj} junctions give ${nj - 1} independent junction equation${nj - 1 === 1 ? '' : 's'} and ` +
         `${c.loops.length} loop${c.loops.length > 1 ? 's give' : ' gives'} the rest.</p>`
         : 'No junctions, so the same current flows all the way round and one loop equation is enough.</p>');
+    if (hasCap) h += '<p class="rules"><b>Capacitor:</b> once it is fully charged no current flows in its branch, so that branch drops out of the ' +
+      'junction rule and its resistors drop nothing. In the loop rule it acts like a battery of voltage Q/C, with the + plate where marked.</p>';
     if (js.length) {
-      h += '<h3>2 · Junction rule <span class="muted">current in = current out</span></h3><ul class="eq">';
+      h += '<h3>2 · Junction rule <span class="muted">current in = current out</span></h3>' +
+        '<p class="rules">Tap a junction to see its currents: <span class="jin">in</span> and <span class="jout">out</span>.</p><ul class="eq">';
       js.forEach((j, i) => {
-        const side = ks => ks.length ? ks.map(k => names[k]).join(' + ') : '0';
         const skip = i === js.length - 1;
-        h += `<li${skip ? ' class="skip"' : ''}><b>${j.node}</b>${side(j.ins)} = ${side(j.outs)}${skip ? ' <i>(repeats the others; skip it)</i>' : ''}</li>`;
+        h += `<li${skip ? ' class="skip"' : ''}><button type="button" class="jq${jfocus === i ? ' on' : ''}" data-junction="${i}" aria-pressed="${jfocus === i}">` +
+          `<b>${j.node}</b><span class="jin">${listSide(c, j.ins)}</span> = <span class="jout">${listSide(c, j.outs)}</span>${skip ? ' <i>(repeats the others; skip it)</i>' : ''}</button></li>`;
       });
       h += '</ul>';
     }
     h += `<h3>${js.length ? 3 : 2} · Loop rule <span class="muted">ΣΔV = 0 around any closed loop</span></h3>` +
-      '<p class="rules">Walk each loop clockwise. Resistor <b>with</b> the arrow: −IR, <b>against</b> it: +IR. Battery − → +: +ℰ, + → −: −ℰ.</p>';
+      '<p class="rules">Walk each loop clockwise. Resistor <b>with</b> the arrow: −IR, <b>against</b> it: +IR. Battery or capacitor − → +: +, + → −: −.</p>';
     const card = (l, i) => {
-      const lt = loopTerms(c, l);
-      let walk = '';
-      lt.terms.forEach((t, j) => {
-        const s = t.sign < 0 ? (j ? ' − ' : '−') : (j ? ' + ' : '');
-        walk += t.k === 'R' ? `${s}${t.e.v === 1 ? '' : t.e.v}${names[t.br]}` : `${s}${t.e.v}`;
-      });
+      const lt = loopTerms(c, l), terms = live(lt.terms);
+      const walk = terms.map((t, j) => termText(c, t, !j)).join('');
       const why = lt.terms.map(t => t.k === 'R'
-        ? `${t.e.name}: ${t.sign < 0 ? 'with' : 'against'} ${names[t.br]}`
+        ? (t.zero ? `${t.e.name}: no current` : `${t.e.name}: ${t.sign < 0 ? 'with' : 'against'} ${c.branches[t.br].name}`)
         : `${t.e.name}: ${t.sign > 0 ? '− → +' : '+ → −'}`).join(' · ');
       return `<button type="button" class="lp${focus === i ? ' on' : ''}" data-loop="${i}" aria-pressed="${focus === i}" style="--lc: var(--l${i})">` +
         `<span class="lh">Loop ${i + 1} <span class="muted">${lt.path.join(' → ')}</span></span>` +
-        `<span class="m">${walk} = 0</span><span class="why">${why}</span>` +
-        `<span class="m r">${lhs(lt.coef, names)} = ${fmt(lt.emf)}</span></button>`;
+        `<span class="m">${walk || '0'} = 0</span><span class="why">${why}</span>` +
+        `<span class="m r">${simplified(c, lt.terms)}</span></button>`;
     };
     const need = c.loops.length, extra = c.all.length - need;
     h += `<p class="rules">Tap a loop to highlight its trace on the circuit.</p>`;
@@ -493,74 +769,96 @@
         'but you can use one in place of a window loop, or plug your answers in to check them.</p>' +
         c.all.slice(need).map((l, k) => card(l, need + k)).join('');
     }
-    h += `<p class="rules">${nb === 1 ? 'Solve for I₁. ' : `${nb} equations, ${nb} unknowns: substitute the junction equations into the loop equations and solve. `}` +
-      'A negative answer means the current really flows against your arrow, and that is fine.</p>';
+    h += `<p class="rules">${nu === 1 ? `Solve for ${c.unknowns[0].name}. ` : `${nu} equations, ${nu} unknowns: substitute the junction equations into the loop equations and solve. `}` +
+      'A negative current means it really flows against your arrow, and that is fine.</p>';
     return h;
   }
 
   function answerHtml() {
-    const c = circuit, names = c.branches.map(b => b.name);
+    const c = circuit;
     let h = `<h3>Answer</h3><ul class="eq ans">`;
-    c.I.forEach((I, k) => {
-      const note = Math.abs(I) < 5e-10 ? 'no current' : I < 0 ? 'flows against the arrow' : 'flows with the arrow';
-      h += `<li><b>${names[k]}</b>${fmt(I)} A <i>${note}</i></li>`;
-    });
+    for (const q of c.unknowns) {
+      const v = q.ans, zero = Math.abs(v) < 5e-4;
+      const note = q.kind === 'I' ? (zero ? 'no current' : v < 0 ? 'flows against the arrow' : 'flows with the arrow')
+        : q.kind === 'Q' ? (zero ? 'uncharged' : v < 0 ? 'the unmarked plate is +' : '+ plate where marked') : '';
+      h += `<li><b>${q.name}</b>${fmt(v)} ${q.unit} <i>${note}</i></li>`;
+    }
     h += '</ul>';
-    if (c.balanced) h += `<p class="rules"><b>Balanced bridge:</b> R₁/R₂ = R₃/R₄, so b and d sit at the same potential and no current crosses the middle (${names[4]} = 0).</p>`;
-    h += '<h3>Check the loops</h3><p class="rules">Currents shown rounded, so the sums come out ≈ 0; with exact currents each is exactly 0.</p><ul class="eq">';
+    if (c.balanced) h += `<p class="rules"><b>Balanced bridge:</b> R₁/R₂ = R₃/R₄, so b and d sit at the same potential and no current crosses the middle (${c.branches[4].name} = 0).</p>`;
+    h += '<h3>Check the loops</h3><p class="rules">Values shown rounded, so the sums come out ≈ 0; with exact values each is exactly 0.</p><ul class="eq">';
     c.all.forEach((l, i) => {
-      const lt = loopTerms(c, l);
-      let s = '';
-      lt.terms.forEach((t, j) => {
-        const sg = t.sign < 0 ? (j ? ' − ' : '−') : (j ? ' + ' : '');
-        s += t.k === 'R' ? `${sg}${t.e.v}(${fmt(c.I[t.br])})` : `${sg}${t.e.v}`;
-      });
-      h += `<li><b style="color: var(--l${i})">${i + 1}</b>${s} ≈ 0 ✓</li>`;
+      const s = live(loopTerms(c, l).terms).map((t, j) => termFull(c, t, !j)).join('');
+      h += `<li><b style="color: var(--l${i})">${i + 1}</b>${s || '0'} ≈ 0 ✓</li>`;
     });
-    h += '</ul><h3>Each resistor</h3><table class="rt"><tr><th></th><th>|I|</th><th>ΔV = |I|R</th><th>P = I²R</th></tr>';
-    c.branches.forEach((br, k) => br.els.filter(e => e.k === 'R').forEach(e => {
-      const I = Math.abs(c.I[k]);
-      h += `<tr><td>${e.name} ${e.v} Ω</td><td>${fmt(I)} A</td><td>${fmt(I * e.v)} V</td><td>${fmt(I * I * e.v)} W</td></tr>`;
+    h += '</ul><h3>Each part</h3><table class="rt"><tr><th></th><th>|I|</th><th>ΔV</th><th>Power / stored energy</th></tr>';
+    c.branches.forEach((br, k) => br.els.forEach(e => {
+      if (e.k === 'R') {
+        const I = Math.abs(c.I[k]), R = value(e.q);
+        h += `<tr><td>${e.name} ${fmt(R)} Ω</td><td>${fmt(I)} A</td><td>${fmt(I * R)} V</td><td>P = ${fmt(I * I * R)} W</td></tr>`;
+      } else if (e.k === 'C') {
+        const Q = value(e.q);
+        h += `<tr><td>${e.name} ${e.v} μF</td><td>0 A</td><td>${fmt(Math.abs(Q) / e.v)} V</td><td>U = ${fmt(Q * Q / (2 * e.v))} μJ</td></tr>`;
+      }
     }));
     return h + '</table>';
+  }
+
+  function chipsHtml() {
+    const c = circuit, js = junctions(c);
+    let h = '';
+    if (js.length) {
+      h += '<span class="row"><span class="muted">Junctions</span>' + js.map((j, i) =>
+        `<button type="button" class="jc" data-junction="${i}" aria-pressed="${jfocus === i}" title="Junction ${j.node}">${j.node}</button>`).join('');
+      if (jfocus !== null) {
+        const j = js[jfocus], side = ks => listSide(c, ks);
+        const num = ks => ks.length ? ks.map(k => { const f = fmt(c.I[k]); return f.startsWith('−') ? `(${f})` : f; }).join(' + ') : '0';
+        h += `<span class="jeq"><span class="jin">${side(j.ins)}</span> = <span class="jout">${side(j.outs)}</span>` +
+          (showAnswer ? ` <span class="muted">→ ${num(j.ins)} ≈ ${num(j.outs)}</span>` : '') + '</span>';
+      }
+      h += '</span>';
+    }
+    h += '<span class="row"><span class="muted">Loops</span>' + c.all.map((l, i) =>
+      `${i === c.loops.length ? '<span class="sep" aria-hidden="true"></span>' : ''}` +
+      `<button type="button" data-loop="${i}" aria-pressed="${focus === i}" style="--lc: var(--l${i})" ` +
+      `title="Loop ${i + 1}${l.window ? '' : ' (bigger loop)'}">${i + 1}</button>`).join('') + '</span>';
+    return h;
   }
 
   function render() {
     draw();
     $('kSteps').innerHTML = showLoops ? stepsHtml() : '';
     $('kChips').hidden = !showLoops;
-    $('kChips').innerHTML = showLoops ? '<span class="muted">Loops</span>' + circuit.all.map((l, i) =>
-      `${i === circuit.loops.length ? '<span class="sep" aria-hidden="true"></span>' : ''}` +
-      `<button type="button" data-loop="${i}" aria-pressed="${focus === i}" style="--lc: var(--l${i})" ` +
-      `title="Loop ${i + 1}${l.window ? '' : ' (bigger loop)'}">${i + 1}</button>`).join('') : '';
+    $('kChips').innerHTML = showLoops ? chipsHtml() : '';
     $('kAnswer').innerHTML = showAnswer ? answerHtml() : '';
     $('kLoops').setAttribute('aria-pressed', showLoops);
     $('kShow').setAttribute('aria-pressed', showAnswer);
     $('kWork').hidden = !showLoops && !showAnswer;
   }
 
+  const UNIT_WORD = { A: 'amps', 'Ω': 'ohms', V: 'volts', 'μC': 'μC' };
   function inputs() {
-    $('kInputs').innerHTML = circuit.branches.map((br, k) =>
-      `<label class="ki"><span>${br.name}</span><input type="text" id="kIn${k}" autocomplete="off" placeholder="amps"><b id="kMark${k}" aria-live="polite"></b></label>`).join('');
+    $('kInputs').innerHTML = circuit.unknowns.map((q, k) =>
+      `<label class="ki"><span>${q.name}</span><input type="text" id="kIn${k}" autocomplete="off" placeholder="${UNIT_WORD[q.unit]}"><b id="kMark${k}" aria-live="polite"></b></label>`).join('');
     $('kScore').textContent = '';
   }
 
   function check() {
     let right = 0, filled = 0;
-    circuit.I.forEach((I, k) => {
+    circuit.unknowns.forEach((q, k) => {
       const raw = $('kIn' + k).value.trim().replace('−', '-').replace(',', '.');
       const mark = $('kMark' + k);
       if (!raw) { mark.textContent = ''; mark.className = ''; return; }
       filled++;
-      const v = Number(raw);
-      const ok = Number.isFinite(v) && Math.abs(v - I) <= Math.max(0.01, 0.02 * Math.abs(I));
-      const flipped = !ok && Number.isFinite(v) && Math.abs(v + I) <= Math.max(0.01, 0.02 * Math.abs(I));
+      const v = Number(raw), A = q.ans, tol = Math.max(0.01, 0.02 * Math.abs(A));
+      const ok = Number.isFinite(v) && Math.abs(v - A) <= tol;
+      // currents and charges have a sign set by the drawing; R and ℰ are just sizes
+      const flipped = !ok && (q.kind === 'I' || q.kind === 'Q') && Number.isFinite(v) && Math.abs(v + A) <= tol;
       if (ok) right++;
       mark.textContent = ok ? '✓' : flipped ? '± sign' : '✗';
       mark.className = ok ? 'ok' : 'no';
-      mark.title = flipped ? 'Right size, wrong sign: check the direction of your arrow' : '';
+      mark.title = flipped ? (q.kind === 'I' ? 'Right size, wrong sign: check the direction of your arrow' : 'Right size, wrong sign: check which plate is +') : '';
     });
-    $('kScore').textContent = filled ? `${right} / ${circuit.I.length} right` : 'Type your currents first';
+    $('kScore').textContent = filled ? `${right} / ${circuit.unknowns.length} right` : 'Type your answers first';
   }
 
   function fresh() {
@@ -568,9 +866,10 @@
     const keys = Object.keys(TEMPLATES);
     let key = sel === 'random' ? pick(keys) : sel;
     if (sel === 'random' && circuit && keys.length > 1) while (key === circuit.key) key = pick(keys);
-    circuit = build(key);
-    showLoops = false; showAnswer = false; focus = null;
+    circuit = build(key, { caps, mixed: $('kMode').value === 'mixed' });
+    showLoops = false; showAnswer = false; focus = null; jfocus = null;
     $('kName').textContent = circuit.name;
+    $('kCaps').setAttribute('aria-pressed', caps);
     inputs(); render();
   }
 
@@ -579,14 +878,18 @@
       Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}">${esc(t.name)}</option>`).join('');
     $('kNew').addEventListener('click', fresh);
     $('kType').addEventListener('change', fresh);
-    $('kLoops').addEventListener('click', () => { showLoops = !showLoops; focus = null; render(); });
+    $('kMode').addEventListener('change', fresh);
+    $('kCaps').addEventListener('click', () => { caps = !caps; fresh(); });
+    $('kLoops').addEventListener('click', () => { showLoops = !showLoops; focus = null; jfocus = null; render(); });
+    // one highlight at a time: a loop or a junction
     const pickLoop = e => {
-      const b = e.target.closest('[data-loop]');
+      const b = e.target.closest('[data-loop], [data-junction]');
       if (!b) return;
-      const i = +b.dataset.loop;
-      focus = focus === i ? null : i;
+      const attr = b.dataset.loop !== undefined ? 'loop' : 'junction', i = +b.dataset[attr];
+      if (attr === 'loop') { focus = focus === i ? null : i; jfocus = null; }
+      else { jfocus = jfocus === i ? null : i; focus = null; }
       render();
-      const again = e.currentTarget.querySelector(`[data-loop="${i}"]`);
+      const again = e.currentTarget.querySelector(`[data-${attr}="${i}"]`);
       if (again) again.focus();
     };
     $('kSteps').addEventListener('click', pickLoop);
@@ -597,11 +900,15 @@
     // ?type=bridge links straight to one circuit type; &loops / &answer open the steps.
     const q = new URLSearchParams(location.search);
     if (Object.hasOwn(TEMPLATES, q.get('type') || '')) $('kType').value = q.get('type');
+    if (q.get('find') === 'currents') $('kMode').value = 'currents';      // &find=currents, &caps=0
+    if (q.get('caps') === '0') caps = false;
     fresh();
     if (q.has('loops') || q.has('answer')) {
       showLoops = q.has('loops'); showAnswer = q.has('answer');
       const f = +q.get('loops') - 1;                       // ?loops=4 highlights loop 4
       if (showLoops && Number.isInteger(f) && f >= 0 && f < circuit.all.length) focus = f;
+      const jn = +q.get('junction') - 1;                   // &junction=1 highlights the first junction
+      if (showLoops && Number.isInteger(jn) && jn >= 0 && jn < junctions(circuit).length) { jfocus = jn; focus = null; }
       render();
     }
   });

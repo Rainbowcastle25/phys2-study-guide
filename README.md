@@ -33,10 +33,13 @@ deployed from `main`).
   `inductors-vs-capacitors.html`, `kirchhoff.html`).
 - `kirchhoff.html` + `js/kirchhoff.js`: random DC circuits (single loop, two loops,
   series–parallel, four parallel branches, three-loop ladder, Wheatstone bridge, sometimes
-  balanced). Type in the branch currents and check them, or reveal the junction and loop
-  equations (each loop walked term by term) and the solved answer with a loop check.
-  `node tests/kirchhoff.test.js` builds thousands of random circuits and checks that every
-  solution satisfies both rules.
+  balanced), optionally with a capacitor at steady state. "Find" picks currents only or a
+  random mix of unknowns (currents, resistors, EMFs, charges); a mix is used only if its
+  equations solve uniquely and stay well conditioned. Show loops draws every loop as a
+  faded trace and lists the junction and loop equations (tap a junction or loop to
+  highlight it); Show answer puts the answers on the diagram and checks every loop.
+  `node tests/kirchhoff.test.js` builds thousands of random circuits and checks that each
+  one is solvable and obeys both rules.
 
 ## Editing content
 

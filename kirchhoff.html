@@ -9,11 +9,14 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/site.css">
 <style>
+  html { scrollbar-gutter: stable; }   /* six-current circuits add a scrollbar; keep the layout still */
   main { max-width: 1200px; margin: 0 auto; }
   :root, [data-theme="light"] { --l0: #7b3fb5; --l1: #2f7a4f; --l2: #b26a00; --l3: #0f7f8a; --l4: #c2417a; --l5: #5f7a00; --l6: #8a5a2b; }
   [data-theme="dark"] { --l0: #c39bff; --l1: #6ccf96; --l2: #ffb547; --l3: #5fd4de; --l4: #ff8fc0; --l5: #c4e05a; --l6: #e0a878; }
 
-  .config .name { font: 700 18px var(--font-display); }
+  /* fixed width so the controls do not shift when the circuit type changes */
+  .config .name { font: 700 18px var(--font-display); flex: 0 0 100%; }
+  .config #kCaps[aria-pressed="false"] { opacity: .6; text-decoration: line-through; }
   .config button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
 
   /* circuit drawing */
@@ -27,6 +30,9 @@
   .k-val .nm { fill: var(--muted); }
   .k-arrow { fill: var(--ink); }
   .k-cur { font: 600 14px var(--font-mono); fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; }
+  .k-cur .ans, .k-val .ans { fill: var(--ok); font-weight: 600; }
+  .k-cur .unk, .k-val .unk { fill: var(--accent-text); font-weight: 700; }
+  .k-cap { stroke: var(--ink); stroke-width: 3.5; }
   .k-node { fill: var(--ink); }
   .k-start { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
   .k-nl { font: italic 600 16px var(--font-sans); fill: var(--muted); }
@@ -40,7 +46,21 @@
   .k-trace circle { fill: var(--lc); }
   .k-trace text { font: 700 13px var(--font-mono); fill: var(--paper); }
 
-  .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 var(--space-3) var(--space-3); }
+  .chips { display: flex; flex-direction: column; gap: 8px; padding: 0 var(--space-3) var(--space-3); }
+  .chips .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .chips .jc { --lc: var(--ink); font-style: italic; }
+  .chips .jeq { font: 500 15px var(--font-mono); margin-left: 8px; }
+  .jin { color: var(--ok); } .jout { color: var(--accent-text); }
+  .k-j polyline { fill: none; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; opacity: .45; }
+  .k-j path { stroke: none; }
+  .k-j.in polyline { stroke: var(--ok); } .k-j.in path { fill: var(--ok); }
+  .k-j.out polyline { stroke: var(--accent); } .k-j.out path { fill: var(--accent); }
+  .k-ring { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+  .jq { display: flex; gap: 12px; align-items: baseline; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0;
+    background: none; color: inherit; font: inherit; text-align: left; }
+  .jq:hover, .jq.on { background: var(--paper); }
+  .jq b { font: italic 600 15px var(--font-sans); color: var(--muted); min-width: 16px; }
+  .jq i { font: italic 400 13px var(--font-sans); color: var(--muted); margin-left: auto; white-space: nowrap; }
   .chips[hidden] { display: none; }
   .chips .muted { font: 500 13px var(--font-sans); margin-right: 4px; }
   .chips .sep { width: 1px; height: 24px; background: var(--line-strong); margin: 0 4px; }
@@ -117,6 +137,13 @@
   <div class="config">
     <span class="name" id="kName"></span>
     <select id="kType" aria-label="Circuit type"></select>
+    <select id="kMode" aria-label="What to find">
+      <option value="mixed">Find: mixed unknowns</option>
+      <option value="currents">Find: currents &amp; charges</option>
+    </select>
+    <button id="kCaps" aria-pressed="true" title="Sometimes include a capacitor">
+      <svg class="ic sm" viewBox="0 0 24 24"><path d="M3 12h7M14 12h7M10 5v14M14 5v14"/></svg>Capacitors
+    </button>
     <button class="primary" id="kNew">
       <svg class="ic sm" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>New circuit
     </button>
@@ -131,12 +158,12 @@
 
   <div class="layout">
     <div class="stage">
-      <svg id="kSvg" viewBox="-40 0 720 350" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Circuit"></svg>
+      <svg id="kSvg" viewBox="-60 -10 760 375" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Circuit"></svg>
       <div class="chips" id="kChips" hidden></div>
     </div>
     <aside class="rail" aria-label="Your answers">
       <h2>Your answers</h2>
-      <p class="hint">Find each current in amps along its arrow. Negative means it flows the other way.</p>
+      <p class="hint">Find each unknown. Currents run along their arrows (negative means the other way); Q is the charge on the plate marked +.</p>
       <div id="kInputs"></div>
       <div class="row">
         <button class="primary" id="kCheck">Check</button>

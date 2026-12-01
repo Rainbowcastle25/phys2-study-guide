@@ -315,7 +315,7 @@
   // ---- browser UI ---------------------------------------------------------------
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  let circuit = null, showLoops = false, showAnswer = false, focus = null;
+  let circuit = null, showLoops = false, showAnswer = false, focus = null, jfocus = null;   // highlighted loop / junction
 
   function at(path, seg, f) {
     const [x1, y1] = path[seg], [x2, y2] = path[seg + 1];
@@ -334,6 +334,102 @@
   function textAt(x, y, nx, ny, off, cls, html) {
     const tx = x + nx * off, ty = y + ny * off + (ny > 0.6 ? 10 : ny < -0.6 ? -2 : 4);
     return `<text class="${cls}" x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anchorFor(nx, ny)}">${html}</text>`;
+  }
+  // Rough box a textAt label covers (monospace, so width ≈ chars × 0.6 em).
+  function textBox(x, y, nx, ny, off, chars, px) {
+    const tx = x + nx * off, ty = y + ny * off + (ny > 0.6 ? 10 : ny < -0.6 ? -2 : 4);
+    const w = chars * px * 0.6, a = anchorFor(nx, ny);
+    const x0 = a === 'start' ? tx : a === 'end' ? tx - w : tx - w / 2;
+    return [x0, ty - px * 0.8, x0 + w, ty + px * 0.25];
+  }
+  const overlap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  // Does segment p→q pass through box r?
+  function hits(p, q, r) {
+    let t0 = 0, t1 = 1;
+    const dx = q[0] - p[0], dy = q[1] - p[1];
+    for (const [pp, qq] of [[-dx, p[0] - r[0]], [dx, r[2] - p[0]], [-dy, p[1] - r[1]], [dy, r[3] - p[1]]]) {
+      if (pp === 0) { if (qq < 0) return false; continue; }
+      const t = qq / pp;
+      if (pp < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+      if (t0 > t1) return false;
+    }
+    return true;
+  }
+
+  const pathLen = path => path.reduce((a, p, i) => i ? a + Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]) : 0, 0);
+
+  // The first `len` units of a branch, walking out of `node`.
+  function stub(br, node, len) {
+    const pts = br.a === node ? br.path : br.path.slice().reverse(), out = [pts[0]];
+    let left = len;
+    for (let i = 1; i < pts.length && left > 0; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], L = Math.hypot(x1 - x0, y1 - y0);
+      if (L <= left) { out.push(pts[i]); left -= L; } else { out.push([x0 + (x1 - x0) * left / L, y0 + (y1 - y0) * left / L]); left = 0; }
+    }
+    return out;
+  }
+
+  // Junction view: ring the node, colour the currents flowing in (green) and out (red).
+  function junctionMarks(c, j) {
+    const node = c.nodes.indexOf(c.nodes.filter(n => !n.hidden)[j]);
+    let under = '';
+    c.branches.forEach(br => {
+      if (br.a === br.b || (br.a !== node && br.b !== node)) return;
+      const into = (br.dir > 0 ? br.b : br.a) === node;
+      const pts = stub(br, node, Math.min(85, pathLen(br.path) / 2 - 6));
+      // arrow two-thirds of the way out, pointing along the current
+      const L = pathLen(pts), w = stub({ a: 0, b: 1, path: pts }, 0, L * 0.6);
+      const [x0, y0] = w[w.length - 2], [x1, y1] = w[w.length - 1], d = Math.hypot(x1 - x0, y1 - y0) || 1;
+      let ux = (x1 - x0) / d, uy = (y1 - y0) / d;
+      if (into) { ux = -ux; uy = -uy; }
+      under += `<g class="k-j ${into ? 'in' : 'out'}"><polyline points="${pts.map(p => p.join(',')).join(' ')}"/>` +
+        `<path d="M${(x1 + ux * 9).toFixed(1)} ${(y1 + uy * 9).toFixed(1)} L${(x1 - ux * 6 - uy * 8).toFixed(1)} ${(y1 - uy * 6 + ux * 8).toFixed(1)} L${(x1 - ux * 6 + uy * 8).toFixed(1)} ${(y1 - uy * 6 - ux * 8).toFixed(1)} Z"/></g>`;
+    });
+    const nd = c.nodes[node];
+    return { under, ring: `<circle class="k-ring" cx="${nd.x}" cy="${nd.y}" r="14"/>` };
+  }
+
+  // With answers showing, "I₂ = −0.268 A" is long: try spots along each branch,
+  // both sides of the wire, and keep the one that collides least, near the default.
+  function placeCurrents(c, boxes, px) {
+    const segs = [];
+    c.branches.forEach(br => br.path.forEach((p, i) => { if (i) segs.push([br.path[i - 1], p]); }));
+    const cost = r => {
+      let k = 0;
+      const pad = [r[0] - 3, r[1] - 3, r[2] + 3, r[3] + 3];
+      for (const b of boxes) { const o = overlap(pad, b); if (o > 0) k += 500 + o; }
+      for (const [p, q] of segs) if (hits(p, q, r)) k += 400;
+      if (r[0] < -38 || r[2] > 678 || r[1] < 2 || r[3] > 348) k += 1000;
+      return k;
+    };
+    // short branches have the fewest free spots, so they choose first
+    const order = c.branches.map((br, k) => k).sort((x, y) => pathLen(c.branches[x].path) - pathLen(c.branches[y].path));
+    const out = [];
+    order.forEach(k => {
+      const br = c.branches[k];
+      const text = `${br.name} = ${fmt(c.I[k])} A`;
+      const home = at(br.path, br.arrow.seg, br.arrow.f);
+      let best = null;
+      br.path.forEach((q0, seg) => {
+        if (seg === br.path.length - 1) return;
+        const q1 = br.path[seg + 1], L = Math.hypot(q1[0] - q0[0], q1[1] - q0[1]);
+        for (let d = 20; d <= L - 20; d += 6) {
+          const p = at(br.path, seg, d / L);
+          if (br.els.some(e => e.seg === seg && Math.abs(e.f * L - d) < 30)) continue;
+          const o = outward(p);
+          for (const side of [-1, 1]) for (const off of [14, 30]) {
+            const r = textBox(p.x, p.y, side * o.nx, side * o.ny, off, text.length, px);
+            const arrowBox = [p.x - 9, p.y - 9, p.x + 9, p.y + 9];
+            const score = cost(r) + boxes.reduce((a, b) => a + (overlap(arrowBox, b) > 0 ? 300 : 0), 0) +
+              0.4 * Math.hypot(p.x - home.x, p.y - home.y) + (side === 1 ? 15 : 0) + (off > 14 ? 25 : 0);
+            if (!best || score < best.score) best = { score, p, off, r, arrowBox, nx: side * o.nx, ny: side * o.ny };
+          }
+        }
+      });
+      boxes.push(best.r, best.arrowBox);
+      out[k] = { p: best.p, nx: best.nx, ny: best.ny, off: best.off };
+    });
+    return out;
   }
 
   function drawResistor(p) {
@@ -358,7 +454,6 @@
   }
 
   // Shift a clockwise loop polygon inward by d so each loop gets its own lane.
-  // Shift a clockwise loop polygon inward by d so each loop gets its own lane.
   // Sharp corners get a bevel (two points) instead of a long miter spike.
   function inset(pts, d) {
     const n = pts.length, out = [];
@@ -379,7 +474,7 @@
   function trace(l, i) {
     const d = l.window ? 7 : 7 + 4 * (i - circuit.loops.length + 1);
     const pts = l.pts.length < 3 ? l.pts : inset(l.pts, d);
-    const cls = (l.window ? '' : ' big') + (focus === null ? '' : focus === i ? ' on' : ' off');
+    const cls = (l.window ? '' : ' big') + (jfocus !== null ? ' off' : focus === null ? '' : focus === i ? ' on' : ' off');
     let g = `<g class="k-trace${cls}" style="--lc: var(--l${i})"><path d="M${pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L')} Z"/>`;
     let best = -1, bestLen = 0;
     pts.forEach((p, k) => {
@@ -403,7 +498,8 @@
   function draw() {
     const c = circuit;
     let wires = '', parts = '', labels = '', arrows = '';
-    c.branches.forEach((br, k) => {
+    const px = matchMedia('(max-width: 640px)').matches ? 18 : 14, boxes = [];
+    c.branches.forEach(br => {
       wires += `<polyline class="k-wire" points="${br.path.map(p => p.join(',')).join(' ')}"/>`;
       for (const e of br.els) {
         const p = at(br.path, e.seg, e.f);
@@ -412,14 +508,24 @@
         parts += e.k === 'R' ? drawResistor(p) : drawBattery(p, e.pol);
         const { nx, ny } = outward(p);
         const unit = e.k === 'R' ? 'Ω' : 'V';
-        labels += textAt(p.x, p.y, nx, ny, e.k === 'R' ? 14 : 22, 'k-val', `<tspan class="nm">${e.name}</tspan> ${e.v} ${unit}`);
+        const off = e.k === 'R' ? 14 : 22;
+        labels += textAt(p.x, p.y, nx, ny, off, 'k-val', `<tspan class="nm">${e.name}</tspan> ${e.v} ${unit}`);
+        boxes.push(textBox(p.x, p.y, nx, ny, off, `${e.name} ${e.v} ${unit}`.length, px),
+          // the symbol itself: 40 long and about 20 wide along its wire
+          [p.x - Math.max(10, 21 * Math.abs(p.ux)), p.y - Math.max(10, 21 * Math.abs(p.uy)),
+           p.x + Math.max(10, 21 * Math.abs(p.ux)), p.y + Math.max(10, 21 * Math.abs(p.uy))]);
       }
-      // current arrow along the assumed direction
-      const p = at(br.path, br.arrow.seg, br.arrow.f);
+    });
+    c.nodes.forEach((nd, i) => boxes.push([nd.x - 7, nd.y - 7, nd.x + 7, nd.y + 7], textBox(nd.x + nd.dx, nd.y + nd.dy - 4, 0, 0, 0, 1, px + 4)));
+    // current arrows along the assumed direction; with answers showing, labels get their values
+    const spots = showAnswer ? placeCurrents(c, boxes, px)
+      : c.branches.map(br => { const p = at(br.path, br.arrow.seg, br.arrow.f), o = outward(p); return { p, nx: -o.nx, ny: -o.ny, off: 14 }; });
+    c.branches.forEach((br, k) => {
+      const { p, nx: lx, ny: ly, off } = spots[k];
       const dx = p.ux * br.dir, dy = p.uy * br.dir, nx = -dy, ny = dx;
       arrows += `<path class="k-arrow" d="M${p.x + dx * 8} ${p.y + dy * 8} L${p.x - dx * 6 + nx * 6} ${p.y - dy * 6 + ny * 6} L${p.x - dx * 6 - nx * 6} ${p.y - dy * 6 - ny * 6} Z"/>`;
-      const o = outward(p);
-      arrows += textAt(p.x, p.y, -o.nx, -o.ny, 14, 'k-cur', br.name);
+      arrows += textAt(p.x, p.y, lx, ly, off, 'k-cur', showAnswer
+        ? `${br.name} = <tspan class="ans">${fmt(c.I[k])} A</tspan>` : br.name);
     });
     let nodes = '';
     c.nodes.forEach((nd, i) => {
@@ -435,7 +541,8 @@
       if (focus !== null) order.push(focus);
       traces = order.map(i => trace(c.all[i], i)).join('');
     }
-    $('kSvg').innerHTML = traces + wires + parts + nodes + labels + arrows;
+    const jm = showLoops && jfocus !== null ? junctionMarks(c, jfocus) : { under: '', ring: '' };
+    $('kSvg').innerHTML = traces + jm.under + wires + parts + nodes + jm.ring + labels + arrows;
     $('kSvg').setAttribute('aria-label', `${c.name} circuit with ${c.branches.length} branch currents`);
   }
 
@@ -459,11 +566,13 @@
         `${c.loops.length} loop${c.loops.length > 1 ? 's give' : ' gives'} the rest.</p>`
         : 'No junctions, so the same current flows all the way round and one loop equation is enough.</p>');
     if (js.length) {
-      h += '<h3>2 · Junction rule <span class="muted">current in = current out</span></h3><ul class="eq">';
+      h += '<h3>2 · Junction rule <span class="muted">current in = current out</span></h3>' +
+        '<p class="rules">Tap a junction to see its currents: <span class="jin">in</span> and <span class="jout">out</span>.</p><ul class="eq">';
       js.forEach((j, i) => {
         const side = ks => ks.length ? ks.map(k => names[k]).join(' + ') : '0';
         const skip = i === js.length - 1;
-        h += `<li${skip ? ' class="skip"' : ''}><b>${j.node}</b>${side(j.ins)} = ${side(j.outs)}${skip ? ' <i>(repeats the others; skip it)</i>' : ''}</li>`;
+        h += `<li${skip ? ' class="skip"' : ''}><button type="button" class="jq${jfocus === i ? ' on' : ''}" data-junction="${i}" aria-pressed="${jfocus === i}">` +
+          `<b>${j.node}</b><span class="jin">${side(j.ins)}</span> = <span class="jout">${side(j.outs)}</span>${skip ? ' <i>(repeats the others; skip it)</i>' : ''}</button></li>`;
       });
       h += '</ul>';
     }
@@ -525,14 +634,32 @@
     return h + '</table>';
   }
 
+  function chipsHtml() {
+    const c = circuit, js = junctions(c), names = c.branches.map(b => b.name);
+    let h = '';
+    if (js.length) {
+      h += '<span class="row"><span class="muted">Junctions</span>' + js.map((j, i) =>
+        `<button type="button" class="jc" data-junction="${i}" aria-pressed="${jfocus === i}" title="Junction ${j.node}">${j.node}</button>`).join('');
+      if (jfocus !== null) {
+        const j = js[jfocus], side = ks => ks.length ? ks.map(k => names[k]).join(' + ') : '0';
+        const num = ks => ks.length ? ks.map(k => fmt(c.I[k])).join(' + ') : '0';
+        h += `<span class="jeq"><span class="jin">${side(j.ins)}</span> = <span class="jout">${side(j.outs)}</span>` +
+          (showAnswer ? ` <span class="muted">→ ${num(j.ins)} = ${num(j.outs)}</span>` : '') + '</span>';
+      }
+      h += '</span>';
+    }
+    h += '<span class="row"><span class="muted">Loops</span>' + c.all.map((l, i) =>
+      `${i === c.loops.length ? '<span class="sep" aria-hidden="true"></span>' : ''}` +
+      `<button type="button" data-loop="${i}" aria-pressed="${focus === i}" style="--lc: var(--l${i})" ` +
+      `title="Loop ${i + 1}${l.window ? '' : ' (bigger loop)'}">${i + 1}</button>`).join('') + '</span>';
+    return h;
+  }
+
   function render() {
     draw();
     $('kSteps').innerHTML = showLoops ? stepsHtml() : '';
     $('kChips').hidden = !showLoops;
-    $('kChips').innerHTML = showLoops ? '<span class="muted">Loops</span>' + circuit.all.map((l, i) =>
-      `${i === circuit.loops.length ? '<span class="sep" aria-hidden="true"></span>' : ''}` +
-      `<button type="button" data-loop="${i}" aria-pressed="${focus === i}" style="--lc: var(--l${i})" ` +
-      `title="Loop ${i + 1}${l.window ? '' : ' (bigger loop)'}">${i + 1}</button>`).join('') : '';
+    $('kChips').innerHTML = showLoops ? chipsHtml() : '';
     $('kAnswer').innerHTML = showAnswer ? answerHtml() : '';
     $('kLoops').setAttribute('aria-pressed', showLoops);
     $('kShow').setAttribute('aria-pressed', showAnswer);
@@ -569,7 +696,7 @@
     let key = sel === 'random' ? pick(keys) : sel;
     if (sel === 'random' && circuit && keys.length > 1) while (key === circuit.key) key = pick(keys);
     circuit = build(key);
-    showLoops = false; showAnswer = false; focus = null;
+    showLoops = false; showAnswer = false; focus = null; jfocus = null;
     $('kName').textContent = circuit.name;
     inputs(); render();
   }
@@ -579,14 +706,16 @@
       Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}">${esc(t.name)}</option>`).join('');
     $('kNew').addEventListener('click', fresh);
     $('kType').addEventListener('change', fresh);
-    $('kLoops').addEventListener('click', () => { showLoops = !showLoops; focus = null; render(); });
+    $('kLoops').addEventListener('click', () => { showLoops = !showLoops; focus = null; jfocus = null; render(); });
+    // one highlight at a time: a loop or a junction
     const pickLoop = e => {
-      const b = e.target.closest('[data-loop]');
+      const b = e.target.closest('[data-loop], [data-junction]');
       if (!b) return;
-      const i = +b.dataset.loop;
-      focus = focus === i ? null : i;
+      const attr = b.dataset.loop !== undefined ? 'loop' : 'junction', i = +b.dataset[attr];
+      if (attr === 'loop') { focus = focus === i ? null : i; jfocus = null; }
+      else { jfocus = jfocus === i ? null : i; focus = null; }
       render();
-      const again = e.currentTarget.querySelector(`[data-loop="${i}"]`);
+      const again = e.currentTarget.querySelector(`[data-${attr}="${i}"]`);
       if (again) again.focus();
     };
     $('kSteps').addEventListener('click', pickLoop);
@@ -602,6 +731,8 @@
       showLoops = q.has('loops'); showAnswer = q.has('answer');
       const f = +q.get('loops') - 1;                       // ?loops=4 highlights loop 4
       if (showLoops && Number.isInteger(f) && f >= 0 && f < circuit.all.length) focus = f;
+      const jn = +q.get('junction') - 1;                   // &junction=1 highlights the first junction
+      if (showLoops && Number.isInteger(jn) && jn >= 0 && jn < junctions(circuit).length) { jfocus = jn; focus = null; }
       render();
     }
   });

@@ -327,11 +327,13 @@
     }
     const x = gauss(A, b);
     if (!x) return false;
-    // well conditioned only: rounding in the given values must barely move the answers
-    if (x.some((v, i) => Math.abs(v - set[i].truth) > Math.max(0.005, 0.005 * Math.abs(set[i].truth)))) return false;
+    // Well conditioned only: solving from the shown (rounded) givens must land within 0.5%
+    // of every true answer (a true zero, like a balanced bridge, within 0.001).
+    const near = (v, t) => Math.abs(v - t) <= (Math.abs(t) < 1e-6 ? 1e-3 : 0.005 * Math.abs(t));
+    if (x.some((v, i) => !near(v, set[i].truth))) return false;
     // Answers are the real values (R and ℰ stay whole numbers). Solving from the rounded
     // given values lands within 0.5% of them (checked above), well inside the 2% marking.
-    set.forEach(q => { q.ans = q.truth; });
+    set.forEach((q, i) => { q.ans = q.truth; q.solved = x[i]; });
     const order = { I: 0, R: 1, E: 2, Q: 3 };
     c.unknowns = set.slice().sort((p, q) => order[p.kind] - order[q.kind] || c.qs.indexOf(p) - c.qs.indexOf(q));
     c.I = c.branches.map(br => br.cap ? 0 : value(br.q));
@@ -788,7 +790,7 @@
       const s = live(loopTerms(c, l).terms).map((t, j) => termFull(c, t, !j)).join('');
       h += `<li><b style="color: var(--l${i})">${i + 1}</b>${s || '0'} ≈ 0 ✓</li>`;
     });
-    h += '</ul><h3>Each part</h3><table class="rt"><tr><th></th><th>|I|</th><th>ΔV</th><th>Energy</th></tr>';
+    h += '</ul><h3>Each part</h3><table class="rt"><tr><th></th><th>|I|</th><th>ΔV</th><th>Power / stored energy</th></tr>';
     c.branches.forEach((br, k) => br.els.forEach(e => {
       if (e.k === 'R') {
         const I = Math.abs(c.I[k]), R = value(e.q);
@@ -809,9 +811,9 @@
         `<button type="button" class="jc" data-junction="${i}" aria-pressed="${jfocus === i}" title="Junction ${j.node}">${j.node}</button>`).join('');
       if (jfocus !== null) {
         const j = js[jfocus], side = ks => listSide(c, ks);
-        const num = ks => ks.length ? ks.map(k => fmt(c.I[k])).join(' + ') : '0';
+        const num = ks => ks.length ? ks.map(k => c.I[k] < 0 ? `(${fmt(c.I[k])})` : fmt(c.I[k])).join(' + ') : '0';
         h += `<span class="jeq"><span class="jin">${side(j.ins)}</span> = <span class="jout">${side(j.outs)}</span>` +
-          (showAnswer ? ` <span class="muted">→ ${num(j.ins)} = ${num(j.outs)}</span>` : '') + '</span>';
+          (showAnswer ? ` <span class="muted">→ ${num(j.ins)} ≈ ${num(j.outs)}</span>` : '') + '</span>';
       }
       h += '</span>';
     }

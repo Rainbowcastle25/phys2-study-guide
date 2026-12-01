@@ -22,7 +22,12 @@ for (const key of Object.keys(K.TEMPLATES)) {
       // given currents and charges are shown positive
       for (const q of c.qs) if (!q.unknown && (q.kind === 'I' || q.kind === 'Q')) assert(q.shown >= 0, tag + ' given ' + q.name + ' negative');
       // the answers match the real circuit
-      for (const q of c.unknowns) assert(Math.abs(q.ans - q.truth) <= Math.max(0.02, 0.03 * Math.abs(q.truth)), tag + ' answer ' + q.name);
+      // solving from the displayed givens lands within 0.5% of each shown answer (well inside the 2% marking)
+      for (const q of c.unknowns) {
+        assert.strictEqual(q.ans, q.truth, tag + ' answer is the true value');
+        const tol = Math.abs(q.ans) < 1e-6 ? 1e-3 : 0.005 * Math.abs(q.ans);
+        assert(Math.abs(q.solved - q.ans) <= tol, `${tag} ${q.name}: solved ${q.solved} vs ${q.ans}`);
+      }
       // junction rule at every junction, the skipped one too
       for (const j of K.junctions(c)) {
         const s = j.ins.reduce((a, k) => a + c.I[k], 0) - j.outs.reduce((a, k) => a + c.I[k], 0);

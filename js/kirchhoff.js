@@ -13,10 +13,9 @@
   // ---- circuit templates ------------------------------------------------------
   // nodes: junctions (hidden: a start point that is not a real junction).
   // branches: wire path from node a to node b; slots place elements on a path
-  // segment at fraction f; p = chance an optional slot is used; side forces the
-  // label side (+1/−1 relative to the outward normal). arrow = where the
+  // segment at fraction f; p = chance an optional slot is used. arrow = where the
   // branch current arrow sits. loops: [branch, +1 walk a→b | −1 walk b→a], walked
-  // clockwise, with a centre for the loop marker.
+  // clockwise.
   const twoLoopGeo = {
     nodes: [{ x: 320, y: 50, dx: 0, dy: -12 }, { x: 320, y: 290, dx: 0, dy: 24 }],
     paths: [
@@ -25,7 +24,7 @@
       [[320, 50], [530, 50], [530, 290], [320, 290]]
     ],
     arrows: [{ seg: 2, f: 0.5 }, { seg: 0, f: 0.1 }, { seg: 0, f: 0.5 }],
-    loops: [{ edges: [[1, 1], [0, -1]], cx: 215, cy: 170 }, { edges: [[2, 1], [1, -1]], cx: 425, cy: 170 }]
+    loops: [{ edges: [[1, 1], [0, -1]] }, { edges: [[2, 1], [1, -1]] }]
   };
 
   const fanY = [40, 125, 215, 300];
@@ -40,7 +39,7 @@
           { k: 'E', seg: 2, f: 0.3 }, { k: 'R', seg: 2, f: 0.7 }, { k: 'R', seg: 3, f: 0.5, p: 0.5 }],
         arrow: { seg: 1, f: 0.15 }
       }],
-      loops: [{ edges: [[0, 1]], cx: 320, cy: 170 }]
+      loops: [{ edges: [[0, 1]] }]
     },
     twoLoop: {
       name: 'Two loops', minE: 2, maxE: 3, geo: twoLoopGeo,
@@ -66,7 +65,7 @@
         slots: [{ k: 'E', seg: 1, f: 0.3, p: 0.6 }, { k: 'R', seg: 1, f: 0.65 }],
         arrow: { seg: 1, f: 0.07 }
       })),
-      loops: [0, 1, 2].map(k => ({ edges: [[k, 1], [k + 1, -1]], cx: 440, cy: (fanY[k] + fanY[k + 1]) / 2 }))
+      loops: [0, 1, 2].map(k => ({ edges: [[k, 1], [k + 1, -1]] }))
     },
     ladder: {
       name: 'Three-loop ladder', minE: 2, maxE: 3,
@@ -87,9 +86,9 @@
           slots: [{ k: 'E', seg: 1, f: 0.35, p: 0.7 }, { k: 'R', seg: 1, f: 0.7 }], arrow: { seg: 0, f: 0.5 } }
       ],
       loops: [
-        { edges: [[1, 1], [0, -1]], cx: 150, cy: 170 },
-        { edges: [[2, 1], [4, 1], [3, -1], [1, -1]], cx: 320, cy: 170 },
-        { edges: [[5, 1], [4, -1]], cx: 490, cy: 170 }
+        { edges: [[1, 1], [0, -1]] },
+        { edges: [[2, 1], [4, 1], [3, -1], [1, -1]] },
+        { edges: [[5, 1], [4, -1]] }
       ]
     },
     bridge: {
@@ -107,9 +106,9 @@
           slots: [{ k: 'E', seg: 2, f: 0.4 }, { k: 'R', seg: 2, f: 0.7 }], arrow: { seg: 2, f: 0.12 } }
       ],
       loops: [
-        { edges: [[0, 1], [4, 1], [2, -1]], cx: 235, cy: 165 },
-        { edges: [[1, 1], [3, -1], [4, -1]], cx: 430, cy: 165 },
-        { edges: [[2, 1], [3, 1], [5, 1]], cx: 190, cy: 275 }
+        { edges: [[0, 1], [4, 1], [2, -1]] },
+        { edges: [[1, 1], [3, -1], [4, -1]] },
+        { edges: [[2, 1], [3, 1], [5, 1]] }
       ]
     }
   };
@@ -130,7 +129,7 @@
         a: br.a, b: br.b, path: br.path, arrow: br.arrow,
         dir: Math.random() < 0.5 ? 1 : -1,
         els: br.slots.filter(s => s.p === undefined || Math.random() < s.p)
-          .map(s => ({ k: s.k, seg: s.seg, f: s.f, side: s.side }))
+          .map(s => ({ k: s.k, seg: s.seg, f: s.f }))
       }));
       const nE = branches.reduce((n, br) => n + br.els.filter(e => e.k === 'E').length, 0);
       if (nE < t.minE || nE > t.maxE) continue;
@@ -145,7 +144,7 @@
         }
       }
       branches.forEach((br, i) => { br.name = 'I' + sub(i + 1); });
-      const c = { key, name: t.name, nodes: t.nodes, branches, loops: t.loops, note: '' };
+      const c = { key, name: t.name, nodes: t.nodes, branches, loops: t.loops };
       if (t.bridge && !branches[4].els.some(e => e.k === 'E') && Math.random() < 0.35) {
         // Balanced bridge: R_ab / R_bc = R_ad / R_dc, so no current through the middle.
         const r = (i, v) => { branches[i].els[0].v = v; };
@@ -408,11 +407,10 @@
       wires += `<polyline class="k-wire" points="${br.path.map(p => p.join(',')).join(' ')}"/>`;
       for (const e of br.els) {
         const p = at(br.path, e.seg, e.f);
-        const len = e.k === 'R' ? 23 : 7;
+        const len = e.k === 'R' ? 20 : 5;   // resistor ends / battery plates
         parts += `<line class="k-gap" x1="${p.x - p.ux * len}" y1="${p.y - p.uy * len}" x2="${p.x + p.ux * len}" y2="${p.y + p.uy * len}"/>`;
         parts += e.k === 'R' ? drawResistor(p) : drawBattery(p, e.pol);
-        let { nx, ny } = outward(p);
-        if (e.side) { nx *= e.side; ny *= e.side; }
+        const { nx, ny } = outward(p);
         const unit = e.k === 'R' ? 'Ω' : 'V';
         labels += textAt(p.x, p.y, nx, ny, e.k === 'R' ? 14 : 22, 'k-val', `<tspan class="nm">${e.name}</tspan> ${e.v} ${unit}`);
       }
@@ -509,17 +507,15 @@
     });
     h += '</ul>';
     if (c.balanced) h += `<p class="rules"><b>Balanced bridge:</b> R₁/R₂ = R₃/R₄, so b and d sit at the same potential and no current crosses the middle (${names[4]} = 0).</p>`;
-    h += '<h3>Check the loops</h3><ul class="eq">';
+    h += '<h3>Check the loops</h3><p class="rules">Currents shown rounded, so the sums come out ≈ 0; with exact currents each is exactly 0.</p><ul class="eq">';
     c.all.forEach((l, i) => {
       const lt = loopTerms(c, l);
-      let sum = 0, s = '';
+      let s = '';
       lt.terms.forEach((t, j) => {
-        const v = t.k === 'R' ? t.e.v * c.I[t.br] : t.e.v;
-        sum += t.sign * v;
         const sg = t.sign < 0 ? (j ? ' − ' : '−') : (j ? ' + ' : '');
         s += t.k === 'R' ? `${sg}${t.e.v}(${fmt(c.I[t.br])})` : `${sg}${t.e.v}`;
       });
-      h += `<li><b style="color: var(--l${i})">${i + 1}</b>${s} = ${fmt(sum)} ✓</li>`;
+      h += `<li><b style="color: var(--l${i})">${i + 1}</b>${s} ≈ 0 ✓</li>`;
     });
     h += '</ul><h3>Each resistor</h3><table class="rt"><tr><th></th><th>|I|</th><th>ΔV = |I|R</th><th>P = I²R</th></tr>';
     c.branches.forEach((br, k) => br.els.filter(e => e.k === 'R').forEach(e => {
@@ -545,7 +541,7 @@
 
   function inputs() {
     $('kInputs').innerHTML = circuit.branches.map((br, k) =>
-      `<label class="ki"><span>${br.name}</span><input type="text" inputmode="decimal" id="kIn${k}" autocomplete="off" placeholder="amps"><b id="kMark${k}" aria-live="polite"></b></label>`).join('');
+      `<label class="ki"><span>${br.name}</span><input type="text" id="kIn${k}" autocomplete="off" placeholder="amps"><b id="kMark${k}" aria-live="polite"></b></label>`).join('');
     $('kScore').textContent = '';
   }
 
@@ -590,6 +586,8 @@
       const i = +b.dataset.loop;
       focus = focus === i ? null : i;
       render();
+      const again = e.currentTarget.querySelector(`[data-loop="${i}"]`);
+      if (again) again.focus();
     };
     $('kSteps').addEventListener('click', pickLoop);
     $('kChips').addEventListener('click', pickLoop);
@@ -598,12 +596,12 @@
     $('kInputs').addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
     // ?type=bridge links straight to one circuit type; &loops / &answer open the steps.
     const q = new URLSearchParams(location.search);
-    if (TEMPLATES[q.get('type')]) $('kType').value = q.get('type');
+    if (Object.hasOwn(TEMPLATES, q.get('type') || '')) $('kType').value = q.get('type');
     fresh();
     if (q.has('loops') || q.has('answer')) {
       showLoops = q.has('loops'); showAnswer = q.has('answer');
       const f = +q.get('loops') - 1;                       // ?loops=4 highlights loop 4
-      if (showLoops && f >= 0 && f < circuit.all.length) focus = f;
+      if (showLoops && Number.isInteger(f) && f >= 0 && f < circuit.all.length) focus = f;
       render();
     }
   });

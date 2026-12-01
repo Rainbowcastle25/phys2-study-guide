@@ -14,7 +14,7 @@
   [data-theme="dark"] { --l0: #c39bff; --l1: #6ccf96; --l2: #ffb547; --l3: #5fd4de; --l4: #ff8fc0; --l5: #c4e05a; --l6: #e0a878; }
 
   .config .name { font: 700 18px var(--font-display); }
-  button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+  .config button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
 
   /* circuit drawing */
   .k-wire { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
@@ -30,7 +30,7 @@
   .k-node { fill: var(--ink); }
   .k-start { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
   .k-nl { font: italic 600 16px var(--font-sans); fill: var(--muted); }
-  @media (max-width: 640px) { .k-val, .k-cur, .k-trace text { font-size: 21px; } .k-val .nm { display: none; } .k-nl { font-size: 22px; } }
+  @media (max-width: 640px) { .k-val, .k-cur, .k-trace text { font-size: 18px; } .k-nl { font-size: 22px; } }
   .k-trace { opacity: .45; transition: opacity 150ms ease-out; }
   .k-trace.big { opacity: .3; }
   .k-trace.on { opacity: 1; } .k-trace.off { opacity: .08; }

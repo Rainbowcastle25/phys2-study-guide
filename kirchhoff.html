@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kirchhoff's Rules Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+<style>
+  main { max-width: 1200px; margin: 0 auto; }
+  :root, [data-theme="light"] { --l0: #7b3fb5; --l1: #2f7a4f; --l2: #b26a00; --l3: #0f7f8a; --l4: #c2417a; --l5: #5f7a00; --l6: #8a5a2b; }
+  [data-theme="dark"] { --l0: #c39bff; --l1: #6ccf96; --l2: #ffb547; --l3: #5fd4de; --l4: #ff8fc0; --l5: #c4e05a; --l6: #e0a878; }
+
+  .config .name { font: 700 18px var(--font-display); }
+  .config button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+
+  /* circuit drawing */
+  .k-wire { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+  .k-gap { stroke: var(--paper); stroke-width: 8; }
+  .k-res { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+  .k-plus { stroke: var(--accent); stroke-width: 3; }
+  .k-minus { stroke: var(--structure); stroke-width: 6; }
+  .k-sign { font: 600 14px var(--font-mono); fill: var(--accent-text); }
+  .k-val { font: 500 14px var(--font-mono); fill: var(--ink); }
+  .k-val .nm { fill: var(--muted); }
+  .k-arrow { fill: var(--ink); }
+  .k-cur { font: 600 14px var(--font-mono); fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; }
+  .k-node { fill: var(--ink); }
+  .k-start { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+  .k-nl { font: italic 600 16px var(--font-sans); fill: var(--muted); }
+  @media (max-width: 640px) { .k-val, .k-cur, .k-trace text { font-size: 18px; } .k-nl { font-size: 22px; } }
+  .k-trace { opacity: .45; transition: opacity 150ms ease-out; }
+  .k-trace.big { opacity: .3; }
+  .k-trace.on { opacity: 1; } .k-trace.off { opacity: .08; }
+  .k-trace path { fill: none; stroke: var(--lc); stroke-width: 7; stroke-linejoin: round; stroke-linecap: round; }
+  .k-trace.on path:first-child { stroke-opacity: .55; }
+  .k-trace .hd { fill: var(--lc); stroke: none; }
+  .k-trace circle { fill: var(--lc); }
+  .k-trace text { font: 700 13px var(--font-mono); fill: var(--paper); }
+
+  .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 var(--space-3) var(--space-3); }
+  .chips[hidden] { display: none; }
+  .chips .muted { font: 500 13px var(--font-sans); margin-right: 4px; }
+  .chips .sep { width: 1px; height: 24px; background: var(--line-strong); margin: 0 4px; }
+  .chips button { min-height: 32px; width: 36px; padding: 0; justify-content: center; font: 700 14px var(--font-mono);
+    color: var(--lc); border: 2px solid var(--lc); background: var(--surface); }
+  .chips button[aria-pressed="true"] { background: var(--lc); color: var(--surface); }
+
+  /* answer rail */
+  .rail h2 { margin: 0; padding: var(--space-3) var(--space-3) 4px; font: 700 18px var(--font-display); }
+  .rail .hint { margin: 0; padding: 0 var(--space-3) var(--space-2); font: 400 14px/20px var(--font-sans); color: var(--muted); }
+  #kInputs { display: grid; gap: 6px; padding: 0 var(--space-3); }
+  .ki { display: grid; grid-template-columns: 40px 1fr 64px; align-items: center; gap: var(--space-2); }
+  .ki span { font: 600 15px var(--font-mono); }
+  .ki input { font: 400 15px var(--font-mono); color: var(--ink); background: var(--paper); border: 1.5px solid var(--line-strong);
+    border-radius: var(--radius-sm); min-height: 36px; padding: 0 8px; width: 100%; }
+  .ki input:focus-visible { outline: 2px solid var(--structure); outline-offset: 1px; }
+  .ki b { font: 600 13px var(--font-mono); }
+  .ki b.ok { color: var(--ok); } .ki b.no { color: var(--danger); }
+  .rail .row { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3); }
+  #kScore { font: 500 14px var(--font-mono); color: var(--muted); }
+
+  /* worked steps */
+  .work { background: var(--surface); border-top: 1px solid var(--line); padding: var(--space-2) var(--space-3) var(--space-4);
+    display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-4); }
+  .work[hidden], #kSteps:empty, #kAnswer:empty { display: none; }
+  @media (max-width: 960px) { .work { grid-template-columns: 1fr; } }
+  .work h3 { font: 700 17px var(--font-display); margin: var(--space-3) 0 var(--space-2); }
+  .work h3 .muted { font: 400 14px var(--font-sans); margin-left: 6px; }
+  .work p { margin: 0 0 var(--space-2); font-size: 15px; }
+  .rules { color: var(--muted); font-size: 14px !important; }
+  .rules b { color: var(--ink); }
+  .eq { list-style: none; margin: 0; padding: 0; font: 500 15px/1.5 var(--font-mono); }
+  .eq li { display: flex; gap: 12px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .eq li b { font: italic 600 15px var(--font-sans); color: var(--muted); min-width: 16px; }
+  .eq li i { font: italic 400 13px var(--font-sans); color: var(--muted); margin-left: auto; white-space: nowrap; }
+  .eq li.skip { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-strong); }
+  .eq li.skip i { text-decoration: none; }
+  .work h4 { font: 600 15px var(--font-display); margin: var(--space-3) 0 var(--space-2); }
+  .work h4 .muted { font: 500 13px var(--font-mono); margin-left: 4px; }
+  .lp { display: block; width: 100%; text-align: left; min-height: 0; font: inherit; color: var(--ink); background: none;
+    border: 0; border-left: 4px solid var(--lc); border-radius: 0; padding: 4px 0 4px var(--space-3); margin-bottom: var(--space-3); }
+  .lp:hover { background: var(--paper); }
+  .lp.on { background: color-mix(in srgb, var(--lc) 12%, transparent); }
+  .lp > span { display: block; }
+  .lh { font: 700 15px var(--font-display); margin-bottom: 2px; color: var(--lc); }
+  .lh .muted { display: inline; font: italic 400 14px var(--font-sans); margin-left: 6px; }
+  .lp .m { font: 500 15px var(--font-mono); margin: 0; overflow-x: auto; white-space: nowrap; }
+  .lp .m.r { font-weight: 600; }
+  .lp .why { font: 400 13px var(--font-sans); color: var(--muted); margin: 2px 0 4px; padding: 0; background: none; border: 0; }
+  .rt { border-collapse: collapse; width: 100%; font: 400 14px var(--font-mono); }
+  .rt th { font: 500 13px var(--font-sans); color: var(--muted); text-align: left; }
+  .rt th, .rt td { padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="home" href="index.html" aria-label="Home" title="Home">
+    <svg class="ic" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h14V10"/></svg>
+  </a>
+  <h1>Kirchhoff's rules</h1>
+  <nav class="tabs" aria-label="Simulators">
+    <a href="faraday.html">Faraday</a>
+    <a href="self-inductance.html">Self-inductance</a>
+    <a href="mutual-inductance.html">Mutual inductance</a>
+    <a href="inductors-vs-capacitors.html">L vs C</a>
+    <a href="kirchhoff.html" aria-current="page">Kirchhoff</a>
+  </nav>
+  <button class="icon-btn" id="theme" aria-label="Toggle theme" title="Toggle theme">
+    <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" class="fill"/></svg>
+  </button>
+</header>
+
+<main>
+  <div class="config">
+    <span class="name" id="kName"></span>
+    <select id="kType" aria-label="Circuit type"></select>
+    <button class="primary" id="kNew">
+      <svg class="ic sm" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>New circuit
+    </button>
+    <span class="spacer" style="flex:1"></span>
+    <button id="kLoops" aria-pressed="false">
+      <svg class="ic sm" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-4.9"/><path d="M17 3v4.5h-4.5"/></svg>Show loops
+    </button>
+    <button id="kShow" aria-pressed="false">
+      <svg class="ic sm" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>Show answer
+    </button>
+  </div>
+
+  <div class="layout">
+    <div class="stage">
+      <svg id="kSvg" viewBox="-40 0 720 350" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Circuit"></svg>
+      <div class="chips" id="kChips" hidden></div>
+    </div>
+    <aside class="rail" aria-label="Your answers">
+      <h2>Your answers</h2>
+      <p class="hint">Find each current in amps along its arrow. Negative means it flows the other way.</p>
+      <div id="kInputs"></div>
+      <div class="row">
+        <button class="primary" id="kCheck">Check</button>
+        <span id="kScore" aria-live="polite"></span>
+      </div>
+      <p class="rule"><strong>Junction:</strong> current in = current out.<br>
+        <strong>Loop:</strong> the voltage changes around any closed loop add to 0.</p>
+    </aside>
+  </div>
+
+  <section class="work" id="kWork" hidden>
+    <div id="kSteps"></div>
+    <div id="kAnswer"></div>
+  </section>
+</main>
+
+<script src="js/theme.js"></script>
+<script src="js/kirchhoff.js"></script>
+</body>
+</html>

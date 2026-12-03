@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { build, isCorrect, formatTime, questionTime } = require('../js/exam-problems.js');
+const { build, isCorrect, formatTime, examDuration } = require('../js/exam-problems.js');
 global.window = {};
 require('../js/data.js');
 const { topics } = window.P2;
@@ -54,10 +54,42 @@ test('numeric grading accepts the endpoints of the 2% tolerance and rejects malf
   }
 });
 
-test('countdown labels show the whole ten minutes and clamp at zero', () => {
-  assert.equal(formatTime(questionTime), '10:00');
-  assert.equal(formatTime(questionTime - 1000), '9:59');
+test('the shared countdown adds ten minutes per question and clamps at zero', () => {
+  const budgets = [3, 5, 8, 11].map(count => formatTime(examDuration(count)));
+  assert.deepEqual(budgets, ['30:00', '50:00', '80:00', '110:00']);
+  assert.equal(formatTime(examDuration(3) - 12 * 60 * 1000), '18:00');
   assert.equal(formatTime(1), '0:01');
   assert.equal(formatTime(0), '0:00');
   assert.equal(formatTime(-1000), '0:00');
+});
+
+test('each topic offers hints on Easy and replaces a scaffold with a harder part on Hard', () => {
+  const original = Math.random;
+  Math.random = () => 0;
+  try {
+    for (const topic of topics) {
+      // Reverse the template list to cover both forms without repeating a prompt.
+      for (const order of [ordered, items => items.slice().reverse()]) {
+        const [easy] = build([topic], 1, order, 0);
+        const [standard] = build([topic], 1, order, 1);
+        const [hard] = build([topic], 1, order, 2);
+        assert.ok(easy.hint);
+        assert.equal(standard.hint, '');
+        assert.equal(hard.hint, '');
+        assert.deepEqual(easy.parts, standard.parts);
+        assert.deepEqual(hard.parts.slice(0, -1), standard.parts.slice(1));
+        assert.deepEqual(hard.setupStep, standard.parts[0]);
+        const challenge = hard.parts.at(-1);
+        assert.ok(!standard.parts.some(part => part.label === challenge.label));
+        assert.ok(Number.isFinite(challenge.answer), challenge.label);
+        assert.ok(isCorrect(challenge, String(challenge.answer)), challenge.label);
+      }
+    }
+    const induction = topics.find(topic => topic.id === 'induction');
+    const [item] = build([induction], 1, ordered, 2);
+    assert.deepEqual(item.figure, { kind: 'coil', side: '0.15 m' });
+    assert.ok(isCorrect(item.parts.at(-1), '0.496125')); // (2 × 1.575 V)² × 0.075 s ÷ 1.5 Ω
+  } finally {
+    Math.random = original;
+  }
 });

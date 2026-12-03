@@ -17,10 +17,12 @@ deployed from `main`).
 - `flashcards.html`: flip cards with a topic filter and Got it / Again.
 - `practice.html`: multiple-choice and true/false fact-checks with
   explanations and a weak-topic report. `?topic=<id>` opens one topic.
-- `exam.html`: choose topics and take 3, 5, 8 or 11 randomized multi-part
-  problems. Each question gets 10 minutes. Submit early or let the timer
-  submit the answers entered so far. Worked solutions appear after each
-  question, with scores, timing and topic links at the end.
+- `exam.html`: choose topics and difficulty for 3, 5, 8 or 11 randomized
+  multi-part problems. Easy gives a starting hint. Hard adds a follow-up
+  calculation and removes one intermediate prompt. The exam adds 10 minutes
+  per question to one shared countdown. Move between problems and revise
+  answers until you hand in the exam or time runs out. The results show
+  scores, timing, worked solutions and links to the relevant guide topics.
 - `election.html` + `js/election.js`: Field Election game. The 11 districts
   are the 11 topics; questions move the polls; you need 51 of 100 EV.
 - `js/field-bg.js`: charge sandbox behind every study page (loaded by

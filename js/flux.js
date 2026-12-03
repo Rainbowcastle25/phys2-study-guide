@@ -92,6 +92,8 @@
   const sgn = q => (q > 0 ? '+' : '−') + Math.abs(q);
   const Phi = f => `Φ<sub>${f}</sub>`;
   const fval = p => `${fmt(p.F)} ${FIELDS[p.field].unit}`;
+  // the area as an expression in meters, so a worked line rounds only once
+  const areaExpr = p => p.shape === 'rect' ? `(${fmt(p.a * cm)} m)(${fmt(p.b * cm)} m)` : `π(${fmt(p.a * cm)} m)²`;
   const FACE_NAMES = { box: ['1 (n̂)', '2 (−n̂)', '3', '4', '5 (top)', '6 (bottom)'], src: ['+x', '−x', '+y', '−y', '+z', '−z'] };
   const faceNames = p => FACE_NAMES[p.src ? 'src' : 'box'];
 
@@ -104,7 +106,7 @@
         ['Angle', `φ = ${p.phi}° between <b>${f}</b> and <b>A</b>`],
         [i('A'), p.shape === 'rect' ? `${i('ab')} = (${p.a} cm)(${p.b} cm) = ${fmt(res.A)} m²` : `π${i('r')}² = π(${p.a} cm)² = ${fmt(res.A)} m²`],
         ['Flux', `${Phi(f)} = <b>${f}</b>·<b>A</b> = ${fi}${i('A')} cos φ`],
-        [Phi(f), `(${fval(p)})(${fmt(res.A)} m²)(cos ${p.phi}°) = <b>${fmt(res.flux)}</b> ${F.fluxU}${sign}`]
+        [Phi(f), `(${fval(p)})·${areaExpr(p)}·(cos ${p.phi}°) = <b>${fmt(res.flux)}</b> ${F.fluxU}${sign}`]
       ];
     }
     const fl = res.faces.map(fmt);
@@ -140,8 +142,8 @@
       const what = p.shape === 'rect'
         ? (p.field === 'B' ? `A flat rectangular loop of wire, ${p.a} cm × ${p.b} cm,` : `A flat rectangular surface, ${p.a} cm × ${p.b} cm,`)
         : (p.field === 'B' ? `A flat circular loop of wire of radius ${p.a} cm` : `A flat disk of radius ${p.a} cm`);
-      const ang = p.phrase === 'plane' ? `${90 - p.phi}° angle with the plane of the surface` : `${p.phi}° angle with the normal to the surface`;
-      return `${what} sits in a uniform ${F.name} field ${fv}. The field makes a ${ang}. Find the ${F.name} flux through it.`;
+      const ang = p.phrase === 'plane' ? `${90 - p.phi}° angle with the plane of the surface` : `${p.phi}° angle with the surface's area vector <b>A</b>`;
+      return `${what} sits in a uniform ${F.name} field ${fv}. The field makes a ${ang}. Take <b>A</b> to point the way drawn. Find the ${F.name} flux through it.`;
     }
     if (!p.src) return `A closed cube ${p.a} cm on a side sits in a uniform ${F.name} field ${fv} that points straight through two opposite faces. Find the flux through each face and the net flux through the cube.`;
     if (p.field === 'E') return `A point charge ${i('q')} = ${sgn(p.q)} nC sits at the center of a closed cube ${p.a} cm on a side. Find the electric flux through the whole cube and through one face.`;
@@ -200,7 +202,7 @@
       add('area', i('A'), 'What is the area of the surface, in m²?', numOpts(A, aC, 'm²', rng), `${i('A')} = ${fmt(A)} m²`,
         p.shape === 'rect' ? `${i('A')} = (${fmt(a * cm)} m)(${fmt(p.b * cm)} m) = ${fmt(A)} m². Convert each length to meters first (1 cm² = 10<sup>−4</sup> m²).`
           : `${i('A')} = π${i('r')}² = π(${fmt(a * cm)} m)² = ${fmt(A)} m². Use the radius, not the diameter, and convert to meters first.`);
-      add('formula', 'Formula', `Which expression gives the flux ${Phi(f)}?`,
+      add('formula', 'Formula', `Which expression gives the flux ${Phi(f)} for any angle φ?`,
         opts([`${fi}${i('A')} cos φ`, `${fi}${i('A')} sin φ`, `${fi}${i('A')}`, frac(`${fi} cos φ`, i('A'))].map(x => `${Phi(f)} = ${x}`), rng),
         `${Phi(f)} = <b>${f}</b>·<b>A</b> = ${fi}${i('A')} cos φ`,
         `Flux is a dot product. Only the part of the field along <b>A</b>, ${fi} cos φ, goes through the surface. Equivalently, the field sees the area ${i('A')} cos φ.`);
@@ -211,7 +213,7 @@
       add('value', Phi(f), `What is ${Phi(f)}?`,
         numOpts(res.flux, [p.F * A * s, p.F * A, -res.flux, p.F * A * c * 1e4, p.F * A * c * 100], U, rng),
         `${Phi(f)} = <b>${fmt(res.flux)}</b> ${U}`,
-        `(${fval(p)})(${fmt(A)} m²)(cos ${p.phi}°) = ${fmt(res.flux)} ${U}` +
+        `(${fval(p)})·${areaExpr(p)}·(cos ${p.phi}°) = ${fmt(res.flux)} ${U}` +
           (res.flux < 0 ? '. cos φ < 0 past 90°, so the flux is negative: the field goes in on the side opposite <b>A</b>.' : '.'));
       const cs = ['cos', 'abs', 'sin', 'lin'];
       add('graph', 'Graph', `The surface turns from φ = 0° to 180°. Which graph shows ${Phi(f)}?`, opts(cs.map(miniGraph), rng),
@@ -241,7 +243,7 @@
           : ['Field lines never end: every line that enters also leaves (∮B·dA = 0)', 'The field is zero inside the cube', 'Only a changing field makes flux', 'The cube is too small to hold any flux'], rng),
         p.field === 'E' ? 'Gauss\'s law: no enclosed charge, no net flux' : 'Gauss\'s law for magnetism: ∮<b>B</b>·d<b>A</b> = 0',
         p.field === 'E' ? 'The net electric flux through a closed surface is Q<sub>enc</sub>/ε<sub>0</sub>. A uniform field has no charge inside the cube, so what flows in flows out. A charge inside would change that.'
-          : 'There are no magnetic monopoles, so field lines are closed loops. The net magnetic flux through any closed surface is always 0.');
+          : 'There are no magnetic monopoles, so magnetic field lines never start or end inside the cube. The net magnetic flux through any closed surface is always 0.');
       return qs;
     }
 
@@ -264,7 +266,7 @@
         `${Phi('E')} = <b>${fmt(face)}</b> ${U} per face`, `${fmt(net)} / 6 = ${fmt(face)} ${U}.`);
       add('off', 'Off center', 'If q moves off center but stays inside the cube, the net flux:',
         opts([`Stays ${frac(i('q'), e0)}`, 'Gets bigger', 'Gets smaller', 'Becomes 0'], rng), `Net stays ${frac(i('q'), e0)}`,
-        'The flux through each face changes (the nearer face gets more), but the total still counts the same enclosed charge.');
+        'The flux through each face changes (the nearer face gets more flux in size), but the total still counts the same enclosed charge.');
       return qs;
     }
 
@@ -273,8 +275,8 @@
       opts(['∮B·dA = 0', '∮B·dA = μ<sub>0</sub>I<sub>enc</sub>', '∮B·dA = Q<sub>enc</sub>/ε<sub>0</sub>', '∮B·dA = −dΦ/dt'], rng),
       'Gauss\'s law for magnetism: ∮<b>B</b>·d<b>A</b> = 0', 'Gauss\'s law for magnetism holds for every closed surface, whatever is inside.');
     add('why', 'Why', 'Why is it always zero?',
-      opts(['There are no magnetic monopoles: field lines are closed loops', 'B is zero outside a magnet', 'The N and S poles sit at the same point', 'A magnet only makes flux when it moves'], rng),
-      'No monopoles: field lines are closed loops', 'Every line leaves the N pole and comes back into the S pole, so each line that crosses the cube going out crosses it again going in.');
+      opts(['There are no magnetic monopoles: field lines never start or end', 'B is zero outside a magnet', 'The N and S poles sit at the same point', 'A magnet only makes flux when it moves'], rng),
+      'No monopoles: field lines never start or end', 'Lines leave the N pole and come back into the S pole. Nothing inside the cube is a source or sink of B, so every line that crosses the cube going out also crosses it going in.');
     add('net', 'Net', 'So the net flux through the cube is:', opts([0, N, 2 * N, -N].map(v => `${fmt(v)} Wb`), rng),
       `${Phi('B')} = <b>0</b> Wb`, `The numbers don't matter: m = ${p.m} A·m² and s = ${p.a} cm only change the flux through each face.`);
     add('nface', 'N face', 'Is the flux through the face in front of the N pole zero too?',
@@ -377,7 +379,7 @@
       const sh = outline.map(v => proj([xs, v[1], v[2]], k, ox));
       if (st.shape === 'rect') for (let c = 0; c < 4; c++) { const a = proj(outline[c], k, ox); o += `<line class="f-ray" x1="${a[0]}" y1="${a[1]}" x2="${sh[c][0]}" y2="${sh[c][1]}"/>`; }
       else for (const c of [12, 36]) { const a = proj(outline[c], k, ox); o += `<line class="f-ray" x1="${a[0]}" y1="${a[1]}" x2="${sh[c][0]}" y2="${sh[c][1]}"/>`; }
-      o += `<polygon class="f-shadow" points="${pts(sh)}"/>` + txt(sh[0][0] - 20, Math.max(...sh.map(p => p[1])) + 24, 'A cos φ', 'f-lbl it sm');
+      o += `<polygon class="f-shadow" points="${pts(sh)}"/>` + txt(sh[0][0] - 20, Math.max(...sh.map(p => p[1])) + 24, 'A |cos φ|', 'f-lbl it sm');
     }
     const front = n[0] * VIEW[0] + n[2] * VIEW[2] >= 0;
     o += `<polygon class="f-surf ${res.flux > 0 ? 'out' : res.flux < 0 ? 'in' : ''}" points="${pts(outline.map(v => proj(v, k, ox)))}"/>`;
@@ -397,17 +399,19 @@
     };
     const fx = proj([L, 0, 0], k, ox);
     o += `<line class="f-ref" x1="${c0[0]}" y1="${c0[1]}" x2="${fx[0]}" y2="${fx[1]}"/>`;
+    // the area vector is always drawn: it fixes which side counts as positive
+    const tip = proj(n.map(x => x * L), k, ox);
+    o += arrow(c0[0], c0[1], tip[0], tip[1], `f-ar n${front ? '' : ' back'}`) + txt(tip[0] - 4, tip[1] - 10, 'A', 'f-lbl b');
     if (seen('angle')) {
-      const tip = proj(n.map(x => x * L), k, ox), mid = proj([ar * 1.5 * Math.cos(st.phi / 2 * DEG), 0, ar * 1.5 * Math.sin(st.phi / 2 * DEG)], k, ox);
-      o += arc(0, st.phi) + txt(mid[0] - 4, mid[1] + 18, 'φ', 'f-lbl it acc') +
-        arrow(c0[0], c0[1], tip[0], tip[1], `f-ar n${front ? '' : ' back'}`) + txt(tip[0] - 4, tip[1] - 10, 'A', 'f-lbl b');
+      const mid = proj([ar * 1.5 * Math.cos(st.phi / 2 * DEG), 0, ar * 1.5 * Math.sin(st.phi / 2 * DEG)], k, ox);
+      o += arc(0, st.phi) + txt(mid[0] - 4, mid[1] + 18, 'φ', 'f-lbl it acc');
     } else if (st.quiz && st.phrase === 'plane') {
       // the angle the problem gives: between the field and the surface itself
       const alpha = 90 - st.phi, mid = proj([ar * 1.5 * Math.cos(-alpha / 2 * DEG), 0, ar * 1.5 * Math.sin(-alpha / 2 * DEG)], k, ox);
       o += arc(0, -alpha) + txt(mid[0] + 4, mid[1] - 6, `${alpha}°`, 'f-lbl sm acc');
     } else if (st.quiz) {
-      const tip = proj(n.map(x => x * L), k, ox), mid = proj([ar * 1.5 * Math.cos(st.phi / 2 * DEG), 0, ar * 1.5 * Math.sin(st.phi / 2 * DEG)], k, ox);
-      o += arc(0, st.phi) + txt(mid[0] - 4, mid[1] + 18, `${st.phi}°`, 'f-lbl sm acc') + `<line class="f-ref" x1="${c0[0]}" y1="${c0[1]}" x2="${tip[0]}" y2="${tip[1]}"/>`;
+      const mid = proj([ar * 1.5 * Math.cos(st.phi / 2 * DEG), 0, ar * 1.5 * Math.sin(st.phi / 2 * DEG)], k, ox);
+      o += arc(0, st.phi) + txt(mid[0] - 4, mid[1] + 18, `${st.phi}°`, 'f-lbl sm acc');
     }
     return o;
   }
@@ -455,14 +459,17 @@
     } else if (st.src) {
       // dipole field lines r = C sin²θ in the z = 0 plane, closed through the magnet
       const cx = st.off * st.a;
-      for (const C of [0.45, 0.75, 1.1, 1.6]) for (const sy of [1, -1]) {
+      for (const C of [0.45, 0.75, 1.1, 1.6, 2.9]) for (const sy of [1, -1]) {
         const pp = [];
         for (let t = 6; t <= 174; t += 3) { const th = t * DEG, r = C * h * Math.sin(th) ** 2; pp.push(proj([cx + r * Math.cos(th), sy * r * Math.sin(th), 0], k)); }
         o += `<polyline class="f-loop" points="${pts(pp)}"/>`;
         const top = proj([cx, sy * C * h, 0], k);
         o += arrow(top[0] + 7, top[1], top[0] - 7, top[1], 'f-fl b');
       }
-      const ml = 0.28 * h, mh = 0.12 * h, a = proj([cx - ml, mh, 0], k), b = proj([cx, -mh, 0], k), c = proj([cx + ml, -mh, 0], k);
+      const ml = 0.28 * h, mh = 0.12 * h;
+      { const n0 = proj([cx + ml, 0, 0], k), n1 = proj([1.7 * h, 0, 0], k), s0 = proj([-1.7 * h, 0, 0], k), s1 = proj([cx - ml, 0, 0], k);
+        o += arrow(n0[0], n0[1], n1[0], n1[1], 'f-fl b') + arrow(s0[0], s0[1], s1[0], s1[1], 'f-fl b'); }
+      const a = proj([cx - ml, mh, 0], k), b = proj([cx, -mh, 0], k), c = proj([cx + ml, -mh, 0], k);
       o += `<rect class="f-mag s" x="${a[0]}" y="${a[1]}" width="${b[0] - a[0]}" height="${b[1] - a[1]}"/>` +
         `<rect class="f-mag n" x="${b[0]}" y="${a[1]}" width="${c[0] - b[0]}" height="${b[1] - a[1]}"/>` +
         txt((a[0] + b[0]) / 2 - 5, (a[1] + b[1]) / 2 + 6, 'S', 'f-ms') + txt((b[0] + c[0]) / 2 - 5, (a[1] + b[1]) / 2 + 6, 'N', 'f-ms');
@@ -606,6 +613,7 @@
         `<span class="sk">${k}</span><span class="sv">${v}</span></li>`;
     }).join('');
     $('#fHide').setAttribute('aria-pressed', String(st.hide));
+    $('#fLaw').hidden = st.quiz;
     $('#fLaw').innerHTML = flat ? `${Phi(F.sym)} = ∫<b>${F.sym}</b>·d<b>A</b>` : st.field === 'E' ? `∮<b>E</b>·d<b>A</b> = <i>Q</i><sub>enc</sub>/ε<sub>0</sub>` : `∮<b>B</b>·d<b>A</b> = 0`;
   }
 

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/site.css?v=3">
 </head>
 <body>
 <header id="top"></header>
@@ -73,15 +73,15 @@
   </section>
 
 </main>
-<script src="js/data.js"></script>
-<script src="js/site.js"></script>
+<script src="js/data.js?v=3"></script>
+<script src="js/site.js?v=3"></script>
 <script>
 (() => {
   const { $, num } = P2u;
   $('#toc').innerHTML = P2.topics.map((t, i) =>
     `<li><a href="guide.html#${t.id}"><span class="n">${num(i)}</span>${t.title}<span class="d">${t.district}</span></a></li>`).join('');
   $('#strategy').innerHTML = P2.strategy.map(([h, d]) => `<li><b>${h}.</b> ${d}</li>`).join('');
-  $('#consts').innerHTML = P2.constants.map(([k, v]) => `<div><span>${P2u.math(k)}</span><span>${v}</span></div>`).join('');
+  $('#consts').innerHTML = P2.constants.map(([k, v]) => `<div><span>${(P2u.math || String)(k)}</span><span>${v}</span></div>`).join('');
   $('#contrib').innerHTML = P2.contributors.map(c => `<dt>${c.name}</dt><dd>${c.role}: ${c.did}</dd>`).join('');
   const cards = P2.topics.reduce((n, t) => n + t.cards.length, 0);
   const qs = P2.topics.reduce((n, t) => n + t.questions.length + t.claims.length, 0);

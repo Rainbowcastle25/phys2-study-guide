@@ -31,8 +31,9 @@ deployed from `main`).
 - `sims.html`: list of the interactive simulators (`gauss.html`, `faraday.html`,
   `self-inductance.html`, `mutual-inductance.html`,
   `inductors-vs-capacitors.html`, `kirchhoff.html`).
-- `gauss.html` + `js/gauss.js`: Gaussian surfaces. Pick a charge distribution (point,
-  solid sphere, shell, line, solid cylinder, sheet, conductor surface), drag the surface
+- `gauss.html` + `js/gauss.js`: Gaussian surfaces. Pick a shape (point, sphere, line,
+  cylinder, plane) and, for sphere, cylinder and plane, insulator or conductor (charge through the
+  volume vs. on the surface with E = 0 inside; the E(r) chart dashes the other material), drag the surface
   or the slider, and the rail shows each setup step: symmetry, surface, flux, Q_enc,
   Gauss's law and E. The eye button hides the steps; tap one to reveal it.
   `node tests/gauss.test.js` checks the fields against the textbook formulas.
@@ -53,6 +54,12 @@ questions, fact-check claims, contributors) lives in `js/data.js`. Every page
 renders from it, so fix or add content there only. Add each new question to a
 topic's `questions` (multiple choice, `a` = index of the right option) or
 `claims` (true/false) and it appears in Practice and in the election.
+
+## Caching
+
+GitHub Pages lets browsers cache files for 10 minutes, so every page loads
+`js/*.js` and `css/site.css` with a `?v=N` tag. Bump N on every page (and the
+`field-bg.js` loader in `js/site.js`) when a shared script or the CSS changes.
 
 ## Style
 

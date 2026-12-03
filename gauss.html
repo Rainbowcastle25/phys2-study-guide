@@ -7,12 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/site.css?v=3">
 <style>
   main { max-width: 1200px; margin: 0 auto; }
   .config #gVals { display: inline-flex; gap: var(--space-3); font: 400 19px var(--font-math); }
   .config #gVals i { font-style: italic; }
-  .seg button { font: 600 18px var(--font-math); }
+  #gSign button { font: 600 18px var(--font-math); }
+  .seg[hidden] { display: none; }
 
   /* drawing */
   #gSvg { touch-action: none; cursor: grab; }
@@ -27,6 +28,7 @@
   .g-qs { font: 700 20px var(--font-mono); fill: #fff; text-anchor: middle; }
   .g-body.p { fill: var(--plus-soft); stroke: var(--accent); } .g-body.m { fill: var(--minus-soft); stroke: var(--structure); }
   .g-body { stroke-width: 1.5; fill-opacity: .55; }
+  .g-lbl.sm { font-size: 16px; fill: var(--muted); }
   .g-ring { fill: none; stroke-width: 4; } .g-ring.p { stroke: var(--accent); } .g-ring.m { stroke: var(--structure); }
   .g-line { stroke-width: 4; } .g-line.p { stroke: var(--accent); } .g-line.m { stroke: var(--structure); }
   .g-metal { fill: var(--grid); stroke: var(--ink); stroke-width: 1.5; }
@@ -51,6 +53,8 @@
   .c-ax { fill: none; stroke: var(--line-strong); stroke-width: 1; }
   .c-line { fill: none; stroke: var(--structure); stroke-width: 2.5; }
   .c-R { stroke: var(--line-strong); stroke-dasharray: 3 4; } .c-R.now { stroke: var(--accent); stroke-dasharray: none; opacity: .5; }
+  .c-line.ghost { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .c-key text { font: 400 13px var(--font-sans); fill: var(--muted); }
   .c-dot { fill: var(--accent); }
   .c-t { font: 400 13px var(--font-mono); fill: var(--muted); } .c-t.it { font: italic 400 15px var(--font-math); }
 
@@ -98,7 +102,11 @@
 
 <main>
   <div class="config">
-    <select id="gType" aria-label="Charge distribution"></select>
+    <select id="gType" aria-label="Shape"></select>
+    <div class="seg mat" id="gMat" role="group" aria-label="Material">
+      <button data-m="ins" title="Charge spread through the volume">Insulator</button>
+      <button data-m="cond" title="Charge on the surface, E = 0 inside">Conductor</button>
+    </div>
     <div class="seg" id="gSign" role="group" aria-label="Sign of charge">
       <button data-s="+" aria-label="Positive" title="Positive">+</button>
       <button data-s="-" aria-label="Negative" title="Negative">−</button>
@@ -135,7 +143,7 @@
   </div>
 </main>
 
-<script src="js/theme.js"></script>
-<script src="js/gauss.js"></script>
+<script src="js/theme.js?v=3"></script>
+<script src="js/gauss.js?v=3"></script>
 </body>
 </html>

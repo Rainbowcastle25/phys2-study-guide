@@ -3,7 +3,8 @@
 (() => {
   const PAGES = [
     ['index.html', 'Home'], ['guide.html', 'Guide'], ['formulas.html', 'Formulas'],
-    ['flashcards.html', 'Cards'], ['practice.html', 'Practice'], ['election.html', 'Election'], ['sims.html', 'Sims']
+    ['flashcards.html', 'Cards'], ['practice.html', 'Practice'], ['exam.html', 'Exam'],
+    ['election.html', 'Election'], ['sims.html', 'Sims']
   ];
   const here = location.pathname.split('/').pop() || 'index.html';
   const top = document.getElementById('top');

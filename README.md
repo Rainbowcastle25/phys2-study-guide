@@ -28,7 +28,7 @@ deployed from `main`).
   force vectors split into F_E = qE,
   F_B = qv × B and the net F (one scale per charge), velocity (v), the B field of moving charges
   (⊙/⊗), and an optional uniform B₀ that adds the q v × B force.
-- `sims.html`: list of the interactive simulators (`charges.html`, `gauss.html`, `faraday.html`,
+- `sims.html`: list of the interactive simulators (`charges.html`, `gauss.html`, `flux.html`, `faraday.html`,
   `self-inductance.html`, `mutual-inductance.html`,
   `inductors-vs-capacitors.html`, `kirchhoff.html`).
 - `charges.html` + `js/charges.js`: point charges. One to three source charges and a test
@@ -48,6 +48,14 @@ deployed from `main`).
   In quiz mode, **Hard** (or `?hard=1`) asks about spheres and a cylinder whose charge density changes
   with r (ρ₀r/R, ρ₀(1 − r/R), A/r), with an extra step to set up and evaluate the Q_enc integral.
   `node tests/gauss.test.js` checks the fields against the textbook formulas and every quiz step.
+- `flux.html` + `js/flux.js`: electric (E) or magnetic (B) flux. A flat rectangle or disk tilts in a
+  uniform field (slider sets φ, the angle between the field and the area vector) and shows Φ = FA cos φ,
+  the area the field sees (A cos φ) and Φ against φ. A closed cube shows the flux through each face: in a
+  uniform field it sums to 0; with a charge inside the net is q/ε₀ wherever the charge sits (each face from
+  its solid angle); with a bar magnet inside the faces don't cancel one by one but the net is 0. The Quiz
+  button (or `flux.html?quiz=1`) works a word problem one multiple-choice step at a time, like the Gauss
+  quiz; flat-surface problems give the angle from the normal or from the plane, the classic trap.
+  `node tests/flux.test.js` checks the values, both of Gauss's laws and every quiz step.
 - `kirchhoff.html` + `js/kirchhoff.js`: random DC circuits (single loop, two loops,
   series–parallel, four parallel branches, three-loop ladder, Wheatstone bridge, sometimes
   balanced), optionally with a capacitor at steady state. "Find" picks currents only or a

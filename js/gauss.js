@@ -211,7 +211,8 @@
     cyl: `Cylinder of radius ${i('r')} and length ${i('L')} around the axis, through P`,
     pill: 'Pillbox through the sheet, one cap on each side, one cap at P',
     pillc: 'Pillbox with one cap inside the metal and one cap at P',
-    cube: 'Cube centered on the charge, with P on one face'
+    cube: 'Cube centered on the charge, with P on one face',
+    patch: 'A flat square patch of the sheet, with P above it (not a closed surface)'
   };
   const SURF_WHY = {
     sphere: 'On a concentric sphere E is perpendicular to the surface and the same size everywhere, so it comes out of the integral.',
@@ -258,7 +259,7 @@
     const ymax = Math.max(...pts.filter(([r]) => r >= 4).map(p => p[1])) * 1.15 || 1;
     const Y = v => pt + (H - pt - pb) * (1 - v / ymax);
     const segs = (c.jump ? [pts.filter(([r]) => r < R), pts.filter(([r]) => r >= R)] : [pts]).map(g => g.filter(p => p[1] <= ymax));
-    let o = `<svg class="mini" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="c-ax" d="M${pl} ${pt}V${H - pb}H${W - 2}"/>`;
+    let o = `<svg class="mini" viewBox="0 0 ${W} ${H}" role="img" aria-label="${c.d}"><path class="c-ax" d="M${pl} ${pt}V${H - pb}H${W - 2}"/>`;
     if (c.R) o += `<path class="c-R" d="M${X(R)} ${pt}V${H - pb}"/><text class="c-t it" x="${X(R) - 4}" y="${H - 2}">R</text>`;
     o += segs.filter(g => g.length).map(g => `<path class="c-line" d="${g.map(([r, v], k) => `${k ? 'L' : 'M'}${X(r).toFixed(1)} ${Y(v).toFixed(1)}`).join('')}"/>`).join('');
     o += `<text class="c-t it" x="${W - 10}" y="${H - 2}">${lx}</text><text class="c-t it" x="0" y="${pt + 8}">E</text></svg>`;
@@ -277,7 +278,7 @@
     qs.push({ id: 'sym', label: 'Symmetry', ask: 'What symmetry does this charge distribution have?',
       opts: opts([sym[0], ...['Spherical', 'Cylindrical', 'Planar'].filter(x => x !== sym[0]), 'None: Gauss\'s law can\'t find E here'], rng),
       ans: sym[0], why: sym[1] });
-    const sk = m.surf, others = (sk === 'pillc' ? ['sphere', 'cyl', 'cube'] : ['sphere', 'cyl', 'pill', 'cube'].filter(x => x !== sk));
+    const sk = m.surf, others = sk.startsWith('pill') ? ['sphere', 'cyl', 'patch'] : ['sphere', 'cyl', 'pill', 'cube'].filter(x => x !== sk);
     qs.push({ id: 'surf', label: 'Surface', ask: 'Which Gaussian surface should you use?',
       opts: opts([SURFS[sk], ...others.map(x => SURFS[x])], rng), ans: s.surf, why: SURF_WHY[sk] });
     qs.push({ id: 'flux', label: 'Flux', ask: `What is the flux ∮<b>E</b>·d<b>A</b> through that surface?`,
@@ -305,10 +306,10 @@
       for (const v of cand) if (v > 0 && vals.every(w => Math.abs(v - w) > 0.08 * Math.max(v, w))) { if (vals.length < 4) vals.push(v); }
       const unitSI = { sphere: 'C', cyl: 'C/m', pill: 'C/m²', pillc: 'C/m²' }[m.surf];
       const given = `${lx} = ${+(rm).toPrecision(3)} m` + (m.hasR ? `, ${i('R')} = ${+(Rm).toPrecision(3)} m` : '') +
-        `, ${m.sym === 'q' || m.sym === 'Q' ? i(m.sym) : m.sym} = ${fmt(Q)} ${unitSI}`;
+        `, ${m.sym === 'q' || m.sym === 'Q' ? i(m.sym) : m.sym} = ${fmt(Math.sign(q) * Q)} ${unitSI}`;
       qs.push({ id: 'Ev', label: `|${i('E')}|`, ask: `What is the size of ${i('E')} at P?`,
         opts: opts(vals.map(v => `${fmt(v)} N/C`), rng), ans: `|${i('E')}| = <b>${fmt(E)}</b> N/C`,
-        why: `Work in SI units (cm → m): ${given}. Then ${i('E')} = ${F[set[0]].h} = ${fmt(E)} N/C.` });
+        why: `Work in SI units (cm → m): ${given}. Then ${i('E')} = ${F[set[0]].h} = ${fmt(res.E)} N/C, so |${i('E')}| = ${fmt(E)} N/C.` });
     }
     const cs = CURVE_SET[key];
     qs.push({ id: 'graph', label: 'Graph', ask: `Which graph shows |${i('E')}| against ${i(lx)}?`,
@@ -327,7 +328,7 @@
     return { key, q, R, r };
   }
 
-  const api = { MODELS, SHAPES, R_POOL, solve, steps, fmt, EPS0, K, problem, quiz, randomProblem, CURVES, miniGraph };
+  const api = { MODELS, SHAPES, R_POOL, solve, steps, fmt, EPS0, K, problem, quiz, randomProblem };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (typeof document === 'undefined') return;
 
@@ -595,7 +596,13 @@
     st.shape = pick(shapes);
     st.mat = Math.random() < 0.5 ? 'ins' : 'cond';
     sel.value = st.shape;
-    Object.assign(st, randomProblem(st.shape, st.mat));
+    if (st.quiz) Object.assign(st, randomProblem(st.shape, st.mat));
+    else {
+      st.key = keyFor(st.shape, st.mat);
+      st.q = pick(MODELS[st.key].pool) * (Math.random() < 0.7 ? 1 : -1);
+      st.R = pick(R_POOL);
+      st.r = Math.round((R_MIN + Math.random() * (R_MAX - 6)) * 2) / 2;
+    }
     st.shown = 0; st.qz = null;
     render();
   }

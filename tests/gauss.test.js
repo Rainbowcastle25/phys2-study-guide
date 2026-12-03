@@ -41,7 +41,7 @@ close(G.solve('rod', 4, 10, 20).E, G.solve('line', 4, 10, 20).E, 'rod outside = 
 assert(Math.abs(G.K - k) / k < 1e-3, 'k');
 
 // quiz mode: every question has exactly one right answer among distinct options,
-// the right formula and value match solve(), and the problem text is filled in
+// the direction and value match solve(), and the problem text is filled in
 let seed = 7; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 for (const key of Object.keys(G.MODELS)) {
   for (const q of [-6, 2, 5]) for (const R of G.R_POOL) for (let r = 2; r <= 30; r++) {

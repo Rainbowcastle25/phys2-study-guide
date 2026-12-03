@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/site.css?v=5">
+<link rel="stylesheet" href="css/sim-quiz.css?v=1">
 <style>
   .fline { fill: none; stroke: var(--structure); stroke-width: 1.6; }
   .loop { fill: none; stroke-width: 4; }
@@ -45,6 +46,7 @@
 <main class="layout">
   <section>
     <div class="config">
+      <div class="sim-quiz-settings" data-quiz-hide>
       <label class="slider">Gap
         <input type="range" id="inGap" min="20" max="260" step="5" value="60">
         <output id="outGap">3.0 cm</output>
@@ -54,6 +56,7 @@
         <output id="outN">6</output>
       </label>
       <p class="note">M depends only on the coils: their size, shape, turns and how far apart they are. Changing I₁ never changes M.</p>
+      </div>
     </div>
 
     <div class="stage">
@@ -62,13 +65,13 @@
           <g id="cross"><circle r="7"/><path d="M-4-4 4 4M4-4-4 4"/></g>
           <g id="dot"><circle r="7"/><circle class="dot" r="2.5"/></g>
         </defs>
-        <g id="lines"></g>
+        <g id="lines" data-quiz-reveal="flux"></g>
         <g id="primary"></g>
         <g id="secondary"></g>
-        <g id="pSyms"></g>
-        <g id="sSyms"></g>
-        <g id="fArrows"></g>
-        <path id="indArrow" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <g id="pSyms" data-quiz-reveal="flux"></g>
+        <g id="sSyms" data-quiz-reveal="emf"></g>
+        <g id="fArrows" data-quiz-reveal="flux"></g>
+        <path id="indArrow" data-quiz-reveal="emf" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
         <!-- source and meter -->
         <circle class="comp" cx="265" cy="370" r="24"/>
         <path d="M253 370 q6 -12 12 0 t12 0" fill="none" stroke="var(--ink)" stroke-width="2"/>
@@ -76,7 +79,7 @@
         <g id="meter">
           <circle class="comp" r="24"/>
           <path d="M-15 4 A16 16 0 0 1 15 4" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/>
-          <line id="needle" x1="0" y1="8" x2="0" y2="-14" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
+          <line id="needle" data-quiz-reveal="emf" x1="0" y1="8" x2="0" y2="-14" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
           <circle cy="8" r="2.5" fill="var(--ink)"/>
           <text class="lbl-ink" x="34" y="5">ε<tspan baseline-shift="sub" font-size="10">2</tspan></text>
         </g>
@@ -85,7 +88,7 @@
       </svg>
     </div>
 
-    <div class="controls">
+    <div class="controls" data-quiz-hide>
       <div class="seg modes" role="group" aria-label="How I₁ changes">
         <button data-mode="switch" aria-pressed="true" aria-label="Switch" title="Switch">
           <svg class="ic" viewBox="0 0 24 24"><path d="M3 18h5V6h13"/></svg></button>
@@ -118,14 +121,14 @@
     </div>
 
     <div class="readouts">
-      <div class="ro"><div class="k">I<sub>1</sub> (A)</div><div class="v" id="vI">0.00</div><div class="bar"><i id="bI"></i></div></div>
-      <div class="ro"><div class="k">ΔI<sub>1</sub>/Δt (A/s)</div><div class="v" id="vDi">0.00</div><div class="bar"><i id="bDi"></i></div></div>
-      <div class="ro"><div class="k">M (H)</div><div class="v" id="vM">0.00</div><div class="bar"><i id="bM"></i></div></div>
-      <div class="ro"><div class="k">N<sub>2</sub>Φ<sub>21</sub> = M I<sub>1</sub> (Wb)</div><div class="v" id="vPhi">0.00</div><div class="bar"><i id="bPhi"></i></div></div>
-      <div class="ro acc"><div class="k">ε<sub>2</sub> = −M ΔI<sub>1</sub>/Δt (V)</div><div class="v" id="vE">0.00</div><div class="bar"><i id="bE"></i></div></div>
+      <div class="ro" data-quiz-reveal="flux"><div class="k">I<sub>1</sub> (A)</div><div class="v" id="vI">0.00</div><div class="bar"><i id="bI"></i></div></div>
+      <div class="ro" data-quiz-reveal="emf"><div class="k">ΔI<sub>1</sub>/Δt (A/s)</div><div class="v" id="vDi">0.00</div><div class="bar"><i id="bDi"></i></div></div>
+      <div class="ro" data-quiz-reveal="coupling"><div class="k">M (H)</div><div class="v" id="vM">0.00</div><div class="bar"><i id="bM"></i></div></div>
+      <div class="ro" data-quiz-reveal="flux"><div class="k">N<sub>2</sub>Φ<sub>21</sub> = M I<sub>1</sub> (Wb)</div><div class="v" id="vPhi">0.00</div><div class="bar"><i id="bPhi"></i></div></div>
+      <div class="ro acc" data-quiz-reveal="emf"><div class="k">ε<sub>2</sub> = −M ΔI<sub>1</sub>/Δt (V)</div><div class="v" id="vE">0.00</div><div class="bar"><i id="bE"></i></div></div>
     </div>
 
-    <div class="chart">
+    <div class="chart" data-quiz-reveal="chart">
       <div class="legend">
         <span class="lp">I<sub>1</sub></span><span class="li">ε<sub>2</sub></span>
         <span class="sign" id="scale">±2 A</span>
@@ -167,6 +170,7 @@
 </main>
 
 <script src="js/theme.js?v=4"></script>
+<script src="js/sim-quiz.js?v=1"></script>
 <script>
 (() => {
   const NS = 'http://www.w3.org/2000/svg';
@@ -333,11 +337,12 @@
     $('scale').textContent = `±${AMP} A, ±${eScale.toFixed(2)} V`;
   }
 
+  let quizState = null, quizAnimate = false;
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    if (running) {
+    if (quizState ? quizAnimate : running) {
       for (let i = 0; i < 4; i++) step(dt / 4);
       render();
     }
@@ -380,11 +385,69 @@
   };
   $('reset').onclick = reset;
   document.addEventListener('keydown', e => {
-    if (e.code === 'Space' && e.target === document.body && mode === 'switch') { e.preventDefault(); setSwitch(!closed); }
+    if (!quizState && e.code === 'Space' && e.target === document.body && mode === 'switch') { e.preventDefault(); setSwitch(!closed); }
   });
 
   build();
   reset();
+  const quiz = window.SimQuiz;
+  let opening;
+  quiz.mount({
+    start() {
+      quizState = { mode, closed, I, dI, t, target, gap, N2, history: [...hist] };
+    },
+    create() {
+      quizAnimate = false;
+      opening = Math.random() < 0.5;
+      gap = quiz.shuffle([40, 60, 80])[0];
+      N2 = quiz.shuffle([3, 5, 7, 9])[0];
+      setMode('switch');
+      build();
+      I = opening ? AMP : 0;
+      setSwitch(opening);
+      render();
+      const M = +mutual().toFixed(3);
+      const format = n => String(+n.toPrecision(2)).replace('-', '−');
+      return {
+        story: `Two coaxial coils have a ${gap / 20} cm gap and ${N2} secondary turns. Their mutual inductance is ${M} H. The primary current ${opening ? `starts at ${AMP} A and falls when the switch opens` : `starts at zero and rises toward ${AMP} A when the switch closes`}.`,
+        steps: [
+          quiz.question('Coupling', 'How would bringing the coils closer affect their mutual inductance?',
+            'It would increase', ['It would decrease', 'It would change sign', 'It would stay fixed'],
+            'More primary magnetic flux links the secondary turns when these coils are closer.', 'coupling'),
+          quiz.numeric('Flux linkage', `What is the secondary flux linkage to two significant figures when the primary current is ${AMP} A?`,
+            M * AMP, 'Wb', format, 'Multiply the mutual inductance by the primary current, λ₂ = MI₁.', 'flux'),
+          quiz.question('Induced EMF', 'What is the sign of the secondary EMF just after the switch changes?',
+            opening ? 'Positive' : 'Negative', [opening ? 'Negative' : 'Positive', 'Zero', 'It alternates immediately'],
+            `ε₂ = −M dI₁/dt. The primary current is ${opening ? 'falling' : 'rising'}, so its derivative is ${opening ? 'negative' : 'positive'}.`, 'emf'),
+          quiz.question('Steady state', 'What happens to the induced EMF once the primary current stops changing?',
+            'It goes to zero', ['It equals the primary current', 'It reaches its greatest magnitude', 'It oscillates'],
+            'Constant current gives constant flux linkage, so dλ₂/dt and the induced EMF are both zero.', 'chart'),
+        ],
+      };
+    },
+    reveal(key) {
+      if (key === 'flux') { I = AMP; render(); }
+      if (key === 'emf') {
+        I = opening ? AMP : 0;
+        setSwitch(!opening);
+        step(0);
+        render();
+      }
+      if (key === 'chart') quizAnimate = true;
+    },
+    end() {
+      const saved = quizState;
+      setMode(saved.mode);
+      ({ I, dI, t, target, gap, N2 } = saved);
+      $('inI').value = target;
+      $('outI').textContent = fmt(target) + ' A';
+      setSwitch(saved.closed);
+      hist.push(...saved.history);
+      build();
+      quizState = null;
+      render();
+    },
+  });
   requestAnimationFrame(frame);
 })();
 </script>

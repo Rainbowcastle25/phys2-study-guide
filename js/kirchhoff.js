@@ -873,6 +873,70 @@
     inputs(); render();
   }
 
+  function mountQuiz() {
+    const quiz = window.SimQuiz;
+    let saved, junctionIndex;
+    quiz.mount({
+      start() {
+        saved = { circuit, showAnswer, showLoops, focus, jfocus };
+      },
+      create() {
+        const key = $('kType').value;
+        const keys = Object.keys(TEMPLATES).filter(name => name !== circuit.key);
+        circuit = build(key === 'random' ? pick(keys) : key, { caps, mixed: $('kMode').value === 'mixed' });
+        showLoops = false; showAnswer = false; focus = null; jfocus = null;
+        $('kName').textContent = circuit.name;
+        render();
+
+        const qs = [];
+        const nodes = junctions(circuit);
+        junctionIndex = nodes.findIndex(j => j.ins.length + j.outs.length > 2 && j.ins.length && j.outs.length);
+        if (junctionIndex !== -1) {
+          const node = nodes[junctionIndex];
+          const names = ids => ids.map(id => circuit.branches[id].name).join(' + ');
+          qs.push(quiz.question('Junction', `Which current equation follows from the arrows at node ${node.node}?`,
+            `${names(node.ins)} = ${names(node.outs)}`,
+            [`${names([...node.ins, ...node.outs])} = 0`, 'All branch currents are equal', 'Current through each outgoing branch is zero'],
+            'The sum of the signed currents entering the node equals the sum leaving it.', 'junction'));
+        }
+        qs.push(quiz.question('Loop', 'What is the sum of the signed voltage changes around a complete loop?',
+          '0 V', ['The sum of the battery voltages', 'The largest resistor drop', 'It depends on where the loop starts'],
+          'A complete loop ends at the starting potential, so all voltage rises and drops add to zero.', 'loop'));
+
+        if (circuit.branches.some(branch => branch.cap)) {
+          qs.push(quiz.question('Steady state', 'How much current flows through the capacitor branch after the circuit settles?',
+            '0 A', ['The same as the largest branch current', 'The capacitor voltage divided by its capacitance', 'It alternates about zero'],
+            'The capacitor is fully charged in DC steady state, so its branch acts like an open circuit.'));
+        }
+
+        const unknown = circuit.unknowns[0];
+        const why = {
+          I: 'Solve the junction and loop equations together. A negative current runs opposite its arrow.',
+          R: 'Use the loop equations and ΔV = IR to solve for the resistance.',
+          E: 'The loop equation includes the battery’s rise from its negative terminal to its positive terminal.',
+          Q: 'Find the capacitor’s signed voltage from a loop equation, then use Q = CΔV for the marked plate.',
+        };
+        qs.push(quiz.numeric('Solve', `What is the value of ${unknown.name}?`, unknown.ans, unknown.unit, fmt, why[unknown.kind], 'answer'));
+        return {
+          story: `Use the ${circuit.name.toLowerCase()} circuit at DC steady state. A negative current runs opposite its reference arrow. A capacitor’s charge is measured on its marked + plate.`,
+          steps: qs,
+        };
+      },
+      reveal(key) {
+        showLoops = key !== 'answer';
+        jfocus = key === 'junction' ? junctionIndex : null;
+        focus = key === 'loop' ? 0 : null;
+        showAnswer = key === 'answer';
+        render();
+      },
+      end() {
+        ({ circuit, showAnswer, showLoops, focus, jfocus } = saved);
+        $('kName').textContent = circuit.name;
+        render();
+      },
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     $('kType').innerHTML = '<option value="random">Random type</option>' +
       Object.entries(TEMPLATES).map(([k, t]) => `<option value="${k}">${esc(t.name)}</option>`).join('');
@@ -911,5 +975,6 @@
       if (showLoops && Number.isInteger(jn) && jn >= 0 && jn < junctions(circuit).length) { jfocus = jn; focus = null; }
       render();
     }
+    mountQuiz();
   });
 })();

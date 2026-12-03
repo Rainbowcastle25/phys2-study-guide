@@ -118,7 +118,49 @@
     }
   }
 
-  const api = { K, solve, steps, problem, fmt, angle, X_MAX, Y_MAX };
+  function quizProblem({ sources, P, q0 }, { question, numeric }) {
+    const res = solve(sources, P, q0);
+    const first = res.parts[0];
+    const signed = n => n > 0 ? `+${n}` : num(n);
+    const direction = (dx, dy) => [
+      dx && `${Math.abs(dx)} cm ${dx > 0 ? 'right' : 'left'}`,
+      dy && `${Math.abs(dy)} cm ${dy > 0 ? 'up' : 'down'}`,
+    ].filter(Boolean).join(' and ');
+    const names = sources.length > 1 ? ['q₁', 'q₂', 'q₃'] : ['q'];
+    const givens = sources.map((s, k) => {
+      const { dx, dy } = res.parts[k];
+      return `From ${names[k]} (${signed(s.q)} μC), P is ${direction(dx, dy)}.`;
+    }).join(' ');
+    const toward = sources[0].q < 0;
+    const fieldReveal = sources.length === 1 ? 'E' : 'part';
+    const qs = [
+      numeric('Distance', `How far is P from ${names[0]}?`, first.d, 'cm', fmt,
+        `Use the triangle legs. r = √(${Math.abs(first.dx)}² + ${Math.abs(first.dy)}²) cm.`, 'distance',
+        [Math.abs(first.dx) + Math.abs(first.dy), Math.max(Math.abs(first.dx), Math.abs(first.dy)), first.d ** 2], true),
+      question('Direction', `Which way does the field from ${names[0]} point at P?`, toward ? 'Toward the source' : 'Away from the source',
+        [toward ? 'Away from the source' : 'Toward the source', 'Perpendicular to the line from the source to P', 'The field is zero'],
+        `${toward ? 'A negative' : 'A positive'} source produces a field pointing ${toward ? 'toward' : 'away from'} it.`, 'direction'),
+      numeric('Coulomb’s law', `What is the magnitude of the field from ${names[0]} at P?`, first.mag, 'N/C', fmt,
+        'Use E = k|q|/r² with charge in coulombs and distance in meters.', fieldReveal, [], true),
+    ];
+    if (sources.length > 1) qs.push(numeric('Superposition', 'What is the magnitude of the net electric field at P?',
+      res.E, 'N/C', fmt, 'Add the signed x and y components separately, then take √(Eₓ² + Eᵧ²).', 'E',
+      [sum(res.parts.map(part => part.mag)), Math.abs(res.Ex), Math.abs(res.Ey)], true));
+    qs.push(
+      numeric('Force', 'What is the magnitude of the force on the test charge?', res.F, 'N', fmt,
+        'Use |F| = |q₀|E. A negative test charge feels the force opposite the field.', 'F', [], true),
+      numeric('Potential', 'What is the electric potential at P?', res.V, 'V', fmt,
+        'Add the scalar contributions kq/r, keeping each source charge’s sign.', 'V'),
+      numeric('Energy', 'What is the electric potential energy of the test charge?', res.U, 'J', fmt,
+        'Multiply the signed test charge by the total potential at P, U = q₀V.', 'U'),
+    );
+    return {
+      story: `${givens} A test charge of ${signed(q0)} μC sits at P. Find the field, force, potential and energy. Use k = 8.99 × 10⁹ N·m²/C².`,
+      steps: qs,
+    };
+  }
+
+  const api = { K, solve, steps, problem, quizProblem, fmt, angle, X_MAX, Y_MAX };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (typeof document === 'undefined') return;
 
@@ -128,6 +170,10 @@
   const SC = 40, CX = 320, CY = 200;          // px per cm, origin
   const px = x => CX + x * SC, py = y => CY - y * SC;
   const st = { sources: [{ x: -3, y: 0, q: 4 }, { x: 3, y: 0, q: -2 }], P: { x: 0, y: 3 }, q0: 2, hide: false, shown: 0 };
+
+  let exploration = null;
+  const revealed = new Set();
+  const visible = key => !exploration || revealed.has(key);
 
   const arrow = (x1, y1, x2, y2, cls) => {
     const a = Math.atan2(y2 - y1, x2 - x1), h = 10, w = 5.5;
@@ -142,20 +188,39 @@
   function draw(res) {
     const n = st.sources.length;
     let o = '';
-    for (let x = -8; x <= 8; x++) o += `<path class="${x ? 'c-grid' : 'c-axis'}" d="M${px(x)} 0V400"/>`;
-    for (let y = -5; y <= 5; y++) o += `<path class="${y ? 'c-grid' : 'c-axis'}" d="M0 ${py(y)}H640"/>`;
-    o += txt(626, CY - 6, 'x', 'c-ax it') + txt(CX + 6, 14, 'y', 'c-ax it') + txt(px(1) - 4, CY + 16, '1 cm', 'c-ax');
+    if (!exploration) {
+      for (let x = -8; x <= 8; x++) o += `<path class="${x ? 'c-grid' : 'c-axis'}" d="M${px(x)} 0V400"/>`;
+      for (let y = -5; y <= 5; y++) o += `<path class="${y ? 'c-grid' : 'c-axis'}" d="M0 ${py(y)}H640"/>`;
+      o += txt(626, CY - 6, 'x', 'c-ax it') + txt(CX + 6, 14, 'y', 'c-ax it') + txt(px(1) - 4, CY + 16, '1 cm', 'c-ax');
+    } else {
+      const source = st.sources[0], { dx, dy } = res.parts[0];
+      const x = px(source.x), y = py(source.y), corner = px(st.P.x), top = py(st.P.y);
+      o += `<path class="c-triangle" d="M${x} ${y}H${corner}V${top}"/>`;
+      o += `<path class="c-triangle" d="M${corner - Math.sign(dx) * 12} ${y}v${-Math.sign(dy) * 12}H${corner}"/>`;
+      o += txt((x + corner) / 2 - 14, y + (dy > 0 ? 22 : -9), `${Math.abs(dx)} cm`);
+      o += txt(corner + (dx > 0 ? 8 : -46), (y + top) / 2 + 6, `${Math.abs(dy)} cm`);
+    }
     // r lines from each source to P
-    st.sources.forEach((s, k) => {
+    if (visible('distance')) st.sources.forEach((s, k) => {
       o += `<path class="c-r" d="M${px(s.x)} ${py(s.y)}L${px(st.P.x)} ${py(st.P.y)}"/>`;
       const mx = (px(s.x) + px(st.P.x)) / 2, my = (py(s.y) + py(st.P.y)) / 2;
+      if (exploration) {
+        o += txt(mx + 6, my - 6, `${fmt(res.parts[k].d)} cm`, 'c-lbl acc');
+        return;
+      }
       o += txt(mx + 6, my - 6, `r<tspan class="c-sub" dy="4">${n > 1 ? k + 1 : ''}</tspan>`, 'c-lbl it acc');
     });
     // charges
     st.sources.forEach((s, k) => {
       o += `<g class="c-src" data-k="${k}"><circle class="c-q ${cls(s.q)}" cx="${px(s.x)}" cy="${py(s.y)}" r="16"/>` +
-        `<text class="c-qs" x="${px(s.x)}" y="${py(s.y) + 6}">${sgn(s.q)}</text></g>` +
-        txt(px(s.x) - 30, py(s.y) + 36, `q<tspan class="c-sub" dy="4">${n > 1 ? k + 1 : ''}</tspan><tspan dy="-4"> = ${sgn(s.q)}${Math.abs(s.q)} μC</tspan>`, 'c-lbl it');
+        `<text class="c-qs" x="${px(s.x)}" y="${py(s.y) + 6}">${sgn(s.q)}</text></g>`;
+      const name = `q<tspan class="c-sub" dy="4">${n > 1 ? k + 1 : ''}</tspan>`;
+      if (exploration) {
+        const dx = k === 0 && res.parts[0].dx > 0 ? -36 : 21;
+        o += txt(px(s.x) + dx, py(s.y) + 5, name, 'c-lbl it');
+      } else {
+        o += txt(px(s.x) - 30, py(s.y) + 36, `${name}<tspan dy="-4"> = ${sgn(s.q)}${Math.abs(s.q)} μC</tspan>`, 'c-lbl it');
+      }
     });
     // arrows at P: each source's field (thin), net E (ink), F on q₀ (red)
     const X0 = px(st.P.x), Y0 = py(st.P.y);
@@ -168,17 +233,21 @@
         s > 1e-9 ? (400 - pad - Y0) / s : s < -1e-9 ? (pad - Y0) / s : Infinity);
       return Math.max(14, Math.min(L, room));
     };
+    if (exploration && visible('direction') && !visible('part') && !visible('E')) {
+      const a = res.parts[0].theta * Math.PI / 180, L = fit(60, res.parts[0].theta);
+      o += arrow(X0, Y0, X0 + L * Math.cos(a), Y0 - L * Math.sin(a), 'c-ei');
+    }
     if (n > 1) res.parts.forEach((p, k) => {
-      if (!p.mag) return;
+      if (!p.mag || (!visible('E') && !(k === 0 && visible('part')))) return;
       const L = fit(len(p.mag), p.theta), a = p.theta * Math.PI / 180;
       o += arrow(X0, Y0, X0 + L * Math.cos(a), Y0 - L * Math.sin(a), 'c-ei');
       o += txt(X0 + (L + 10) * Math.cos(a) - 8, Y0 - (L + 10) * Math.sin(a) + 6, `E<tspan class="c-sub" dy="4">${k + 1}</tspan>`, 'c-lbl it sm');
     });
-    if (res.E > 1e-9 * big) {
+    if (visible('E') && res.E > 1e-9 * big) {
       const L = fit(len(res.E), res.theta), a = res.theta * Math.PI / 180;
       o += arrow(X0, Y0, X0 + L * Math.cos(a), Y0 - L * Math.sin(a), 'c-e');
       o += txt(X0 + (L + 14) * Math.cos(a) - 7, Y0 - (L + 14) * Math.sin(a) + 7, 'E', 'c-lbl b');
-      if (st.q0) {
+      if (st.q0 && visible('F')) {
         const b = angle(res.Fx, res.Fy) * Math.PI / 180, F = fit(64, b * 180 / Math.PI);
         o += arrow(X0, Y0, X0 + F * Math.cos(b), Y0 - F * Math.sin(b), 'c-f');
         // label beside the arrow, not past its tip, so it never sits on top of E
@@ -190,7 +259,7 @@
     o += `<g class="c-pt">` + (st.q0
       ? `<circle class="c-q ${cls(st.q0)}" cx="${X0}" cy="${Y0}" r="10"/><text class="c-qs sm" x="${X0}" y="${Y0 + 5}">${sgn(st.q0)}</text>`
       : `<circle class="c-p0" cx="${X0}" cy="${Y0}" r="7"/>`) + `</g>`;
-    o += txt(X0 + 12, Y0 + 26, st.q0 ? `q<tspan class="c-sub" dy="4">0</tspan>` : 'P', 'c-lbl it');
+    o += txt(X0 + 12, Y0 + 26, st.q0 && !exploration ? `q<tspan class="c-sub" dy="4">0</tspan>` : 'P', 'c-lbl it');
     svg.innerHTML = o;
   }
 
@@ -271,6 +340,7 @@
     obj.x = x; obj.y = y; render();
   };
   svg.addEventListener('pointerdown', e => {
+    if (exploration) return;
     const { fx, fy } = toCm(e);
     const near = (o, r) => Math.hypot(o.x - fx, o.y - fy) < r;
     const k = st.sources.findIndex(s => near(s, 0.55));
@@ -278,9 +348,31 @@
     svg.setPointerCapture(e.pointerId);
     if (drag === 'P' && !near(st.P, 0.55)) moveTo('P', e);
   });
-  svg.addEventListener('pointermove', e => { if (drag !== null) moveTo(drag, e); });
+  svg.addEventListener('pointermove', e => { if (drag !== null && !exploration) moveTo(drag, e); });
   svg.addEventListener('pointerup', () => { drag = null; });
   svg.addEventListener('pointercancel', () => { drag = null; });
 
+  const quiz = window.SimQuiz;
+  quiz.mount({
+    start() { exploration = { ...st }; drag = null; },
+    create() {
+      let setup, first;
+      do {
+        setup = problem();
+        first = setup.sources.findIndex(s => Math.abs(s.x - setup.P.x) >= 2 && Math.abs(s.y - setup.P.y) >= 2);
+      } while (first === -1);
+      setup.sources.unshift(...setup.sources.splice(first, 1));
+      Object.assign(st, setup);
+      revealed.clear();
+      render();
+      return quizProblem(setup, quiz);
+    },
+    reveal(key) { revealed.add(key); draw(solve(st.sources, st.P, st.q0)); },
+    end() {
+      Object.assign(st, exploration);
+      exploration = null;
+      render();
+    },
+  });
   render();
 })();

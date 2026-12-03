@@ -8,9 +8,9 @@
 window.P2 = {
 contributors: [
   { name: 'David Peine', role: 'Author', did: 'Wrote the topic summaries, worked examples, question bank and the election game; built the site and the inductance simulators.' },
-  { name: 'Xavier Robles', role: 'Contributor', did: 'Will write many practice problems, add YouTube links, and find content for the site.' },
-  { name: 'Aden Soto', role: 'Contributor', did: 'Will write extra practice problems, test the site, and find content for the site.' },
-  { name: 'Malachi Tomasini', role: 'Contributor', did: 'Will test the site and fact-check the physics content.' }
+  { name: 'Xavier Robles', role: 'Contributor', did: 'Wrote many practice problems, added YouTube links, and found content for the site.' },
+  { name: 'Aden Soto', role: 'Contributor', did: 'Wrote extra practice problems, tested the site, and found content for the site.' },
+  { name: 'Malachi Tomasini', role: 'Contributor', did: 'Tested the site and fact-checked the physics content.' }
 ],
 
 strategy: [

@@ -46,7 +46,7 @@
     <ul class="sum">${list(t.summary, s => `<li>${s}</li>`)}</ul>
 
     <h3>Key equations</h3>
-    <table class="eqs">${list(t.formulas, ([e, d]) => `<tr><td>${e}</td><td>${d}</td></tr>`)}</table>
+    <table class="eqs">${list(t.formulas, ([e, d]) => `<tr><td>${P2u.math(e)}</td><td>${d}</td></tr>`)}</table>
 
     <h3>Worked example</h3>
     <div class="example">

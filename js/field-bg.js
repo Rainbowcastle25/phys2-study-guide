@@ -405,26 +405,23 @@
       <button data-a="help" aria-label="How it works" title="How it works">?</button>
     </div>
     <div class="fb-help" role="region" tabindex="0" aria-label="Charge sandbox help">
-      <b>Charge sandbox.</b> Click any bare part of the page (not a panel):
-      <ul>
-        <li><b>Left click</b>: electron. <b>Right click</b>: proton. Both stay pinned (square frame).</li>
-        <li><b>Shift-click</b> empty space: a <b>free</b> charge that moves under the Coulomb force.</li>
-        <li><b>Ctrl-click</b> (⌘-click on a Mac) a charge to remove it.</li>
-        <li><b>Shift-click a charge</b>: release it or pin it again. Build a setup, then let charges go one at a time.</li>
-        <li>On each charge, the arrow in its own color is the <b>electric force F<sub>E</sub> = qE</b> from the other charges (pinned charges too, so you can predict where a charge will go before you release it). With B₀ on, a moving charge also gets a green <b>magnetic force F<sub>B</sub> = qv × B</b>, always at 90° to v, and a dark arrow for the <b>net force F = F<sub>E</sub> + F<sub>B</sub></b>. Each charge's force arrows share one scale, so their lengths compare. The dashed grey <b>v</b> is the velocity.</li>
-        <li><b>B</b>: a moving charge makes a magnetic field, B = (μ<sub>0</sub>/4π) q v × r̂ / r². In the plane of the screen it points out (⊙) or into (⊗) the page, flips sign across the line of motion, and is zero straight ahead and behind. Pinned charges make no B.</li>
-        <li><b>B₀</b> switches on a uniform field out of (⊙) or into (⊗) the page. Free charges then feel F = qE + qv × B and curl into circles of radius r = mv/|q|B. Electrons and protons curl opposite ways, and the heavier proton makes much bigger, slower circles.</li>
-        <li><b>E lines</b>: field lines run from + to − along E = −∇V, the steepest way downhill in potential. They never cross, and they bunch up where E is strong. <b>V</b>: dashed equipotentials (red for V &gt; 0, blue for V &lt; 0, dark for V = 0) always cross field lines at right angles.</li>
-        <li>Faint background arrows show the direction of E (the force on a + charge). On touch screens, pick − / + / free above and tap.</li>
-      </ul>
-      <span class="muted">The tiny magnetic push between the moving charges themselves (about v²/c² of the electric force) is left out. Proton mass is scaled to 30 m<sub>e</sub> (really 1836) so protons visibly move. Forces are softened at very short range.</span>
+      <dl class="fb-keys">
+        <dt>Click</dt><dd><span class="minus">−</span> electron</dd>
+        <dt>Right-click</dt><dd><span class="plus">+</span> proton</dd>
+        <dt>Shift-click</dt><dd>free charge, or pin / release one</dd>
+        <dt>Ctrl/⌘-click</dt><dd>remove</dd>
+        <dt>F</dt><dd>F<sub>E</sub> = <i>q</i><b>E</b>, F<sub>B</sub> = <i>q</i><b>v</b> × <b>B</b></dd>
+        <dt>B₀</dt><dd><i>r</i> = <i>mv</i>/|<i>q</i>|<i>B</i></dd>
+        <dt>V</dt><dd>equipotentials ⊥ <b>E</b></dd>
+      </dl>
+      <span class="muted">Proton mass scaled to 30 m<sub>e</sub>.</span>
     </div>`;
   document.body.appendChild(bar);
   const $b = s => bar.querySelector(s);
-  // On a phone the open bar and help would cover the page, so start folded
-  // to the ± button there until the reader opens it.
+  // On a phone the open bar would cover the page, so start folded to the ±
+  // button there. The help starts closed everywhere; ? opens it.
   const phone = matchMedia('(max-width: 700px)').matches;
-  let open = store.get('open', !phone), help = store.get('help', !phone);
+  let open = store.get('open', !phone), help = store.get('help', false);
   function hud() {
     bar.classList.toggle('open', open); bar.classList.toggle('help', open && help);
     $b('#fbE').textContent = Q.filter(c => c.q < 0).length;

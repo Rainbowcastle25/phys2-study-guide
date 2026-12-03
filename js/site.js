@@ -41,6 +41,18 @@
     $: (s, el = document) => el.querySelector(s),
     shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
     num: i => String(i + 1).padStart(2, '0'),
+    // Typeset a formula string: Latin letters become italic variables, except
+    // function names, subscripts and <span class="u"> (units and words).
+    math(html) {
+      const UP = new Set(['sin', 'cos', 'tan', 'ln', 'exp']);
+      let skip = 0;
+      return html.split(/(<\/?[a-zA-Z][^>]*>)/).map(part => {
+        if (/^<sub|^<span class="u"/.test(part)) { skip++; return part; }
+        if (/^<\/(sub|span)>/.test(part)) { skip = Math.max(0, skip - 1); return part; }
+        if (part.startsWith('<') && /^<\/?[a-zA-Z]/.test(part) || skip) return part;
+        return part.replace(/[A-Za-z]+/g, w => UP.has(w) ? w : `<i>${w}</i>`);
+      }).join('');
+    },
     store: {
       get(k, d) { try { const v = localStorage.getItem('p2.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
       set(k, v) { try { localStorage.setItem('p2.' + k, JSON.stringify(v)); } catch (e) { /* ignore */ } }

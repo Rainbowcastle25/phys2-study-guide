@@ -1,0 +1,42 @@
+// node tests/gauss.test.js : Gauss sim fields match the textbook results and the setup steps render.
+const assert = require('assert');
+const G = require('../js/gauss.js');
+
+const close = (a, b, tag) => assert(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), `${tag}: ${a} vs ${b}`);
+const k = 8.9875e9, e0 = 8.854e-12;
+
+// point charge: 4 nC at 10 cm → kq/r² ≈ 3596 N/C
+assert(Math.abs(G.solve('point', 4, 10, 10).E - 3596) < 2, 'point charge value');
+// infinite sheet and conductor: σ/2ε0 and σ/ε0
+close(G.solve('sheet', 3, 10, 5).E, 3e-9 / (2 * e0), 'sheet');
+close(G.solve('cond', 3, 10, 5).E, 3e-9 / e0, 'conductor');
+// shell: zero inside
+assert.strictEqual(G.solve('shell', 5, 10, 6).E, 0, 'shell inside');
+
+for (const key of Object.keys(G.MODELS)) {
+  for (const q of [-6, 2, 5]) for (const R of G.R_POOL) {
+    for (let r = 2; r <= 30; r += 0.5) {
+      const s = G.solve(key, q, R, r);
+      assert(isFinite(s.E), key + ' finite');
+      // Gauss: flux through the surface equals Q_enc/ε0
+      const rm = r / 100;
+      const area = { sphere: 4 * Math.PI * rm * rm, cyl: 2 * Math.PI * rm, pill: 2, pillc: 1 }[G.MODELS[key].surf];
+      close(s.E * area, s.enc / G.EPS0, `${key} q=${q} R=${R} r=${r} flux`);
+      // sign: field points out for + and in for −
+      if (s.E !== 0) assert.strictEqual(Math.sign(s.E), Math.sign(q), key + ' sign');
+      const steps = G.steps(key, s);
+      assert.strictEqual(steps.length, 6, key + ' six steps');
+      for (const [a, b] of steps) assert(a && b && !/undefined|NaN/.test(a + b), `${key} step text`);
+    }
+    // ball and rod are continuous at r = R
+    if (key === 'ball' || key === 'rod') {
+      const a = G.solve(key, q, R, R - 1e-9).E, b = G.solve(key, q, R, R).E;
+      assert(Math.abs(a - b) < 1e-6 * Math.abs(b), key + ' continuous at R');
+    }
+  }
+}
+// outside a sphere it looks like a point charge
+close(G.solve('ball', 4, 10, 20).E, G.solve('point', 4, 10, 20).E, 'ball outside = point');
+close(G.solve('rod', 4, 10, 20).E, G.solve('line', 4, 10, 20).E, 'rod outside = line');
+assert(Math.abs(G.K - k) / k < 1e-3, 'k');
+console.log('gauss: ok');

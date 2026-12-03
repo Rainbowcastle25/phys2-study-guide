@@ -138,7 +138,7 @@
 
 <script src="js/theme.js?v=4"></script>
 <script src="js/sim-quiz.js?v=2"></script>
-<script src="js/faraday.js?v=1"></script>
+<script src="js/faraday.js?v=2"></script>
 <script>
 (() => {
   const NS = 'http://www.w3.org/2000/svg';
@@ -471,7 +471,7 @@
     // Freeze the circuit a moment into the change so each revealed part shows its direction.
     reveal(key) {
       const during = opening ? 'fall' : 'rise';
-      if (key === 'flux' || (key === 'primary' && !opening)) { jump(during); ip = opening ? 1 : 0; step(0.25); }
+      if (key === (opening ? 'flux' : 'primary')) { jump(during); step(0.25); }
       if (key === 'current') quizAnimate = true;
       render(0);
     },

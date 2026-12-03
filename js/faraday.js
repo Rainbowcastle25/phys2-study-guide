@@ -30,13 +30,13 @@
     return {
       story: `${STORY[layout]} The long plate of the battery is its + terminal. ${opening
         ? 'The switch S has been closed for a long time and is now opened.'
-        : 'The switch S has been open for a long time and is now closed.'}`,
+        : 'The switch S has been open for a long time and is now closed.'} The diagram shows the circuit just before the switch moves.`,
       steps: [
-        quiz.question('Primary current', 'Which way does current flow around the primary loop?',
+        quiz.question('Primary current', 'While current flows in the primary, which way does it go around the loop?',
           DIR(d), [DIR(-d)],
           `Current leaves the + terminal. The + plate is on the ${d > 0 ? 'top' : 'bottom'}, so current runs ${d > 0 ? 'up' : 'down'} the left side: ${DIR(d).toLowerCase()}.`,
           'primary'),
-        quiz.question('Primary field', `Just after the switch ${opening ? 'opens' : 'closes'}, what does the primary's field do in the secondary?`,
+        quiz.question('Primary field', `Just after the switch ${opening ? 'opens' : 'closes'}, which way is the primary's net flux through the secondary, and is it increasing or decreasing?`,
           fluxAnswer, combos.filter(c => c !== fluxAnswer),
           `Curl your right-hand fingers ${DIR(d).toLowerCase()}: your thumb points ${WORD(center).toLowerCase()} inside the primary. ${WHERE[layout](flux)} The current is ${opening ? 'dying away' : 'growing'}, so this flux is ${trend}.`,
           'flux'),

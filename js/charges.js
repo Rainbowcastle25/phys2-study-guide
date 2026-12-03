@@ -98,28 +98,106 @@
   }
 
   // ---- random problems (rand() in [0, 1) so tests can seed it) ----
-  // offsets from P on the 1 cm grid (mostly whole-number distances like 3-4-5)
-  const NICE = [[3, 4], [4, 3], [0, 3], [0, 4], [3, 0], [4, 0], [5, 0], [0, 2], [2, 0], [6, 0], [1, 1], [2, 2], [1, 2], [2, 1]];
+  // Vertices are [x, y, role]. A numeric role indexes the sources, P marks the
+  // test point, and a vertex without a role is an unoccupied corner.
+  const triangleEdges = [[0, 1], [1, 2], [2, 0]];
+  const quadEdges = [[0, 1], [1, 2], [2, 3], [3, 0]];
+  const cornerQuad = (w, h) => ({
+    pts: [[0, 0, 1], [w, 0, 0], [w, h, 2], [0, h, 'P']], sides: quadEdges, right: [3],
+  });
+  const SHAPES = {
+    line: {
+      sizes: [[3, 3], [2, 4], [4, 2], [4, 0]],
+      make: (a, b) => b ? { pts: [[-a, 0, 0], [0, 0, 'P'], [b, 0, 1]], sides: [[0, 1], [1, 2]] }
+        : { pts: [[-a, 0, 0], [0, 0, 'P']], sides: [[0, 1]] },
+    },
+    right: {
+      sizes: [[3, 4], [4.5, 6]],
+      make: (a, b) => ({ pts: [[-a, 0, 0], [0, 0, 'P'], [0, b, 1]], sides: triangleEdges, right: [1] }),
+    },
+    equi: {
+      sizes: [[4], [6]],
+      make: a => ({ pts: [[-a / 2, 0, 0], [a / 2, 0, 1], [0, a * Math.sqrt(3) / 2, 'P']],
+        sides: triangleEdges, equal: true, sixty: 2 }),
+    },
+    square: { sizes: [[3], [4], [5]], make: a => ({ ...cornerQuad(a, a), equal: true }) },
+    center: {
+      sizes: [[4], [6]],
+      make: a => ({ pts: [[-a / 2, a / 2, 0], [a / 2, a / 2, 1], [a / 2, -a / 2, 2], [-a / 2, -a / 2], [0, 0, 'P']],
+        sides: quadEdges, right: [3], equal: true }),
+    },
+    rect: { sizes: [[4, 3], [6, 4.5]], make: cornerQuad },
+  };
   const Q_POOL = [1, 2, 3, 4, 5, 6, 8];
-  function problem(rand = Math.random) {
-    const pick = a => a[Math.floor(rand() * a.length)];
-    const n = 1 + Math.floor(rand() * 3);
-    for (;;) {
-      const P = { x: Math.round(rand() * 6 - 3), y: Math.round(rand() * 4 - 2) };
-      const used = new Set([`${P.x},${P.y}`]);
-      const sources = [];
-      for (let t = 0; sources.length < n && t < 60; t++) {
-        let [a, b] = pick(NICE);
-        if (rand() < 0.5) a = -a;
-        if (rand() < 0.5) b = -b;
-        const x = P.x + a, y = P.y + b, key = `${x},${y}`;
-        if (Math.abs(x) > X_MAX || Math.abs(y) > Y_MAX || used.has(key)) continue;
-        used.add(key);
-        sources.push({ x, y, q: pick(Q_POOL) * (rand() < 0.65 ? 1 : -1) });
+  const pick = (values, rand) => values[Math.floor(rand() * values.length)];
+
+  function placeShape(kind, { pts, ...geometry }, turns, mirror, charge, q0) {
+    const rotated = pts.map(([x, y, role]) => {
+      if (mirror) x = -x;
+      for (let t = 0; t < turns; t++) [x, y] = [-y, x];
+      return { x, y, role };
+    });
+    // Center the arrangement close to the grid origin with whole-centimeter offsets.
+    const middle = axis => {
+      const values = rotated.map(p => p[axis]);
+      return Math.round((Math.min(...values) + Math.max(...values)) / 2);
+    };
+    const cx = middle('x'), cy = middle('y'), sources = [];
+    let P;
+    const vertices = rotated.map(({ x, y, role }) => {
+      const point = { x: x - cx, y: y - cy };
+      if (role === 'P') P = point;
+      if (typeof role === 'number') {
+        sources[role] = { ...point, q: charge(role) };
+        return { ...point, src: sources[role] };
       }
-      if (sources.length === n) return { sources, P, q0: pick([1, 2, 3, 5]) * (rand() < 0.7 ? 1 : -1) };
+      return { ...point, P: role === 'P' };
+    });
+    return { sources, P, q0, shape: { kind, pts: vertices, ...geometry } };
+  }
+
+  function problem(rand = Math.random, kind = pick(Object.keys(SHAPES), rand)) {
+    const def = SHAPES[kind];
+    const raw = def.make(...pick(def.sizes, rand));
+    const turns = Math.floor(rand() * 4), mirror = rand() < 0.5;
+    const q0 = pick([1, 2, 3, 5], rand) * (rand() < 0.7 ? 1 : -1);
+    return placeShape(kind, raw, turns, mirror, () => pick(Q_POOL, rand) * (rand() < 0.65 ? 1 : -1), q0);
+  }
+
+  const starter = () => placeShape('right', SHAPES.right.make(3, 4), 0, false, k => [4, -3][k], 2);
+  const signed = x => x > 0 ? `+${num(x)}` : num(x);
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  function shapeText(shape, sources, P, names) {
+    const given = sources.map((s, k) => `${names[k]} = ${signed(s.q)} μC`);
+    const all = [given.slice(0, -1).join(', '), given.at(-1)].filter(Boolean).join(' and ');
+    if (!shape) return sources.map((s, k) => {
+      const dx = s.x - P.x, dy = s.y - P.y;
+      const h = dx && `${num(Math.abs(dx))} cm ${dx > 0 ? 'right' : 'left'} of`;
+      const v = dy && `${num(Math.abs(dy))} cm ${dy > 0 ? 'above' : 'below'}`;
+      return `${given[k]} sits ${h && v ? `${h} and ${v}` : h || v} P.`;
+    }).join(' ');
+    const [a, b, c] = shape.pts;
+    const side = num(distance(a, b));
+    switch (shape.kind) {
+      case 'line': return sources.length === 1
+        ? `${all} and P lie on a line ${side} cm apart.`
+        : `${all} lie on a line with P between them. Their distances to P are ${side} and ${num(distance(b, c))} cm, respectively.`;
+      case 'right': return `${all} sit at the ends of the ${side} cm and ${num(distance(b, c))} cm legs of a right triangle, respectively. P is at the right angle.`;
+      case 'equi': return `${all} sit at two corners of an equilateral triangle with ${side} cm sides. P is the third corner.`;
+      case 'square': return `${all} sit at three corners of a square with ${side} cm sides. P is the fourth corner.`;
+      case 'center': return `${all} sit at three corners of a square with ${side} cm sides. P is the center of the square.`;
+      case 'rect': {
+        const horizontal = a.y === b.y;
+        const other = num(distance(b, c));
+        return `${all} sit at three corners of a rectangle ${horizontal ? side : other} cm wide and ${horizontal ? other : side} cm tall. P is the fourth corner.`;
+      }
     }
   }
+
+  // Is the segment from P to this source an edge of the shape?
+  const sideToP = (shape, s) => shape?.sides.some(([a, b]) =>
+    (shape.pts[a].P && shape.pts[b].src === s) || (shape.pts[b].P && shape.pts[a].src === s));
 
   // θ (whole degrees) of the vector (x, y) and the line that finds it from tan⁻¹ and the quadrant
   function angleWork(x, y, name) {
@@ -134,19 +212,12 @@
   // whole degrees in 0…359, the same way the answer choices are written
   const wholeDeg = t => ((Math.round(t) % 360) + 360) % 360;
 
-  function quizProblem({ sources, P, q0 }, { question, numeric, angleQuestion }) {
+  function quizProblem({ sources, P, q0, shape }, { question, numeric, angleQuestion }) {
     const res = solve(sources, P, q0);
     const n = sources.length, first = res.parts[0];
-    const signed = x => x > 0 ? `+${num(x)}` : num(x);
     const names = n > 1 ? ['q₁', 'q₂', 'q₃'] : ['q'];
     const html = n > 1 ? k => `<i>q</i><sub>${k + 1}</sub>` : () => '<i>q</i>';
-    // where each source sits, seen from P
-    const where = s => {
-      const ox = s.x - P.x, oy = s.y - P.y;
-      const h = ox && `${Math.abs(ox)} cm ${ox > 0 ? 'right' : 'left'} of`, v = oy && `${Math.abs(oy)} cm ${oy > 0 ? 'above' : 'below'}`;
-      return h && v ? `${h} and ${v} P` : `${h || v} P`;
-    };
-    const givens = sources.map((s, k) => `${names[k]} = ${signed(s.q)} μC sits ${where(s)}.`).join(' ');
+    const givens = shapeText(shape, sources, P, names);
     const SI = x => `${num(x)} × 10<sup>−6</sup>`;
     const kq = q => `(8.99 × 10<sup>9</sup>)(${SI(q)})`;
     const r1 = n > 1 ? '<i>r</i><sub>1</sub>' : '<i>r</i>';
@@ -157,10 +228,16 @@
     const steps = [];
     const add = (step, symbol, work, focus) => steps.push(Object.assign(step, { symbol, work, focus }));
 
-    add(numeric('Distance', `How far is P from ${names[0]}?`, first.d, 'cm', fmt,
-      `Use the triangle legs. r = √(${Math.abs(first.dx)}² + ${Math.abs(first.dy)}²) cm.`, 'distance',
-      [Math.abs(first.dx) + Math.abs(first.dy), Math.max(Math.abs(first.dx), Math.abs(first.dy)), first.d ** 2], true),
-    r1, `${r1} = √(${Math.abs(first.dx)}² + ${Math.abs(first.dy)}²) = <b>${fmt(first.d)} cm</b>`);
+    const onSide = sideToP(shape, sources[0]);
+    const ax = num(Math.abs(first.dx)), ay = num(Math.abs(first.dy));
+    const legs = shape?.kind === 'center'
+      ? 'Each leg is half the side length of the square.'
+      : `Use a right triangle with legs ${ax} cm and ${ay} cm.`;
+    const direct = shape?.kind === 'line' ? 'Use the distance given in the problem.' : `P and ${names[0]} are joined by a side of the shape.`;
+    add(numeric('Distance', `How far is P from ${names[0]}?`, first.d, 'cm', fmt, onSide ? direct : legs,
+      'distance', [Math.abs(first.dx) + Math.abs(first.dy), Math.max(Math.abs(first.dx), Math.abs(first.dy)), first.d ** 2], true),
+    r1, onSide ? `${direct}<br>${r1} = <b>${fmt(first.d)} cm</b>`
+      : `${shape?.kind === 'center' ? legs + '<br>' : ''}${r1} = √(${ax}² + ${ay}²) = <b>${fmt(first.d)} cm</b>`);
     add(angleQuestion('Direction', `Which way does the field from ${names[0]} point at P?`, first.theta,
       [first.theta + 180, 180 - first.theta, -first.theta],
       `${away ? 'A positive' : 'A negative'} source’s field points ${away ? 'away from' : 'toward'} it.`, n > 1 ? 'direction' : 'direction theta'),
@@ -216,7 +293,7 @@
   const svg = $('#cSvg');
   const SC = 40, CX = 320, CY = 200;          // px per cm, origin
   const px = x => CX + x * SC, py = y => CY - y * SC;
-  const st = { sources: [{ x: -3, y: 0, q: 4 }, { x: 3, y: 0, q: -2 }], P: { x: 0, y: 3 }, q0: 2, hide: false, shown: 0 };
+  const st = Object.assign(starter(), { hide: false, shown: 0 });
 
   let exploration = null;
   let ask = null;                 // quiz: the direction step on screen, { focus, answered }
@@ -239,41 +316,116 @@
   function draw(res) {
     const n = st.sources.length;
     const X0 = px(st.P.x), Y0 = py(st.P.y);
+    const sh = st.shape, sideLabels = [];
+    let frame = [0, 0, 640, 400];
+    if (exploration) {
+      const spots = sh?.pts ?? st.sources;
+      const xs = [X0 - 130, X0 + 130, ...spots.flatMap(s => [px(s.x) - 75, px(s.x) + 75])];
+      const ys = [Y0 - 130, Y0 + 130, ...spots.flatMap(s => [py(s.y) - 55, py(s.y) + 55])];
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const w = Math.max(x1 - x0, (y1 - y0) * 1.6), h = w / 1.6;
+      frame = [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h];
+    }
+    svg.setAttribute('viewBox', frame.join(' '));
+
     let o = '', labels = '';
-    // obstacles: points along everything drawn, so each label goes where nothing else is
-    const busy = [];
+    const busy = [], labelBoxes = [];
     const block = (x1, y1, x2, y2) => {
       const steps = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 10));
       for (let k = 0; k <= steps; k++) busy.push([x1 + (x2 - x1) * k / steps, y1 + (y2 - y1) * k / steps]);
     };
     const blob = (x, y, r) => { for (const R of [r, r + 8]) for (let k = 0; k < 8; k++) busy.push([x + R * Math.cos(k * Math.PI / 4), y + R * Math.sin(k * Math.PI / 4)]); busy.push([x, y]); };
-    // put text at whichever candidate is farthest from everything; w is a rough half-width
-    const place = (cands, s, c, w = 12) => {
-      const clear = ([x, y]) => Math.min(...busy.map(([bx, by]) => Math.hypot((bx - x) / (w / 10 + 0.4), by - y)));
-      const [x, y] = cands.reduce((best, p) => clear(p) > clear(best) ? p : best);
-      labels += ctxt(x, y, s, c);
-      for (const dx of [-w, 0, w]) busy.push([x + dx, y]);
-    };
     const around = (x, y, r) => [0, 45, 90, 135, 180, 225, 270, 315].map(t => [x + r * Math.cos(t * Math.PI / 180), y - r * Math.sin(t * Math.PI / 180)]);
 
+    // Fit each label inside the view and keep its text clear of earlier labels.
+    const place = (cands, s, c, w = 15) => {
+      const [left, top, width, height] = frame;
+      const h = 15;
+      const toFrame = ([x, y]) => [Math.max(left + w, Math.min(left + width - w, x)),
+        Math.max(top + h, Math.min(top + height - h, y))];
+      const clearOfText = ([x, y]) => labelBoxes.every(b => Math.abs(x - b.x) >= w + b.w || Math.abs(y - b.y) >= h + b.h);
+      const primary = cands.map(toFrame);
+      let choices = primary.filter(clearOfText);
+      // Search wider only when the preferred positions are occupied.
+      for (const radius of [20, 40, 60, 80]) {
+        if (choices.length) break;
+        choices = primary.flatMap(([x, y]) => around(x, y, radius)).map(toFrame).filter(clearOfText);
+      }
+      const clearance = ([x, y]) => Math.min(...busy.map(([bx, by]) => Math.hypot((bx - x) / (w / 10 + 0.4), by - y)));
+      const [x, y] = (choices.length ? choices : primary).reduce((best, p) => clearance(p) > clearance(best) ? p : best);
+      labels += ctxt(x, y, s, c);
+      labelBoxes.push({ x, y, w, h });
+    };
+
+    const distanceShown = k => visible('distance') && (k === 0 || visible('E'));
     if (!exploration) {
       for (let x = -8; x <= 8; x++) o += `<path class="${x ? 'c-grid' : 'c-axis'}" d="M${px(x)} 0V400"/>`;
       for (let y = -5; y <= 5; y++) o += `<path class="${y ? 'c-grid' : 'c-axis'}" d="M0 ${py(y)}H640"/>`;
       o += txt(626, CY - 6, 'x', 'c-ax it') + txt(CX + 6, 14, 'y', 'c-ax it') + txt(px(1) - 4, CY + 16, '1 cm', 'c-ax');
+      block(0, CY, 640, CY); block(CX, 0, CX, 400);       // labels stay off the axes
+      for (const dx of [0, 14, 28]) busy.push([px(1) + dx, CY + 12]);
     }
-    let legs = null;
-    if (exploration) {
-      const source = st.sources[0], { dx, dy } = res.parts[0];
-      const x = px(source.x), y = py(source.y);
-      o += `<path class="c-triangle" d="M${x} ${y}H${X0}V${Y0}"/>`;
-      o += `<path class="c-triangle" d="M${X0 - Math.sign(dx) * 12} ${y}v${-Math.sign(dy) * 12}H${X0}"/>`;
-      block(x, y, X0, y); block(X0, y, X0, Y0);
-      legs = { x, y, dx, dy };
+    // the shape: sides, right-angle marks, 60° arc, ticks on equal sides; length labels wait for place()
+    if (sh) {
+      const at = p => [px(p.x), py(p.y)];
+      const mid = [sh.pts.reduce((a, p) => a + px(p.x), 0) / sh.pts.length, sh.pts.reduce((a, p) => a + py(p.y), 0) / sh.pts.length];
+      const flat = sh.pts.every(p => p.y === sh.pts[0].y);
+      sh.sides.forEach(([a, b], k) => {
+        const p = sh.pts[a], q = sh.pts[b];
+        const source = st.sources.indexOf(p.P ? q.src : q.P ? p.src : undefined);
+        const highlight = source >= 0 && distanceShown(source);
+        const [x1, y1] = at(p), [x2, y2] = at(q), L = Math.hypot(x2 - x1, y2 - y1);
+        o += `<path class="c-side${highlight ? ' acc' : ''}" d="M${x1} ${y1}L${x2} ${y2}"/>`;
+        block(x1, y1, x2, y2);
+        const ux = (x2 - x1) / L, uy = (y2 - y1) / L, mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+        if (sh.equal) {
+          o += `<path class="c-tick" d="M${(mx - uy * 7).toFixed(1)} ${(my + ux * 7).toFixed(1)}L${(mx + uy * 7).toFixed(1)} ${(my - ux * 7).toFixed(1)}"/>`;
+          if (k && !highlight) return; // keep one given length plus highlighted distances
+        }
+        // outside the shape first (below a flat line), then inside
+        let nx = -uy, ny = ux;
+        if (flat ? ny < 0 : (mx - mid[0]) * nx + (my - mid[1]) * ny < 0) { nx = -nx; ny = -ny; }
+        sideLabels.push([[[mx + nx * 20, my + ny * 20], [mx + nx * 30, my + ny * 30], [mx - nx * 20, my - ny * 20]],
+          `${num(distance(p, q))} cm`, highlight ? 'c-lbl sm acc' : 'c-lbl sm', 30]);
+      });
+      const arms = c => sh.sides.filter(edge => edge.includes(c)).map(([a, b]) => {
+        const [x, y] = at(sh.pts[c]), [qx, qy] = at(sh.pts[a === c ? b : a]);
+        const d = Math.hypot(qx - x, qy - y);
+        return [(qx - x) / d, (qy - y) / d];
+      });
+      for (const c of sh.right ?? []) {
+        const [x, y] = at(sh.pts[c]);
+        const [[ax, ay], [bx, by]] = arms(c).map(v => v.map(component => component * 16));
+        o += `<path class="c-mark" d="M${x + ax} ${y + ay}l${bx} ${by}l${-ax} ${-ay}"/>`;
+        block(x + ax, y + ay, x + ax + bx, y + ay + by);
+        block(x + bx, y + by, x + ax + bx, y + ay + by);
+      }
+      if (sh.sixty !== undefined) {
+        const c = sh.sixty, [x, y] = at(sh.pts[c]), R = 24;
+        const ends = arms(c);
+        // sweep flag: go the short way round from the first arm to the second
+        const cross = ends[0][0] * ends[1][1] - ends[0][1] * ends[1][0];
+        o += `<path class="c-mark" d="M${(x + ends[0][0] * R).toFixed(1)} ${(y + ends[0][1] * R).toFixed(1)}A${R} ${R} 0 0 ${cross > 0 ? 1 : 0} ${(x + ends[1][0] * R).toFixed(1)} ${(y + ends[1][1] * R).toFixed(1)}"/>`;
+        const bx = ends[0][0] + ends[1][0], by = ends[0][1] + ends[1][1], bl = Math.hypot(bx, by);
+        sideLabels.push([[[x + bx / bl * 44, y + by / bl * 44]], '60°', 'c-lbl sm', 17]);
+      }
     }
-    if (visible('distance')) st.sources.forEach(s => {
-      o += `<path class="c-r" d="M${px(s.x)} ${py(s.y)}L${X0} ${Y0}"/>`;
-      block(px(s.x), py(s.y), X0, Y0);
-    });
+    const distanceLines = st.sources.filter((s, k) => distanceShown(k) && !sideToP(sh, s));
+    const equalRadii = sh?.kind === 'center' && distanceLines.length > 1;
+    for (const s of distanceLines) {
+      const x = px(s.x), y = py(s.y);
+      o += `<path class="c-r" d="M${x} ${y}L${X0} ${Y0}"/>`;
+      block(x, y, X0, Y0);
+      if (equalRadii) {
+        const l = Math.hypot(x - X0, y - Y0);
+        const ux = (x - X0) / l, uy = (y - Y0) / l;
+        // Double ticks distinguish equal radii from the square's equal sides.
+        for (const f of [-3, 3]) {
+          const mx = (x + X0) / 2 + ux * f, my = (y + Y0) / 2 + uy * f;
+          o += `<path class="c-side acc" d="M${mx - uy * 5} ${my + ux * 5}L${mx + uy * 5} ${my - ux * 5}"/>`;
+        }
+      }
+    }
     st.sources.forEach(s => blob(px(s.x), py(s.y), 16));
     blob(X0, Y0, 10);
 
@@ -325,49 +477,51 @@
     }
 
     // labels, most constrained first
-    if (arcLabel) place(arcLabel[0], arcLabel[1], 'c-lbl it st', 16);
-    for (const [L, t, s, c] of arrowLabels) {
-      const a = t * Math.PI / 180, [x, y] = tip(L + 14, t), [x2, y2] = tip(L * 0.6, t);
-      place([[x, y], [x + 12 * Math.sin(a), y + 12 * Math.cos(a)], [x - 12 * Math.sin(a), y - 12 * Math.cos(a)],
-        [x2 + 18 * Math.sin(a), y2 + 18 * Math.cos(a)], [x2 - 18 * Math.sin(a), y2 - 18 * Math.cos(a)]], s, c);
-    }
-    if (legs) {
-      const { x, y, dx, dy } = legs;
-      place([[(x + X0) / 2, y - 16], [(x + X0) / 2, y + 16]], `${Math.abs(dx)} cm`, 'c-lbl sm', 18);
-      place([[X0 - 30, (y + Y0) / 2], [X0 + 30, (y + Y0) / 2]], `${Math.abs(dy)} cm`, 'c-lbl sm', 18);
-    }
-    st.sources.forEach((s, k) => {
-      const name = `q<tspan class="c-sub" dy="4">${n > 1 ? k + 1 : ''}</tspan>`;
-      if (exploration) place(around(px(s.x), py(s.y), 32), name, 'c-lbl it', 8);
-      else labels += txt(px(s.x) - 30, py(s.y) + 36, `${name}<tspan dy="-4"> = ${sgn(s.q)}${Math.abs(s.q)} μC</tspan>`, 'c-lbl it');
-    });
-    // r labels: only the asked distance until the net field is known
-    if (visible('distance')) st.sources.forEach((s, k) => {
-      if (exploration && k > 0 && !visible('E')) return;
+    if (arcLabel) place(arcLabel[0], arcLabel[1], 'c-lbl it st', 20);
+    for (const args of sideLabels) place(...args);
+    // One length is enough when the radius marks show that all three agree.
+    for (const s of equalRadii ? distanceLines.slice(0, 1) : distanceLines) {
+      const k = st.sources.indexOf(s);
       const x1 = px(s.x), y1 = py(s.y), cands = [];
       const ux = x1 - X0, uy = y1 - Y0, L = Math.hypot(ux, uy), nx = -uy / L * 22, ny = ux / L * 22;
       for (const f of [0.5, 0.35, 0.65]) cands.push([X0 + ux * f + nx, Y0 + uy * f + ny], [X0 + ux * f - nx, Y0 + uy * f - ny]);
-      place(cands, exploration ? `${fmt(res.parts[k].d)} cm` : `r<tspan class="c-sub" dy="4">${n > 1 ? k + 1 : ''}</tspan>`,
-        exploration ? 'c-lbl acc' : 'c-lbl it acc', exploration ? 26 : 8);
-    });
+      const measured = exploration || sh;
+      place(cands, measured ? `${fmt(res.parts[k].d)} cm` : `r<tspan class="c-sub" dy="4">${n > 1 ? k + 1 : ''}</tspan>`,
+        measured ? 'c-lbl sm acc' : 'c-lbl it acc', measured ? 34 : 12);
+    }
     // test charge (or an empty point P)
     o += `<g class="c-pt">` + (st.q0
       ? `<circle class="c-q ${cls(st.q0)}" cx="${X0}" cy="${Y0}" r="10"/><text class="c-qs sm" x="${X0}" y="${Y0 + 5}">${sgn(st.q0)}</text>`
       : `<circle class="c-p0" cx="${X0}" cy="${Y0}" r="7"/>`) + `</g>`;
-    place(around(X0, Y0, 24), st.q0 && !exploration ? `q<tspan class="c-sub" dy="4">0</tspan>` : 'P', 'c-lbl it', 8);
+    place(around(X0, Y0, 30), st.q0 && !exploration ? `q<tspan class="c-sub" dy="4">0</tspan>` : 'P', 'c-lbl it');
+    st.sources.forEach((s, k) => {
+      const name = `q<tspan class="c-sub" dy="4">${n > 1 ? k + 1 : ''}</tspan>`;
+      if (exploration) place(around(px(s.x), py(s.y), 34), name, 'c-lbl it');
+      else {
+        const charge = num(Math.abs(s.q));
+        const anchors = around(px(s.x), py(s.y), 38).map(([x, y]) => [x + (x - px(s.x)) * 0.6, y]);
+        place(anchors, `${name}<tspan dy="-4"> = ${sgn(s.q)}${charge} μC</tspan>`, 'c-lbl it', 50 + charge.length * 7);
+      }
+    });
+    for (const [L, t, s, c] of arrowLabels) {
+      const a = t * Math.PI / 180;
+      const dx = Math.sin(a), dy = Math.cos(a);
+      const [x, y] = tip(L + 14, t), [mx, my] = tip(L * 0.6, t);
+      place([[x, y], [x + 18 * dx, y + 18 * dy], [x - 18 * dx, y - 18 * dy],
+        [mx + 24 * dx, my + 24 * dy], [mx - 24 * dx, my - 24 * dy],
+        [x + 34 * dx, y + 34 * dy], [x - 34 * dx, y - 34 * dy], tip(L + 44, t)], s, c);
+    }
     // charges go on top of lines, labels on top of everything
     o += st.sources.map((s, k) => `<g class="c-src" data-k="${k}"><circle class="c-q ${cls(s.q)}" cx="${px(s.x)}" cy="${py(s.y)}" r="16"/>` +
       `<text class="c-qs" x="${px(s.x)}" y="${py(s.y) + 6}">${sgn(s.q)}</text></g>`).join('');
     svg.innerHTML = o + labels;
-    // quiz: frame the charges instead of the whole grid
-    if (exploration) {
-      const xs = [X0 - 130, X0 + 130, ...st.sources.flatMap(s => [px(s.x) - 60, px(s.x) + 60])];
-      const ys = [Y0 - 130, Y0 + 130, ...st.sources.flatMap(s => [py(s.y) - 50, py(s.y) + 50])];
-      let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-      const w = Math.max(x1 - x0, (y1 - y0) * 1.6), h = w / 1.6;
-      x0 = (x0 + x1 - w) / 2; y0 = (y0 + y1 - h) / 2;
-      svg.setAttribute('viewBox', `${x0.toFixed(0)} ${y0.toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`);
-    } else svg.setAttribute('viewBox', '0 0 640 400');
+    // Describe the positions shown by the diagram without giving away a computed distance.
+    const positions = res.parts.map(({ dx, dy }, k) => {
+      const h = dx > 0 ? 'left of' : dx < 0 ? 'right of' : '';
+      const v = dy > 0 ? 'below' : dy < 0 ? 'above' : '';
+      return `${n > 1 ? ['q₁', 'q₂', 'q₃'][k] : 'q'} is ${[v, h].filter(Boolean).join(' and ')} P.`;
+    });
+    svg.setAttribute('aria-label', `Point charges and the test charge at P. ${positions.join(' ')}`);
   }
 
   // quiz: each readout stays "?" until its step is answered
@@ -399,6 +553,7 @@
       if (document.activeElement !== inp) inp.value = v;
     });
     document.querySelectorAll('#cN button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === n)));
+    document.querySelectorAll('#cShape button').forEach(b => b.setAttribute('aria-pressed', String(!!st.shape && st.shape.kind === b.dataset.shape)));
     // readouts
     readouts(res);
     $('#cWhere').innerHTML = st.sources.map((s, k) => `<span><i>q</i><sub>${n > 1 ? k + 1 : ''}</sub> ${coord(s)}</span>`).join('') +
@@ -416,10 +571,15 @@
     st.sources.some((s, k) => k !== skip && s.x === x && s.y === y);
 
   $('#cNew').addEventListener('click', () => { Object.assign(st, problem(), { shown: 0 }); render(); });
+  $('#cShape').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    Object.assign(st, problem(Math.random, b.dataset.shape), { shown: 0 }); render();
+  });
   $('#cHide').addEventListener('click', () => { st.hide = !st.hide; st.shown = 0; render(); });
   $('#cN').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     const want = +b.dataset.n;
+    if (want !== st.sources.length) st.shape = null;
     while (st.sources.length > want) st.sources.pop();
     for (const [x, y] of [[-4, 0], [4, 0], [0, -3], [-4, -3], [4, 3], [-6, 2], [6, -2]]) {
       if (st.sources.length >= want) break;
@@ -453,7 +613,7 @@
     if (taken(x, y, who)) return;                     // never stack two charges (r = 0)
     const obj = who === 'P' ? st.P : st.sources[who];
     if (obj.x === x && obj.y === y) return;
-    obj.x = x; obj.y = y; render();
+    obj.x = x; obj.y = y; st.shape = null; render();
   };
   svg.addEventListener('pointerdown', e => {
     if (exploration) return;
@@ -472,12 +632,7 @@
   quiz.mount({
     start() { exploration = { ...st }; drag = null; },
     create() {
-      let setup, first;
-      do {
-        setup = problem();
-        first = setup.sources.findIndex(s => Math.abs(s.x - setup.P.x) >= 2 && Math.abs(s.y - setup.P.y) >= 2);
-      } while (first === -1);
-      setup.sources.unshift(...setup.sources.splice(first, 1));
+      const setup = problem();
       Object.assign(st, setup);
       revealed.clear();
       render();

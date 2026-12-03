@@ -127,7 +127,7 @@
     if (ay < 1e-12 * ax || ax < 1e-12 * ay) return `${name} = <b>${t}°</b> <span class="z">(along an axis)</span>`;
     const ref = Math.atan(ay / ax) * 180 / Math.PI;
     const form = x > 0 && y > 0 ? '' : x < 0 && y > 0 ? '180° − ' : x < 0 ? '180° + ' : '360° − ';
-    return `${name} = ${form}tan⁻¹[(${fmt(ay)}) / (${fmt(ax)})] = ${form}${ref.toFixed(1)}° = <b>${t}°</b>`;
+    return `${name} = ${form}tan⁻¹[(${fmt(ay)}) / (${fmt(ax)})] = ${form}${ref.toFixed(2)}° ≈ <b>${t}°</b>`;
   }
   // whole degrees in 0…359, the same way the answer choices are written
   const wholeDeg = t => ((Math.round(t) % 360) + 360) % 360;
@@ -371,10 +371,11 @@
   // quiz: each readout stays "?" until its step is answered
   function readouts(res) {
     const unit = (key, v, u) => visible(key) ? `<span>${v}</span> <small>${u}</small>` : '<span class="lock">?</span>';
-    const th = (key, v, t) => !visible(key) ? 'θ ?' : v ? 'θ = ' + deg(t) : '';
+    // zero magnitude, once shown, has no direction; otherwise θ waits for its own step
+    const th = (key, v, t, mag) => !v && visible(mag) ? '' : !visible(key) ? 'θ ?' : 'θ = ' + deg(t);
     const n = st.sources.length;
-    $('#roE').innerHTML = `<span class="k"><i>E</i> at P</span><span class="v">${unit('E', fmt(res.E), 'N/C')}</span><span class="th">${th(n > 1 ? 'theta' : 'direction', res.E, res.theta)}</span>`;
-    $('#roF').innerHTML = `<span class="k"><i>F</i><sub>e</sub> on <i>q</i><sub>0</sub></span><span class="v">${unit('F', fmt(res.F), 'N')}</span><span class="th">${th('thetaF', res.F, angle(res.Fx, res.Fy))}</span>`;
+    $('#roE').innerHTML = `<span class="k"><i>E</i> at P</span><span class="v">${unit('E', fmt(res.E), 'N/C')}</span><span class="th">${th(n > 1 ? 'theta' : 'direction', res.E, res.theta, 'E')}</span>`;
+    $('#roF').innerHTML = `<span class="k"><i>F</i><sub>e</sub> on <i>q</i><sub>0</sub></span><span class="v">${unit('F', fmt(res.F), 'N')}</span><span class="th">${th('thetaF', res.F, angle(res.Fx, res.Fy), 'F')}</span>`;
     $('#roV').innerHTML = `<span class="k"><i>V</i> at P</span><span class="v">${unit('V', fmt(res.V), 'V')}</span>`;
     $('#roU').innerHTML = `<span class="k"><i>U</i> = <i>q</i><sub>0</sub><i>V</i></span><span class="v">${unit('U', fmt(res.U), 'J')}</span>`;
   }

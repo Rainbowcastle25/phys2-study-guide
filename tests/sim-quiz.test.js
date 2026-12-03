@@ -50,3 +50,8 @@ for (let i = 0; i < 400; i++) {
     assert.ok(step.options.every(option => !option.includes('<sup>')));
   }
 }
+
+// angles round and wrap the same way everywhere: 359.6° is keyed as 0°
+const wrap = quiz.angleQuestion('Direction', 'Which way?', 359.6, [179.6, 180.4, 0.4], 'why');
+assert.equal(wrap.answer, '0°');
+assert.equal(new Set(wrap.options).size, 4);

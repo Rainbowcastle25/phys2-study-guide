@@ -88,8 +88,7 @@
     function nextProblem() {
       main.querySelectorAll('[data-quiz-shown]').forEach(el => el.removeAttribute('data-quiz-shown'));
       problem = create();
-      story.innerHTML = problem.storyHTML ?? '';
-      if (!problem.storyHTML) story.textContent = problem.story;
+      story.textContent = problem.story;
       at = 0;
       picked = null;
       results = [];
@@ -166,8 +165,7 @@
         }
       } else {
         card.classList.remove('end');
-        heading.innerHTML = step.promptHTML ?? '';
-        if (!step.promptHTML) heading.textContent = step.prompt;
+        heading.textContent = step.prompt;
         const options = document.createElement('div');
         options.className = `opts${step.dial ? ' sim-quiz-dial' : ''}`;
         card.append(options);
@@ -224,7 +222,8 @@
 
     document.addEventListener('keydown', event => {
       if (rail.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.target.closest?.('input, select, textarea, [contenteditable]')) return;
+      // only while the quiz itself has focus, so the keys never fire from the page's other controls
+      if (!rail.contains(event.target) && event.target !== document.body) return;
       const index = 'abcd'.indexOf(event.key.toLowerCase()) >= 0 ? 'abcd'.indexOf(event.key.toLowerCase()) : '1234'.indexOf(event.key);
       const step = problem?.steps[at];
       if (index >= 0 && step && picked === null && step.options[index] !== undefined) {
@@ -244,6 +243,7 @@
       if (on) {
         start?.();
         nextProblem();
+        card.querySelector('h3').focus();
       } else {
         end?.();
       }

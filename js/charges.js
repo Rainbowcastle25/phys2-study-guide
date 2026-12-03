@@ -123,12 +123,14 @@
 
   // θ (whole degrees) of the vector (x, y) and the line that finds it from tan⁻¹ and the quadrant
   function angleWork(x, y, name) {
-    const t = Math.round(angle(x, y)), ax = Math.abs(x), ay = Math.abs(y);
+    const t = wholeDeg(angle(x, y)), ax = Math.abs(x), ay = Math.abs(y);
     if (ay < 1e-12 * ax || ax < 1e-12 * ay) return `${name} = <b>${t}°</b> <span class="z">(along an axis)</span>`;
-    const ref = `tan⁻¹(${fmt(ay)} / ${fmt(ax)})`;
-    const form = x > 0 && y > 0 ? ref : x < 0 && y > 0 ? `180° − ${ref}` : x < 0 ? `180° + ${ref}` : `360° − ${ref}`;
-    return `${name} = ${form} = <b>${t}°</b>`;
+    const ref = Math.atan(ay / ax) * 180 / Math.PI;
+    const form = x > 0 && y > 0 ? '' : x < 0 && y > 0 ? '180° − ' : x < 0 ? '180° + ' : '360° − ';
+    return `${name} = ${form}tan⁻¹[(${fmt(ay)}) / (${fmt(ax)})] = ${form}${ref.toFixed(1)}° = <b>${t}°</b>`;
   }
+  // whole degrees in 0…359, the same way the answer choices are written
+  const wholeDeg = t => ((Math.round(t) % 360) + 360) % 360;
 
   function quizProblem({ sources, P, q0 }, { question, numeric, angleQuestion }) {
     const res = solve(sources, P, q0);
@@ -182,7 +184,7 @@
       'Use |F| = |q₀|E.', 'F', [], true),
     '<i>F</i>', `<i>F</i> = |<i>q</i><sub>0</sub>|<i>E</i> = (${SI(Math.abs(q0))})(${fmt(res.E)}) = <b>${fmt(res.F)} N</b>`);
     if (!zeroE) {
-      const tE = Math.round(res.theta), thetaF = angle(res.Fx, res.Fy), tF = Math.round(thetaF);
+      const tE = wholeDeg(res.theta), thetaF = angle(res.Fx, res.Fy), tF = wholeDeg(thetaF);
       add(angleQuestion('Force direction', 'Which way does the force on the test charge point?', thetaF,
         [thetaF + 180, thetaF + 90, thetaF - 90],
         'A positive test charge is pushed along E, a negative one opposite E.', 'thetaF'),
@@ -317,7 +319,7 @@
           `L${(ex - 2 * tx - 4.5 * ty).toFixed(1)} ${(ey - 2 * ty + 4.5 * tx).toFixed(1)}Z"/>`;
       }
       const m = sweep / 2 * Math.PI / 180, c = [X0 + (R + 22) * Math.cos(m), Y0 - (R + 22) * Math.sin(m)];
-      arcLabel = [[c, [X0 + R + 22, Y0 - 16], [X0 + R + 22, Y0 + 16]], ask.answered ? `${Math.round(theta)}°` : 'θ ?'];
+      arcLabel = [[c, [X0 + R + 22, Y0 - 16], [X0 + R + 22, Y0 + 16]], ask.answered ? `${wholeDeg(theta)}°` : 'θ ?'];
     }
 
     // labels, most constrained first
@@ -369,7 +371,7 @@
   // quiz: each readout stays "?" until its step is answered
   function readouts(res) {
     const unit = (key, v, u) => visible(key) ? `<span>${v}</span> <small>${u}</small>` : '<span class="lock">?</span>';
-    const th = (key, v, t) => !v ? '' : visible(key) ? 'θ = ' + deg(t) : 'θ ?';
+    const th = (key, v, t) => !visible(key) ? 'θ ?' : v ? 'θ = ' + deg(t) : '';
     const n = st.sources.length;
     $('#roE').innerHTML = `<span class="k"><i>E</i> at P</span><span class="v">${unit('E', fmt(res.E), 'N/C')}</span><span class="th">${th(n > 1 ? 'theta' : 'direction', res.E, res.theta)}</span>`;
     $('#roF').innerHTML = `<span class="k"><i>F</i><sub>e</sub> on <i>q</i><sub>0</sub></span><span class="v">${unit('F', fmt(res.F), 'N')}</span><span class="th">${th('thetaF', res.F, angle(res.Fx, res.Fy))}</span>`;

@@ -278,11 +278,10 @@
     let o = `<path class="c-ax" d="M${X(0)} ${pt}V${H - pb}H${W - 4}"/>`;
     if (m.hasR) o += `<path class="c-R" d="M${X(st.R)} ${pt}V${H - pb}"/>` + `<text class="c-t it" x="${X(st.R) + 4}" y="${pt + 12}">R</text>`;
     if (other) {
-      o += path(ghost, other, 'c-line ghost') +
-        `<g class="c-key"><path class="c-line" d="M${W - 150} ${pt + 6}h22"/><text x="${W - 122}" y="${pt + 10}">${st.mat === 'cond' ? 'conductor' : 'insulator'}</text>` +
+      o += `<g class="c-key"><path class="c-line" d="M${W - 150} ${pt + 6}h22"/><text x="${W - 122}" y="${pt + 10}">${st.mat === 'cond' ? 'conductor' : 'insulator'}</text>` +
         `<path class="c-line ghost" d="M${W - 150} ${pt + 24}h22"/><text x="${W - 122}" y="${pt + 28}">${st.mat === 'cond' ? 'insulator' : 'conductor'}</text></g>`;
     }
-    o += path(mine, st.key, 'c-line');
+    o += path(mine, st.key, 'c-line') + (other ? path(ghost, other, 'c-line ghost') : '');
     const v = Math.abs(res.E);
     o += `<path class="c-R now" d="M${X(st.r)} ${pt}V${H - pb}"/><circle class="c-dot" cx="${X(st.r)}" cy="${Y(v)}" r="5"/>`;
     const lx = m.surf.startsWith('pill') ? 'x' : 'r';
@@ -306,6 +305,7 @@
     $('#gVals').innerHTML = `<span><i>${m.sym}</i> = ${sg}${Math.abs(st.q)} ${m.unit}</span>` +
       (m.hasR ? `<span><i>R</i> = ${st.R} cm</span>` : '');
     $('#gMat').hidden = !SHAPES[st.shape].cond;
+    $('#gMat [data-m=ins]').title = st.shape === 'plane' ? 'Thin charged sheet' : 'Charge spread through the volume';
     document.querySelectorAll('#gMat button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === st.mat)));
     document.querySelectorAll('#gSign button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.s === '+') === (st.q > 0))));
 
@@ -370,7 +370,12 @@
     const p = pt.matrixTransform(svg.getScreenCTM().inverse());
     const surf = MODELS[st.key].surf;
     const d = surf === 'sphere' ? Math.hypot(p.x - CX, p.y - CY) : surf === 'cyl' || surf === 'pill' ? Math.abs(surf === 'cyl' ? p.y - CY : p.x - CX) : p.x - CX;
-    st.r = Math.min(R_MAX, Math.max(R_MIN, Math.round(d / SC * 2) / 2));
+    const raw = Math.min(R_MAX, Math.max(R_MIN, Math.round(d / SC * 2) / 2));
+    const onSurface = (st.key === 'shell' || st.key === 'tube') && raw === st.R;
+    const repeat = onSurface && st.lastDrag === raw;
+    st.lastDrag = raw;
+    if (repeat) return;                // still on the surface: keep the side we picked
+    st.r = raw;
     render();
   };
   svg.addEventListener('pointerdown', e => { drag = true; svg.setPointerCapture(e.pointerId); toR(e); });

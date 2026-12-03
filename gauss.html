@@ -53,7 +53,7 @@
   .c-ax { fill: none; stroke: var(--line-strong); stroke-width: 1; }
   .c-line { fill: none; stroke: var(--structure); stroke-width: 2.5; }
   .c-R { stroke: var(--line-strong); stroke-dasharray: 3 4; } .c-R.now { stroke: var(--accent); stroke-dasharray: none; opacity: .5; }
-  .c-line.ghost { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .c-line.ghost { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 5; opacity: .55; }
   .c-key text { font: 400 13px var(--font-sans); fill: var(--muted); }
   .c-dot { fill: var(--accent); }
   .c-t { font: 400 13px var(--font-mono); fill: var(--muted); } .c-t.it { font: italic 400 15px var(--font-math); }
@@ -104,7 +104,7 @@
   <div class="config">
     <select id="gType" aria-label="Shape"></select>
     <div class="seg mat" id="gMat" role="group" aria-label="Material">
-      <button data-m="ins" title="Charge spread through the volume">Insulator</button>
+      <button data-m="ins">Insulator</button>
       <button data-m="cond" title="Charge on the surface, E = 0 inside">Conductor</button>
     </div>
     <div class="seg" id="gSign" role="group" aria-label="Sign of charge">

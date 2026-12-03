@@ -72,8 +72,8 @@
         <g id="circuit"></g>
         <g id="symP" data-quiz-reveal="flux"></g>
         <g id="symI" data-quiz-reveal="induced"></g>
-        <path id="arrP" data-quiz-reveal="flux" d="M-9-8 5 0-9 8" fill="none" stroke="var(--structure)" stroke-width="3" stroke-linejoin="round"/>
-        <path id="arrS" data-quiz-reveal="chart" d="M-9-8 5 0-9 8" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/>
+        <path id="arrP" data-quiz-reveal="primary" d="M-9-8 5 0-9 8" fill="none" stroke="var(--structure)" stroke-width="3" stroke-linejoin="round"/>
+        <path id="arrS" data-quiz-reveal="current" d="M-9-8 5 0-9 8" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/>
         <g transform="translate(120 396)">
           <use href="#cross" class="sym-p" transform="scale(.8)"/>
           <text class="lbl" x="18" y="5">into page</text>
@@ -110,14 +110,14 @@
     </div>
 
     <div class="readouts">
-      <div class="ro" data-quiz-reveal="flux"><div class="k">I<sub>primary</sub></div><div class="v" id="vIp">0.00</div><div class="bar"><i id="bIp"></i></div></div>
+      <div class="ro" data-quiz-reveal="primary"><div class="k">I<sub>primary</sub></div><div class="v" id="vIp">0.00</div><div class="bar"><i id="bIp"></i></div></div>
       <div class="ro" data-quiz-reveal="flux"><div class="k">Φ<sub>secondary</sub> (from B<sub>p</sub>)</div><div class="v" id="vPhi">0.00</div><div class="bar"><i id="bPhi"></i></div></div>
       <div class="ro" data-quiz-reveal="flux"><div class="k">ΔΦ / Δt</div><div class="v" id="vDphi">0.00</div><div class="bar"><i id="bDphi"></i></div></div>
       <div class="ro acc" data-quiz-reveal="induced"><div class="k">|ε<sub>induced</sub>| = |ΔΦ/Δt|</div><div class="v" id="vEmf">0.00</div><div class="bar"><i id="bEmf"></i></div></div>
-      <div class="ro acc" data-quiz-reveal="chart"><div class="k">I<sub>induced</sub></div><div class="v" id="vIi">0.00</div><div class="bar"><i id="bIi"></i></div></div>
+      <div class="ro acc" data-quiz-reveal="current"><div class="k">I<sub>induced</sub></div><div class="v" id="vIi">0.00</div><div class="bar"><i id="bIi"></i></div></div>
     </div>
 
-    <div class="chart" data-quiz-reveal="chart">
+    <div class="chart" data-quiz-reveal="current">
       <div class="legend"><span class="lp">I<sub>primary</sub></span><span class="li">I<sub>induced</sub></span><span class="sign">+ = cw</span></div>
       <svg id="chart" viewBox="0 0 800 150" preserveAspectRatio="none" aria-label="Current history">
         <line x1="0" y1="75" x2="800" y2="75" stroke="var(--line)" stroke-width="1"/>
@@ -138,6 +138,7 @@
 
 <script src="js/theme.js?v=4"></script>
 <script src="js/sim-quiz.js?v=2"></script>
+<script src="js/faraday.js?v=2"></script>
 <script>
 (() => {
   const NS = 'http://www.w3.org/2000/svg';
@@ -216,8 +217,8 @@
       <text class="lbl-ink" x="${L.secLabel[0]}" y="${L.secLabel[1]}">Secondary</text>
       <path class="wire" d="${rectPath(L.pri)}"/>
       <path class="wire" d="${rectPath(L.sec)}"/>
-      <path class="flow p" id="flowP" d="${rectPath(L.pri)}"/>
-      <path class="flow s" id="flowS" data-quiz-reveal="chart" d="${rectPath(L.sec)}"/>
+      <path class="flow p" id="flowP" data-quiz-reveal="primary" d="${rectPath(L.pri)}"/>
+      <path class="flow s" id="flowS" data-quiz-reveal="current" d="${rectPath(L.sec)}"/>
       <rect x="${bx - 20}" y="${by - 28}" width="40" height="56" fill="var(--paper)"/>
       <path d="M${bx - 18} ${longY} H${bx + 18}" stroke="var(--ink)" stroke-width="3"/>
       <path d="M${bx - 9} ${shortY} H${bx + 9}" stroke="var(--ink)" stroke-width="6"/>
@@ -230,7 +231,7 @@
       <text class="lbl" x="${sx - 26}" y="${sy - 22}">S</text>
       <circle class="comp" cx="${ax}" cy="${ay}" r="28"/>
       <path d="M${ax - 18} ${ay + 6} A20 20 0 0 1 ${ax + 18} ${ay + 6}" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/>
-      <line id="needle" data-quiz-reveal="chart" x1="${ax}" y1="${ay + 12}" x2="${ax}" y2="${ay - 16}" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
+      <line id="needle" data-quiz-reveal="current" x1="${ax}" y1="${ay + 12}" x2="${ax}" y2="${ay - 16}" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
       <circle cx="${ax}" cy="${ay + 12}" r="3" fill="var(--ink)"/>
       <text class="lbl-ink" x="${ax - 5}" y="${ay + 24}" style="font-size:10px">A</text>`;
   }
@@ -465,39 +466,14 @@
       applyConfig();
       jump(opening ? 'steady' : 'off');
       render(0);
-      const flux = L.g * d;
-      const change = opening ? -flux : flux;
-      const direction = sign => sign > 0 ? 'Clockwise' : 'Counterclockwise';
-      const arrangement = {
-        side: 'The secondary is beside the primary and sees its return field.',
-        secIn: 'The secondary sits inside the primary and sees the field at its center.',
-        priIn: 'The secondary surrounds the primary and its net flux follows the field at the center.',
-      };
-      return {
-        story: `${arrangement[layoutKey]} The primary battery drives ${direction(d).toLowerCase()} current. The switch is ${opening ? 'opened after the current has settled' : 'closed from rest'}.`,
-        steps: [
-          quiz.question('Flux', 'As the switch changes, which way does the primary field thread the secondary?',
-            WORD(flux), [WORD(-flux), 'Parallel to the secondary loop', 'It reverses repeatedly'],
-            `Follow the right-hand rule for the primary. ${arrangement[layoutKey]}`, 'flux'),
-          quiz.question('Lenz’s law', 'Which way does the secondary’s induced field point?',
-            WORD(-change), [WORD(change), 'Parallel to the loop', 'There is no induced field during the change'],
-            `The primary flux ${opening ? 'decreases' : 'increases'} in magnitude. The induced field opposes that change.`, 'induced'),
-          quiz.question('Current', 'Which way does the induced current circulate during the transient?',
-            direction(-change), [direction(change), 'It alternates', 'No current flows'],
-            'Curl your right-hand fingers so your thumb points along the induced magnetic field. The curl gives the current direction.', 'chart'),
-          quiz.question('Steady state', 'After the transient, what is the induced current?',
-            'Zero', ['Its peak value', 'A steady clockwise current', 'A steady counterclockwise current'],
-            'Once the flux stops changing, Faraday’s law gives zero induced EMF.'),
-        ],
-      };
+      return window.FaradayQuiz.quizProblem({ layout: layoutKey, d, opening }, quiz);
     },
+    // Freeze the circuit a moment into the change so each revealed part shows its direction.
     reveal(key) {
-      if (key === 'flux' || key === 'chart') {
-        jump(opening ? 'fall' : 'rise');
-        step(0.08);
-        render(0);
-        quizAnimate = key === 'chart';
-      }
+      const during = opening ? 'fall' : 'rise';
+      if (key === (opening ? 'flux' : 'primary')) { jump(during); step(0.25); }
+      if (key === 'current') quizAnimate = true;
+      render(0);
     },
     end() {
       ({ layoutKey, d } = quizState);

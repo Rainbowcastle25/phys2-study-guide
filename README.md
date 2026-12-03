@@ -56,6 +56,10 @@ deployed from `main`).
   button (or `flux.html?quiz=1`) works a word problem one multiple-choice step at a time, like the Gauss
   quiz; flat-surface problems give the angle from the normal or from the plane, the classic trap.
   `node tests/flux.test.js` checks the values, both of Gauss's laws and every quiz step.
+- `faraday.html` + `js/faraday.js`: a primary loop with a battery and switch, and a secondary loop
+  beside, inside or around it. The quiz walks Lenz's law one direction at a time: the primary current,
+  the primary's field in the secondary (and whether it grows or shrinks), the induced field, then the
+  induced current. `node tests/faraday.test.js` checks every layout, battery and switch combination.
 - `kirchhoff.html` + `js/kirchhoff.js`: random DC circuits (single loop, two loops,
   series–parallel, four parallel branches, three-loop ladder, Wheatstone bridge, sometimes
   balanced), optionally with a capacitor at steady state. "Find" picks currents only or a

@@ -17,6 +17,10 @@ deployed from `main`).
 - `flashcards.html`: flip cards with a topic filter and Got it / Again.
 - `practice.html`: multiple-choice and true/false fact-checks with
   explanations and a weak-topic report. `?topic=<id>` opens one topic.
+- `exam.html`: choose topics and take 3, 5, 8 or 11 randomized multi-part
+  problems. Each question gets 10 minutes. Submit early or let the timer
+  submit the answers entered so far. Worked solutions appear after each
+  question, with scores, timing and topic links at the end.
 - `election.html` + `js/election.js`: Field Election game. The 11 districts
   are the 11 topics; questions move the polls; you need 51 of 100 EV.
 - `js/field-bg.js`: charge sandbox behind every study page (loaded by
@@ -83,10 +87,9 @@ field, θ of the net field and θ of the force on q₀, picked from compass arro
 
 ## Editing content
 
-All physics content (summaries, formulas, examples, traps, flashcards,
-questions, fact-check claims, contributors) lives in `js/data.js`. Every page
-renders from it, so fix or add text there only. The one exception is the
-worked-example sketches (below). Add each new question to a
+The guide, formula sheet, flashcards, Practice and Election share the content
+in `js/data.js`. Mock Exam uses the same topic list and draws its randomized
+problems from `js/exam-problems.js`. Add each new Practice question to a
 topic's `questions` (multiple choice, `a` = index of the right option) or
 `claims` (true/false) and it appears in Practice and in the election.
 

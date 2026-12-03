@@ -2,7 +2,7 @@
 // Load after data.js and before the page's own script.
 (() => {
   const PAGES = [
-    ['index.html', 'Home'], ['guide.html', 'Guide'], ['formulas.html', 'Formulas'],
+    ['index.html', 'Home'], ['guide.html', 'Guide'], ['youtube.html', 'YouTube'], ['formulas.html', 'Formulas'],
     ['flashcards.html', 'Cards'], ['practice.html', 'Practice'], ['exam.html', 'Exam'],
     ['election.html', 'Election'], ['sims.html', 'Sims']
   ];

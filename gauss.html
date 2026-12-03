@@ -79,6 +79,44 @@
   #gSteps li.hid:hover .sv, #gSteps li.hid:focus-visible .sv { background: var(--line); }
   .law { padding: var(--space-3); margin-top: auto; font: 400 22px var(--font-math); text-align: center; color: var(--ink); }
   .law i { font-style: italic; }
+
+  /* quiz mode */
+  #gQuizBtn[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+  [hidden] { display: none !important; }
+  .prob { display: flex; gap: var(--space-3); align-items: baseline; padding: var(--space-3); background: var(--surface);
+    border-bottom: 1px solid var(--line); }
+  .prob .tag { font: 500 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--accent-text); flex: none; }
+  .prob p { margin: 0; font: 400 19px/1.5 var(--font-sans); color: var(--ink); max-width: 75ch; }
+  .prob p i { font-family: var(--font-math); }
+  @media (max-width: 640px) { .prob { flex-direction: column; gap: var(--space-1); } .prob p { font-size: 17px; } }
+  .g-p { fill: var(--ink); }
+  .g-lbl.b { font-weight: 600; }
+  .qdone { list-style: none; margin: 0; padding: 0; }
+  .qdone li { display: grid; grid-template-columns: 78px 1fr 18px; gap: var(--space-2); align-items: baseline;
+    padding: 10px var(--space-3); border-bottom: 1px solid var(--line); }
+  .qdone .sv { font-size: 17px; overflow: visible; }
+  .qdone .mk { font: 600 16px var(--font-mono); }
+  .qdone .ok .mk { color: var(--ok); } .qdone .bad .mk { color: var(--danger); }
+  .qcard { padding: var(--space-3); border-bottom: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--paper); }
+  .qcard .qn { margin: 0; font: 500 12px var(--font-mono); color: var(--muted); }
+  .qcard .qn i { font: italic 400 14px var(--font-math); }
+  .qcard .qtext { font-size: 17px; margin: var(--space-2) 0 var(--space-3); }
+  .qcard .qtext i, .opts .oh i { font-family: var(--font-math); font-style: italic; }
+  .opts .oh { font: 400 17px/1.4 var(--font-math); }
+  .opts button { gap: var(--space-2); }
+  .opts button:disabled { opacity: 1; cursor: default; }
+  .opts.graphs { grid-template-columns: 1fr 1fr; }
+  .opts.graphs button { flex-direction: column; align-items: stretch; padding: 6px; }
+  .opts.graphs .oh { display: block; width: 100%; }
+  .mini { display: block; width: 100%; height: auto; }
+  .opts button.right .mini .c-line { stroke: var(--surface); }
+  .opts button.right .mini .c-ax, .opts button.right .mini .c-R { stroke: var(--surface); opacity: .7; }
+  .opts button.right .mini .c-t { fill: var(--surface); }
+  .qcard .why { margin-top: var(--space-3); font-size: 15px; line-height: 22px; color: var(--ink); }
+  .qcard .why i { font-family: var(--font-math); }
+  .qcard .next { margin-top: var(--space-3); width: 100%; justify-content: center; }
+  .qcard.end { border-left-color: var(--ok); }
+  .ro .v .z { color: var(--muted); }
 </style>
 </head>
 <body>
@@ -114,10 +152,18 @@
     </div>
     <span id="gVals"></span>
     <span class="spacer" style="flex:1"></span>
+    <button id="gQuizBtn" aria-pressed="false" title="Word problem, one multiple-choice step at a time">
+      <svg class="ic sm" viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .9-1 1.6V15M12 19h.01"/></svg>Quiz
+    </button>
     <button class="primary" id="gNew" title="Random shape, material and numbers">
       <svg class="ic sm" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>New problem
     </button>
   </div>
+
+  <section class="prob" id="gProb" hidden>
+    <span class="tag">Problem</span>
+    <p id="gProbText"></p>
+  </section>
 
   <div class="layout">
     <div class="stage">
@@ -133,18 +179,19 @@
     </div>
     <aside class="rail" aria-label="Setup">
       <div class="bar">
-        <h2>Setup</h2>
+        <h2 id="gRail">Setup</h2>
         <button class="icon-btn" id="gHide" aria-pressed="false" aria-label="Hide steps" title="Hide steps">
           <svg class="ic" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20 20 4"/></svg>
         </button>
       </div>
       <ol id="gSteps"></ol>
+      <div id="gQz" hidden aria-live="polite"></div>
       <p class="law">∮<b>E</b>·d<b>A</b> = <i>Q</i><sub>enc</sub>/ε<sub>0</sub></p>
     </aside>
   </div>
 </main>
 
 <script src="js/theme.js?v=4"></script>
-<script src="js/gauss.js?v=4"></script>
+<script src="js/gauss.js?v=5"></script>
 </body>
 </html>

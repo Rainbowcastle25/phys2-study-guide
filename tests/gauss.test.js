@@ -39,4 +39,31 @@ for (const key of Object.keys(G.MODELS)) {
 close(G.solve('ball', 4, 10, 20).E, G.solve('point', 4, 10, 20).E, 'ball outside = point');
 close(G.solve('rod', 4, 10, 20).E, G.solve('line', 4, 10, 20).E, 'rod outside = line');
 assert(Math.abs(G.K - k) / k < 1e-3, 'k');
+
+// quiz mode: every question has exactly one right answer among distinct options,
+// the right formula and value match solve(), and the problem text is filled in
+let seed = 7; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+for (const key of Object.keys(G.MODELS)) {
+  for (const q of [-6, 2, 5]) for (const R of G.R_POOL) for (let r = 2; r <= 30; r++) {
+    if ((key === 'shell' || key === 'tube') && r === R) continue;
+    const qs = G.quiz(key, q, R, r, rng), s = G.solve(key, q, R, r);
+    const ids = qs.map(x => x.id);
+    assert.deepStrictEqual(ids, ['sym', 'surf', 'flux', 'enc', 'dir', 'Ef', ...(s.E ? ['Ev'] : []), 'graph'], `${key} order`);
+    for (const x of qs) {
+      assert.strictEqual(x.opts.length, 4, `${key} ${x.id} four options`);
+      assert.strictEqual(x.opts.filter(o => o.ok).length, 1, `${key} ${x.id} one right answer`);
+      assert.strictEqual(new Set(x.opts.map(o => o.h)).size, 4, `${key} q=${q} R=${R} r=${r} ${x.id} distinct`);
+      for (const t of [x.ask, x.ans, x.why, ...x.opts.map(o => o.h)]) assert(t && !/undefined|NaN/.test(t), `${key} ${x.id} text`);
+    }
+    const dir = qs.find(x => x.id === 'dir').opts.find(o => o.ok).h;
+    assert(s.E === 0 ? /= 0/.test(dir) : s.E > 0 ? /outward/.test(dir) : /inward/.test(dir), `${key} direction`);
+    if (s.E) assert(qs.find(x => x.id === 'Ev').opts.find(o => o.ok).h.startsWith(G.fmt(Math.abs(s.E))), `${key} value`);
+    assert(!/undefined|NaN/.test(G.problem(key, q, R, r)), `${key} problem text`);
+  }
+}
+for (const shape of Object.keys(G.SHAPES)) for (const mat of ['ins', 'cond']) for (let n = 0; n < 200; n++) {
+  const p = G.randomProblem(shape, mat, rng);
+  assert(p.r >= 2 && p.r <= 30 && Number.isInteger(p.r), 'random r in range');
+  if (G.MODELS[p.key].hasR) assert(p.r !== p.R, 'r never on the surface');
+}
 console.log('gauss: ok');

@@ -127,7 +127,207 @@
     ];
   }
 
-  const api = { MODELS, SHAPES, R_POOL, solve, steps, fmt, EPS0, K };
+  // ---- quiz mode: a word problem, then one multiple-choice question per step ----
+  const sgn = q => (q > 0 ? '+' : '−') + Math.abs(q);
+  const P = 'point <b>P</b>';
+  function problem(key, q, R, r) {
+    const v = sgn(q);
+    return {
+      point: `A point charge ${i('q')} = ${v} nC sits alone in empty space. Find the electric field at ${P}, ${r} cm from the charge.`,
+      ball: `A solid insulating sphere of radius ${i('R')} = ${R} cm carries a total charge ${i('Q')} = ${v} nC spread evenly through its volume. Find the electric field at ${P}, ${r} cm from the center.`,
+      shell: `A solid conducting sphere of radius ${i('R')} = ${R} cm carries a net charge ${i('Q')} = ${v} nC and is in electrostatic equilibrium. Find the electric field at ${P}, ${r} cm from the center.`,
+      line: `A very long, thin straight wire carries a uniform charge per unit length λ = ${v} nC/m. Find the electric field at ${P}, ${r} cm from the wire.`,
+      rod: `A very long solid insulating cylinder of radius ${i('R')} = ${R} cm has charge spread evenly through its volume, λ = ${v} nC per meter of length. Find the electric field at ${P}, ${r} cm from the axis.`,
+      tube: `A very long conducting cylinder of radius ${i('R')} = ${R} cm carries a net charge λ = ${v} nC per meter of length and is in electrostatic equilibrium. Find the electric field at ${P}, ${r} cm from the axis.`,
+      sheet: `A very large, thin nonconducting sheet carries a uniform surface charge density σ = ${v} nC/m². Find the electric field at ${P}, ${r} cm from the sheet.`,
+      cond: `A large, thick conducting plate has a uniform surface charge density σ = ${v} nC/m² on its flat face. Find the electric field at ${P}, ${r} cm outside that face.`
+    }[key];
+  }
+
+  // E formulas: html and |value| in SI (Q in C, C/m or C/m²; R, r in m).
+  function formulas(s) {
+    const l = 'λ', tw = `2π${e0}`;
+    return {
+      kr2: { h: frac(i('k' + s), i('r') + '²'), v: (Q, R, r) => K * Q / (r * r) },
+      kr1: { h: frac(i('k' + s), i('r')), v: (Q, R, r) => K * Q / r },
+      k4pi: { h: frac(i('k' + s), `4π${i('r')}²`), v: (Q, R, r) => K * Q / (4 * Math.PI * r * r) },
+      kin: { h: frac(i('k' + s + 'r'), i('R') + '³'), v: (Q, R, r) => K * Q * r / R ** 3 },
+      kR2: { h: frac(i('k' + s), i('R') + '²'), v: (Q, R) => K * Q / (R * R) },
+      l1: { h: frac(l, tw + i('r')), v: (Q, R, r) => Q / (2 * Math.PI * EPS0 * r) },
+      l2: { h: frac(l, tw + i('r') + '²'), v: (Q, R, r) => Q / (2 * Math.PI * EPS0 * r * r) },
+      l4: { h: frac(l, `4π${e0}${i('r')}`), v: (Q, R, r) => Q / (4 * Math.PI * EPS0 * r) },
+      lin: { h: frac(l + i('r'), tw + i('R') + '²'), v: (Q, R, r) => Q * r / (2 * Math.PI * EPS0 * R * R) },
+      lR: { h: frac(l, tw + i('R')), v: (Q, R) => Q / (2 * Math.PI * EPS0 * R) },
+      s2: { h: frac('σ', '2' + e0), v: Q => Q / (2 * EPS0) },
+      s1: { h: frac('σ', e0), v: Q => Q / EPS0 },
+      s21: { h: frac('2σ', e0), v: Q => 2 * Q / EPS0 },
+      zero: { h: '0', v: () => 0 }
+    };
+  }
+  // [correct, wrong, wrong, wrong] for each model, inside / outside r = R
+  const E_SET = {
+    point: () => ['kr2', 'kr1', 'k4pi', 'zero'],
+    ball: inn => inn ? ['kin', 'kr2', 'kR2', 'zero'] : ['kr2', 'kin', 'kR2', 'zero'],
+    shell: inn => inn ? ['zero', 'kr2', 'kR2', 'kin'] : ['kr2', 'zero', 'kR2', 'kin'],
+    line: () => ['l1', 'l2', 'l4', 'zero'],
+    rod: inn => inn ? ['lin', 'l1', 'lR', 'zero'] : ['l1', 'lin', 'lR', 'zero'],
+    tube: inn => inn ? ['zero', 'l1', 'lR', 'lin'] : ['l1', 'zero', 'lR', 'lin'],
+    sheet: () => ['s2', 's1', 's21', 'zero'],
+    cond: () => ['s1', 's2', 's21', 'zero']
+  };
+  const fr = (a, b) => frac(a, b);
+  const ENC_SET = {
+    point: () => [i('q'), '0', fr(i('q'), '2'), '2' + i('q')],
+    ball: inn => inn ? [`${i('Q')} ${fr(i('r') + '³', i('R') + '³')}`, i('Q'), `${i('Q')} ${fr(i('r') + '²', i('R') + '²')}`, '0']
+      : [i('Q'), `${i('Q')} ${fr(i('r') + '³', i('R') + '³')}`, `${i('Q')} ${fr(i('R') + '³', i('r') + '³')}`, '0'],
+    shell: inn => inn ? ['0', i('Q'), `${i('Q')} ${fr(i('r') + '³', i('R') + '³')}`, fr(i('Q'), '2')]
+      : [i('Q'), '0', `${i('Q')} ${fr(i('r') + '³', i('R') + '³')}`, fr(i('Q'), '2')],
+    line: () => [`λ${i('L')}`, 'λ', `λ(2π${i('rL')})`, '0'],
+    rod: inn => inn ? [`λ${i('L')} ${fr(i('r') + '²', i('R') + '²')}`, `λ${i('L')}`, `λ${i('L')} ${fr(i('r') + '³', i('R') + '³')}`, '0']
+      : [`λ${i('L')}`, `λ${i('L')} ${fr(i('r') + '²', i('R') + '²')}`, 'λ', '0'],
+    tube: inn => inn ? ['0', `λ${i('L')}`, `λ${i('L')} ${fr(i('r') + '²', i('R') + '²')}`, 'λ']
+      : [`λ${i('L')}`, '0', `λ${i('L')} ${fr(i('r') + '²', i('R') + '²')}`, 'λ'],
+    sheet: () => [`σ${i('A')}`, `2σ${i('A')}`, 'σ', '0'],
+    cond: () => [`σ${i('A')}`, `2σ${i('A')}`, fr(`σ${i('A')}`, '2'), '0']
+  };
+  const ENC_WHY = {
+    point: () => 'The whole charge is inside the sphere.',
+    ball: inn => inn ? 'Only the charge in the volume inside r counts: the fraction r³/R³ of Q.' : 'P is outside the ball, so all of Q is inside the surface.',
+    shell: inn => inn ? 'A conductor keeps all its charge on its outer surface, so none of it is inside r < R.' : 'P is outside the sphere, so all of Q is inside the surface.',
+    line: () => 'The cylinder encloses a length L of the wire, which holds λL.',
+    rod: inn => inn ? 'Only the part of the cross-section inside r counts: the fraction r²/R² of λL.' : 'P is outside the cylinder, so the full λL is inside the surface.',
+    tube: inn => inn ? 'A conductor keeps all its charge on its outer surface, so none of it is inside r < R.' : 'P is outside the cylinder, so the full λL is inside the surface.',
+    sheet: () => 'The pillbox cuts out an area A of the sheet, which holds σA.',
+    cond: () => 'The pillbox cuts out an area A of the charged face, which holds σA.'
+  };
+  const SYM = {
+    sphere: ['Spherical', 'The charge looks the same from every direction around its center, so E points radially and depends only on r.'],
+    cyl: ['Cylindrical', 'A long line or cylinder looks the same if you slide along it or spin it, so E points radially, straight to or from the axis.'],
+    pill: ['Planar', 'A huge flat sheet looks the same everywhere along it, so E is perpendicular to it.'],
+    pillc: ['Planar', 'A huge flat face looks the same everywhere along it, so E is perpendicular to it.']
+  };
+  const SURFS = {
+    sphere: `Sphere of radius ${i('r')} centered on the charge, through P`,
+    cyl: `Cylinder of radius ${i('r')} and length ${i('L')} around the axis, through P`,
+    pill: 'Pillbox through the sheet, one cap on each side, one cap at P',
+    pillc: 'Pillbox with one cap inside the metal and one cap at P',
+    cube: 'Cube centered on the charge, with P on one face'
+  };
+  const SURF_WHY = {
+    sphere: 'On a concentric sphere E is perpendicular to the surface and the same size everywhere, so it comes out of the integral.',
+    cyl: 'On a coaxial cylinder E is perpendicular to the side and the same size there; the caps are parallel to E.',
+    pill: 'A pillbox through the sheet has E perpendicular to both caps and parallel to the side.',
+    pillc: 'E = 0 inside the metal, so a cap there adds nothing; the outside cap is perpendicular to E.'
+  };
+  const FLUX_SET = {
+    sphere: [`${i('E')}(4π${i('r')}²)`, `${i('E')}(${fr('4', '3')}π${i('r')}³)`, `${i('E')}(π${i('r')}²)`, `${i('E')}(2π${i('rL')})`],
+    cyl: [`${i('E')}(2π${i('rL')})`, `${i('E')}(2π${i('rL')} + 2π${i('r')}²)`, `${i('E')}(π${i('r')}²${i('L')})`, `${i('E')}(4π${i('r')}²)`],
+    pill: [`2${i('EA')}`, i('EA'), '0', `${i('E')}(4π${i('r')}²)`],
+    pillc: [i('EA'), `2${i('EA')}`, '0', `${i('E')}(4π${i('r')}²)`]
+  };
+  const FLUX_WHY = {
+    sphere: 'E is the same everywhere on the sphere and perpendicular to it, so the flux is E times the area 4πr².',
+    cyl: 'The caps are parallel to E and add 0; only the curved side, area 2πrL, counts.',
+    pill: 'Each cap gets EA and the side is parallel to E, so the total is 2EA.',
+    pillc: 'The cap in the metal sees E = 0 and the side is parallel to E, so only the outside cap counts: EA.'
+  };
+  // |E| against distance, for the graph question (R in cm)
+  const CURVES = {
+    inv2: { f: r => 1 / (r * r), d: 'Falls off as 1/r² everywhere, like any point charge.' },
+    inv1: { f: r => 1 / r, d: 'Falls off as 1/r, slower than a point charge.' },
+    flat: { f: () => 1, d: 'The same at every distance: the field of a huge flat sheet does not fall off.' },
+    lin: { f: r => r, d: 'Grows steadily with distance.' },
+    ball: { f: (r, R) => r < R ? r / R ** 3 : 1 / (r * r), R: true, d: 'Rises linearly inside (E ∝ r), peaks at R, then falls as 1/r².' },
+    shell: { f: (r, R) => r < R ? 0 : 1 / (r * r), R: true, jump: true, d: 'Zero inside the metal, jumps up at R, then falls as 1/r².' },
+    rod: { f: (r, R) => r < R ? r / (R * R) : 1 / r, R: true, d: 'Rises linearly inside (E ∝ r), peaks at R, then falls as 1/r.' },
+    tube: { f: (r, R) => r < R ? 0 : 1 / r, R: true, jump: true, d: 'Zero inside the metal, jumps up at R, then falls as 1/r.' },
+    linflat: { f: (r, R) => r < R ? r / R : 1, R: true, d: 'Rises inside, then stays flat outside.' }
+  };
+  const CURVE_SET = {
+    point: ['inv2', 'inv1', 'flat', 'lin'], ball: ['ball', 'shell', 'inv2', 'linflat'], shell: ['shell', 'ball', 'inv2', 'linflat'],
+    line: ['inv1', 'inv2', 'flat', 'lin'], rod: ['rod', 'tube', 'inv1', 'linflat'], tube: ['tube', 'rod', 'inv1', 'flat'],
+    sheet: ['flat', 'inv2', 'inv1', 'lin'], cond: ['flat', 'inv2', 'inv1', 'lin']
+  };
+  // a small |E| against r plot, as an SVG string
+  function miniGraph(name, R, lx = 'r') {
+    const c = CURVES[name], W = 160, H = 92, pl = 14, pb = 16, pt = 8, RM = 30;
+    const X = r => pl + (W - pl - 6) * r / RM;
+    const pts = [];
+    for (let k = 0; k <= 90; k++) { const r = 1 + (RM - 1) * k / 90; pts.push([r, c.f(r, R)]); }
+    // 1/r curves blow up near 0: scale to the value at r = 4 and start drawing once on scale
+    const ymax = Math.max(...pts.filter(([r]) => r >= 4).map(p => p[1])) * 1.15 || 1;
+    const Y = v => pt + (H - pt - pb) * (1 - v / ymax);
+    const segs = (c.jump ? [pts.filter(([r]) => r < R), pts.filter(([r]) => r >= R)] : [pts]).map(g => g.filter(p => p[1] <= ymax));
+    let o = `<svg class="mini" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="c-ax" d="M${pl} ${pt}V${H - pb}H${W - 2}"/>`;
+    if (c.R) o += `<path class="c-R" d="M${X(R)} ${pt}V${H - pb}"/><text class="c-t it" x="${X(R) - 4}" y="${H - 2}">R</text>`;
+    o += segs.filter(g => g.length).map(g => `<path class="c-line" d="${g.map(([r, v], k) => `${k ? 'L' : 'M'}${X(r).toFixed(1)} ${Y(v).toFixed(1)}`).join('')}"/>`).join('');
+    o += `<text class="c-t it" x="${W - 10}" y="${H - 2}">${lx}</text><text class="c-t it" x="0" y="${pt + 8}">E</text></svg>`;
+    return o;
+  }
+  const shuffle = (a, rng) => { for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(rng() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
+  // options: correct first in `list`; returned shuffled, each { h, ok }
+  const opts = (list, rng) => shuffle(list.map((h, n) => ({ h, ok: n === 0 })), rng);
+
+  // The questions for one problem. Each: { id, label, ask, opts: [{ h, ok }], ans, why }.
+  function quiz(key, q, R, r, rng = Math.random) {
+    const m = MODELS[key], res = solve(key, q, R, r), inn = res.inside, s = SURF[m.surf];
+    const lx = m.surf.startsWith('pill') ? 'x' : 'r';
+    const qs = [];
+    const sym = SYM[m.surf];
+    qs.push({ id: 'sym', label: 'Symmetry', ask: 'What symmetry does this charge distribution have?',
+      opts: opts([sym[0], ...['Spherical', 'Cylindrical', 'Planar'].filter(x => x !== sym[0]), 'None: Gauss\'s law can\'t find E here'], rng),
+      ans: sym[0], why: sym[1] });
+    const sk = m.surf, others = (sk === 'pillc' ? ['sphere', 'cyl', 'cube'] : ['sphere', 'cyl', 'pill', 'cube'].filter(x => x !== sk));
+    qs.push({ id: 'surf', label: 'Surface', ask: 'Which Gaussian surface should you use?',
+      opts: opts([SURFS[sk], ...others.map(x => SURFS[x])], rng), ans: s.surf, why: SURF_WHY[sk] });
+    qs.push({ id: 'flux', label: 'Flux', ask: `What is the flux ∮<b>E</b>·d<b>A</b> through that surface?`,
+      opts: opts(FLUX_SET[sk], rng), ans: `∮<b>E</b>·d<b>A</b> = ${FLUX_SET[sk][0]}`, why: FLUX_WHY[sk] });
+    const enc = ENC_SET[key](inn);
+    qs.push({ id: 'enc', label: qenc, ask: `How much charge is inside the surface (${qenc})?`,
+      opts: opts(enc, rng), ans: `${qenc} = ${enc[0]}`, why: ENC_WHY[key](inn) });
+    const dir = res.E === 0 ? 2 : res.E > 0 ? 0 : 1;
+    const DIRS = ['Away from the charge (outward)', 'Toward the charge (inward)', `No field: ${i('E')} = 0`, 'Along the surface, around the charge'];
+    const dirWhy = dir === 2 ? `${qenc} = 0 and by symmetry E is the same everywhere on the surface, so E = 0.`
+      : dir === 0 ? 'The charge is positive and field lines start on positive charge, so E points away from it.'
+        : 'The charge is negative and field lines end on negative charge, so E points toward it.';
+    qs.push({ id: 'dir', label: 'Direction', ask: `Which way does <b>E</b> point at P?`,
+      opts: opts([DIRS[dir], ...DIRS.filter((x, n) => n !== dir)], rng), ans: DIRS[dir], why: dirWhy });
+    const F = formulas(key === 'point' ? 'q' : 'Q'), set = E_SET[key](inn);
+    qs.push({ id: 'Ef', label: `${i('E')} formula`, ask: `Solve Gauss's law for ${i('E')}. Which expression is right?`,
+      opts: opts(set.map(n => `${i('E')} = ${F[n].h}`), rng), ans: `${i('E')} = ${F[set[0]].h}`,
+      why: `${s.flux} = ${frac(enc[0], e0)} &nbsp;⇒&nbsp; ${i('E')} = ${F[set[0]].h}` });
+    const Q = Math.abs(q) * nC, Rm = R * cm, rm = r * cm, E = Math.abs(res.E);
+    if (E > 0) {
+      // wrong formulas, plus the classic slips: lengths left in cm, a factor of 2, a power of 10
+      const slip = { sphere: 1e4, cyl: 1e2 }[m.surf] || 2;
+      const cand = [...set.slice(1).map(n => F[n].v(Q, Rm, rm)), E * slip, E / 2, E * 2, E * 10, E / 10];
+      const vals = [E];
+      for (const v of cand) if (v > 0 && vals.every(w => Math.abs(v - w) > 0.08 * Math.max(v, w))) { if (vals.length < 4) vals.push(v); }
+      const unitSI = { sphere: 'C', cyl: 'C/m', pill: 'C/m²', pillc: 'C/m²' }[m.surf];
+      const given = `${lx} = ${+(rm).toPrecision(3)} m` + (m.hasR ? `, ${i('R')} = ${+(Rm).toPrecision(3)} m` : '') +
+        `, ${m.sym === 'q' || m.sym === 'Q' ? i(m.sym) : m.sym} = ${fmt(Q)} ${unitSI}`;
+      qs.push({ id: 'Ev', label: `|${i('E')}|`, ask: `What is the size of ${i('E')} at P?`,
+        opts: opts(vals.map(v => `${fmt(v)} N/C`), rng), ans: `|${i('E')}| = <b>${fmt(E)}</b> N/C`,
+        why: `Work in SI units (cm → m): ${given}. Then ${i('E')} = ${F[set[0]].h} = ${fmt(E)} N/C.` });
+    }
+    const cs = CURVE_SET[key];
+    qs.push({ id: 'graph', label: 'Graph', ask: `Which graph shows |${i('E')}| against ${i(lx)}?`,
+      opts: opts(cs.map(n => miniGraph(n, R, lx)), rng), graph: true, ans: CURVES[cs[0]].d, why: CURVES[cs[0]].d });
+    return qs;
+  }
+
+  // a random problem: r sits clearly inside or outside R (never on it)
+  function randomProblem(shape, mat, rng = Math.random) {
+    const pk = a => a[Math.floor(rng() * a.length)];
+    const key = SHAPES[shape][mat] || SHAPES[shape].ins, m = MODELS[key];
+    const q = pk(m.pool) * (rng() < 0.7 ? 1 : -1), R = pk(R_POOL);
+    let r;
+    if (m.hasR) r = rng() < 0.5 ? Math.max(2, Math.round(R * (0.3 + 0.5 * rng()))) : Math.min(30, R + 2 + Math.floor(rng() * 12));
+    else r = 3 + Math.floor(rng() * 20);
+    return { key, q, R, r };
+  }
+
+  const api = { MODELS, SHAPES, R_POOL, solve, steps, fmt, EPS0, K, problem, quiz, randomProblem, CURVES, miniGraph };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (typeof document === 'undefined') return;
 
@@ -138,9 +338,17 @@
   const CX = 320, CY = 200;
   const R_MIN = 2, R_MAX = 30;
 
-  const st = { shape: 'sphere', mat: 'ins', key: 'ball', q: 4, R: 10, r: 14, hide: false, shown: 0 };
+  const st = { shape: 'sphere', mat: 'ins', key: 'ball', q: 4, R: 10, r: 14, hide: false, shown: 0, quiz: false, qz: null };
+  try { st.quiz = /[?&]quiz=1/.test(location.search) || localStorage.getItem('gaussQuiz') === '1'; } catch (e) { /* storage blocked */ }
+  // Quiz mode hides each part of the drawing until its question is answered.
+  const seen = id => {
+    if (!st.quiz || !st.qz) return true;
+    const n = st.qz.qs.findIndex(x => x.id === id);
+    return n < 0 || n < st.qz.at || (n === st.qz.at && st.qz.picks[n] != null);
+  };
   const keyFor = (shape, mat) => SHAPES[shape][mat] || SHAPES[shape].ins;
   const pick = a => a[Math.floor(Math.random() * a.length)];
+  const dot = (x, y) => st.quiz ? `<circle class="g-p" cx="${x}" cy="${y}" r="5"/>` + txt(x + 8, y - 8, 'P', 'g-lbl b') : '';
 
   const sel = $('#gType');
   sel.innerHTML = Object.entries(SHAPES).map(([k, m]) => `<option value="${k}">${m.name}</option>`).join('');
@@ -176,15 +384,15 @@
       }
       // label the field-free metal where the Gaussian sphere leaves room
       const ly = rs < Rs * 0.4 ? CY + Rs * 0.62 : rs > Rs ? CY + 6 : null;
-      if (Rs > 50 && ly !== null) o += txt(CX - 22, ly, 'E = 0', 'g-lbl it sm');
+      if (Rs > 50 && ly !== null && seen('Ef')) o += txt(CX - 22, ly, 'E = 0', 'g-lbl it sm');
     }
     if (m.hasR) o += txt(CX + Rs * 0.71 + 6, CY + Rs * 0.71 + 14, 'R', 'g-lbl it');
     // Gaussian sphere
-    o += `<circle class="g-surf" cx="${CX}" cy="${CY}" r="${rs}"/>` +
+    if (seen('surf')) o += `<circle class="g-surf" cx="${CX}" cy="${CY}" r="${rs}"/>` +
       `<ellipse class="g-eq" cx="${CX}" cy="${CY}" rx="${rs}" ry="${rs * 0.28}"/>`;
     o += `<line class="g-rline" x1="${CX}" y1="${CY}" x2="${CX + rs * 0.87}" y2="${CY - rs * 0.5}"/>` +
-      txt(CX + rs * 0.45 - 4, CY - rs * 0.25 - 8, 'r', 'g-lbl it acc');
-    if (res.E !== 0) for (let k = 0; k < 8; k++) {
+      txt(CX + rs * 0.45 - 4, CY - rs * 0.25 - 8, 'r', 'g-lbl it acc') + dot(CX + rs * 0.87, CY - rs * 0.5);
+    if (res.E !== 0 && seen('dir')) for (let k = 0; k < 8; k++) {
       const a = (k + 0.5) * Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a), L = 30;
       const x1 = CX + rs * ca, y1 = CY + rs * sa, x2 = CX + (rs + L) * ca, y2 = CY + (rs + L) * sa;
       o += res.E > 0 ? arrow(x1, y1, x2, y2) : arrow(x2, y2, x1, y1);
@@ -208,18 +416,18 @@
         `<path class="g-ring ${c}" d="M20 ${CY - Rs}H620M20 ${CY + Rs}H620"/>`;
       for (let x = 50; x < 620; x += 40) o += sign(x, CY - Rs + 14, pos) + sign(x, CY + Rs - 4, pos);
       o += txt(28, CY - Rs - 8, 'R', 'g-lbl it');
-      if (Rs > 40) o += txt(40, CY + 6, 'E = 0', 'g-lbl it sm');
+      if (Rs > 40 && seen('Ef')) o += txt(40, CY + 6, 'E = 0', 'g-lbl it sm');
     }
     // Gaussian cylinder: side carries flux, caps carry none
-    o += `<rect class="g-fill" x="${xL}" y="${CY - rs}" width="${xR - xL}" height="${2 * rs}"/>` +
+    if (seen('surf')) o += `<rect class="g-fill" x="${xL}" y="${CY - rs}" width="${xR - xL}" height="${2 * rs}"/>` +
       `<path class="g-surf" d="M${xL} ${CY - rs}H${xR}M${xL} ${CY + rs}H${xR}"/>` +
       `<ellipse class="g-cap" cx="${xL}" cy="${CY}" rx="${rx}" ry="${rs}"/>` +
       `<ellipse class="g-cap" cx="${xR}" cy="${CY}" rx="${rx}" ry="${rs}"/>` +
-      txt(xL - rx - 14, CY - rs * 0.6, '0', 'g-zero') + txt(xR + rx + 4, CY - rs * 0.6, '0', 'g-zero');
-    o += `<line class="g-rline" x1="${CX}" y1="${CY}" x2="${CX}" y2="${CY - rs}"/>` + txt(CX + 6, CY - rs / 2 + 5, 'r', 'g-lbl it acc');
-    o += `<path class="g-dim" d="M${xL} ${CY + rs + 18}H${xR}M${xL} ${CY + rs + 12}v12M${xR} ${CY + rs + 12}v12"/>` +
+      (seen('flux') ? txt(xL - rx - 14, CY - rs * 0.6, '0', 'g-zero') + txt(xR + rx + 4, CY - rs * 0.6, '0', 'g-zero') : '');
+    o += `<line class="g-rline" x1="${CX}" y1="${CY}" x2="${CX}" y2="${CY - rs}"/>` + txt(CX + 6, CY - rs / 2 + 5, 'r', 'g-lbl it acc') + dot(CX, CY - rs);
+    if (seen('surf')) o += `<path class="g-dim" d="M${xL} ${CY + rs + 18}H${xR}M${xL} ${CY + rs + 12}v12M${xR} ${CY + rs + 12}v12"/>` +
       txt(CX - 4, Math.min(CY + rs + 36, 396), 'L', 'g-lbl it');
-    if (res.E !== 0) for (const x of [235, 290, 350, 405]) for (const s of [-1, 1]) {
+    if (res.E !== 0 && seen('dir')) for (const x of [235, 290, 350, 405]) for (const s of [-1, 1]) {
       const y1 = CY + s * rs, y2 = CY + s * (rs + Math.min(28, CY - 4 - rs));
       o += res.E > 0 ? arrow(x, y1, x, y2) : arrow(x, y2, x, y1);
     }
@@ -234,21 +442,23 @@
     if (cond) {
       o += `<rect class="g-metal" x="20" y="20" width="${CX - 20}" height="360"/>`;
       for (let y = 40; y < 380; y += 34) o += sign(CX - 9, y + 5, pos);
-      o += txt(40, 50, 'E = 0', 'g-lbl it');
+      if (seen('Ef')) o += txt(40, 50, 'E = 0', 'g-lbl it');
     } else {
       o += `<rect class="g-body ${c}" x="${CX - 5}" y="20" width="10" height="360"/>`;
       for (let y = 40; y < 380; y += 34) o += sign(CX + 14, y + 5, pos);
     }
-    o += `<rect class="g-fill" x="${x0}" y="${CY - ry}" width="${x1 - x0}" height="${2 * ry}"/>` +
-      `<path class="g-cap" d="M${x0} ${CY - ry}H${x1}M${x0} ${CY + ry}H${x1}"/>` +
-      txt((x0 + x1) / 2 + (cond ? 22 : 30), CY - ry - 8, '0', 'g-zero');
-    o += `<ellipse class="${cond ? 'g-cap' : 'g-surf'}" cx="${x0}" cy="${CY}" rx="${rx}" ry="${ry}"/>` +
-      `<ellipse class="g-surf" cx="${x1}" cy="${CY}" rx="${rx}" ry="${ry}"/>`;
-    if (cond) o += txt(x0 - 6, CY + ry + 22, '0', 'g-zero');
-    o += txt(x1 + rx + 4, CY + ry + 18, 'A', 'g-lbl it');
-    o += `<path class="g-dim" d="M${CX} ${CY + ry + 34}H${x1}M${x1} ${CY + ry + 28}v12"/>` +
+    if (seen('surf')) {
+      o += `<rect class="g-fill" x="${x0}" y="${CY - ry}" width="${x1 - x0}" height="${2 * ry}"/>` +
+        `<path class="g-cap" d="M${x0} ${CY - ry}H${x1}M${x0} ${CY + ry}H${x1}"/>` +
+        (seen('flux') ? txt((x0 + x1) / 2 + (cond ? 22 : 30), CY - ry - 8, '0', 'g-zero') : '');
+      o += `<ellipse class="${cond ? 'g-cap' : 'g-surf'}" cx="${x0}" cy="${CY}" rx="${rx}" ry="${ry}"/>` +
+        `<ellipse class="g-surf" cx="${x1}" cy="${CY}" rx="${rx}" ry="${ry}"/>`;
+      if (cond && seen('flux')) o += txt(x0 - 6, CY + ry + 22, '0', 'g-zero');
+      o += txt(x1 + rx + 4, CY + ry + 18, 'A', 'g-lbl it');
+    }
+    o += dot(x1, CY) + `<path class="g-dim" d="M${CX} ${CY + ry + 34}H${x1}M${x1} ${CY + ry + 28}v12"/>` +
       txt((CX + x1) / 2 - 4, CY + ry + 54, 'x', 'g-lbl it acc');
-    if (res.E !== 0) for (const dy of [-30, 0, 30]) {
+    if (res.E !== 0 && seen('dir')) for (const dy of [-30, 0, 30]) {
       const caps = cond ? [1] : [-1, 1];
       for (const s of caps) {
         const xa = s > 0 ? x1 : x0, xb = xa + s * 34;
@@ -290,7 +500,37 @@
     chart.innerHTML = o;
   }
 
+  // ---- quiz rail ----
+  function quizHTML() {
+    const z = st.qz, L = 'ABCD';
+    const done = z.qs.slice(0, z.at).map((x, n) => {
+      const ok = x.opts[z.picks[n]].ok;
+      return `<li class="${ok ? 'ok' : 'bad'}"><span class="sk">${x.label}</span><span class="sv">${x.ans}</span>` +
+        `<span class="mk" aria-label="${ok ? 'Right' : 'Wrong'}">${ok ? '✓' : '✗'}</span></li>`;
+    }).join('');
+    let cur;
+    if (z.at < z.qs.length) {
+      const x = z.qs[z.at], p = z.picks[z.at], ans = p != null;
+      cur = `<div class="qcard"><p class="qn">Step ${z.at + 1} of ${z.qs.length} · ${x.label}</p><p class="qtext">${x.ask}</p>` +
+        `<div class="opts${x.graph ? ' graphs' : ''}">` + x.opts.map((o, n) =>
+          `<button data-o="${n}"${ans ? ' disabled' : ''} class="${ans && o.ok ? 'right' : ans && n === p ? 'wrong' : ''}">` +
+          `<span class="k">${L[n]}</span><span class="oh">${o.h}</span></button>`).join('') + '</div>' +
+        (ans ? `<p class="why"><b>${x.opts[p].ok ? 'Right.' : 'Not quite.'}</b> ${x.why}</p>` +
+          `<button class="primary next" id="gNext">${z.at + 1 < z.qs.length ? 'Next step' : 'Finish'}</button>` : '') + '</div>';
+    } else {
+      const right = z.qs.filter((x, n) => x.opts[z.picks[n]].ok).length;
+      cur = `<div class="qcard end"><p class="qtext"><b>${right} / ${z.qs.length}</b> steps right.</p>` +
+        `<button class="primary next" id="gAgain">New problem</button></div>`;
+    }
+    return `<ol class="qdone">${done}</ol>${cur}`;
+  }
+
   function render() {
+    // quiz mode: a new setup means a new set of questions
+    if (st.quiz) {
+      const sig = [st.key, st.q, st.R, st.r].join('|');
+      if (!st.qz || st.qz.sig !== sig) st.qz = { sig, qs: quiz(st.key, st.q, st.R, st.r), at: 0, picks: [] };
+    }
     // a Gaussian sphere never sits exactly on the charged shell (E jumps there):
     // step past it in the direction the surface was moving
     if ((st.key === 'shell' || st.key === 'tube') && st.r === st.R) st.r = st.prev > st.R ? st.R - 0.5 : st.R + 0.5;
@@ -299,6 +539,22 @@
     const draw = { sphere: drawSphere, cyl: drawCyl, pill: drawPill, pillc: drawPill }[m.surf];
     svg.innerHTML = draw(m, res);
     drawChart(m, res);
+
+    // quiz: word problem on top, questions in the rail, numbers hidden until earned
+    $('#gProb').hidden = !st.quiz;
+    $('#gQz').hidden = !st.quiz;
+    $('#gSteps').hidden = st.quiz;
+    $('#gHide').hidden = st.quiz;
+    $('#gVals').hidden = st.quiz;
+    $('#gQuizBtn').setAttribute('aria-pressed', String(st.quiz));
+    $('#gRail').textContent = st.quiz ? 'Quiz' : 'Setup';
+    $('.stage .controls').hidden = st.quiz;
+    svg.style.cursor = st.quiz ? 'default' : '';
+    $('.chart').hidden = !seen('graph');
+    if (st.quiz) {
+      $('#gProbText').innerHTML = problem(st.key, st.q, st.R, st.r);
+      $('#gQz').innerHTML = quizHTML();
+    }
 
     // config figures
     const sg = st.q > 0 ? '+' : '−';
@@ -317,10 +573,11 @@
     const per = { sphere: '', cyl: '/<i>L</i>', pill: '/<i>A</i>', pillc: '/<i>A</i>' }[m.surf];
     const encU = { sphere: 'C', cyl: 'C/m', pill: 'C/m²', pillc: 'C/m²' }[m.surf];
     $('#roR').innerHTML = `<span class="k"><i>${lx}</i></span><span class="v">${st.r} cm</span>`;
-    $('#roQ').innerHTML = `<span class="k"><i>Q</i><sub>enc</sub>${per}</span><span class="v"><span>${fmt(res.enc)}</span> <small>${encU}</small></span>`;
+    const hid = '<span class="z">?</span>', showE = seen('Ev') && seen('Ef');
+    $('#roQ').innerHTML = `<span class="k"><i>Q</i><sub>enc</sub>${per}</span><span class="v">${seen('enc') ? `<span>${fmt(res.enc)}</span> <small>${encU}</small>` : hid}</span>`;
     const fluxU = { sphere: 'N·m²/C', cyl: 'N·m/C', pill: 'N/C', pillc: 'N/C' }[m.surf];
-    $('#roF').innerHTML = `<span class="k">Φ<sub>E</sub>${per}</span><span class="v"><span>${fmt(res.enc / EPS0)}</span> <small>${fluxU}</small></span>`;
-    $('#roE').innerHTML = `<span class="k"><i>E</i></span><span class="v"><span>${fmt(Math.abs(res.E))}</span> <small>N/C</small></span>`;
+    $('#roF').innerHTML = `<span class="k">Φ<sub>E</sub>${per}</span><span class="v">${seen('enc') ? `<span>${fmt(res.enc / EPS0)}</span> <small>${fluxU}</small>` : hid}</span>`;
+    $('#roE').innerHTML = `<span class="k"><i>E</i></span><span class="v">${showE ? `<span>${fmt(Math.abs(res.E))}</span> <small>N/C</small>` : hid}</span>`;
 
     // steps
     const rows = steps(st.key, res);
@@ -337,17 +594,15 @@
     const shapes = Object.keys(SHAPES).filter(k => k !== st.shape || Math.random() < 0.2);
     st.shape = pick(shapes);
     st.mat = Math.random() < 0.5 ? 'ins' : 'cond';
-    st.key = keyFor(st.shape, st.mat);
     sel.value = st.shape;
-    const m = MODELS[st.key];
-    st.q = pick(m.pool) * (Math.random() < 0.7 ? 1 : -1);
-    st.R = pick(R_POOL);
-    st.r = Math.round((R_MIN + Math.random() * (R_MAX - 6)) * 2) / 2;
-    st.shown = 0;
+    Object.assign(st, randomProblem(st.shape, st.mat));
+    st.shown = 0; st.qz = null;
     render();
   }
+  // same shape and material, fresh numbers (quiz mode, after changing the setup)
+  const freshNumbers = () => { const p = randomProblem(st.shape, st.mat); st.q = Math.sign(st.q) * Math.abs(p.q); st.R = p.R; st.r = p.r; };
 
-  const setKey = () => { st.key = keyFor(st.shape, st.mat); st.shown = 0; render(); };
+  const setKey = () => { st.key = keyFor(st.shape, st.mat); st.shown = 0; if (st.quiz) freshNumbers(); render(); };
   sel.addEventListener('change', () => { st.shape = sel.value; st.key = keyFor(st.shape, st.mat); st.q = Math.sign(st.q) * pick(MODELS[st.key].pool); setKey(); });
   $('#gMat').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.mat = b.dataset.m; setKey(); } });
   $('#gNew').addEventListener('click', newNumbers);
@@ -356,7 +611,19 @@
     st.q = Math.abs(st.q) * (b.dataset.s === '+' ? 1 : -1); render();
   });
   $('#gHide').addEventListener('click', () => { st.hide = !st.hide; st.shown = 0; render(); });
-  $('#gR').addEventListener('input', e => { st.r = +e.target.value; render(); });
+  $('#gR').addEventListener('input', e => { if (!st.quiz) { st.r = +e.target.value; render(); } });
+  $('#gQuizBtn').addEventListener('click', () => {
+    st.quiz = !st.quiz;
+    try { localStorage.setItem('gaussQuiz', st.quiz ? '1' : '0'); } catch (e) { /* ignore */ }
+    if (st.quiz) newNumbers(); else render();
+  });
+  $('#gQz').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const z = st.qz;
+    if (b.id === 'gAgain') { newNumbers(); return; }
+    if (b.id === 'gNext') { z.at++; render(); const f = $('#gQz .opts button, #gAgain'); if (f) f.focus(); return; }
+    if (b.dataset.o != null && z.picks[z.at] == null) { z.picks[z.at] = +b.dataset.o; render(); const nx = $('#gNext'); if (nx) nx.focus(); }
+  });
   const reveal = li => { if (li && li.classList.contains('hid')) { st.shown = Math.max(st.shown, +li.dataset.n + 1); render(); } };
   $('#gSteps').addEventListener('click', e => reveal(e.target.closest('li')));
   $('#gSteps').addEventListener('keydown', e => {
@@ -378,10 +645,10 @@
     st.r = raw;
     render();
   };
-  svg.addEventListener('pointerdown', e => { drag = true; svg.setPointerCapture(e.pointerId); toR(e); });
+  svg.addEventListener('pointerdown', e => { if (st.quiz) return; drag = true; svg.setPointerCapture(e.pointerId); toR(e); });
   svg.addEventListener('pointermove', e => { if (drag) toR(e); });
   svg.addEventListener('pointerup', () => { drag = false; });
   svg.addEventListener('pointercancel', () => { drag = false; });
 
-  render();
+  if (st.quiz) newNumbers(); else render();
 })();

@@ -42,7 +42,10 @@ deployed from `main`).
   volume vs. on the surface with E = 0 inside; the E(r) chart dashes the other material), drag the surface
   or the slider, and the rail shows each setup step: symmetry, surface, flux, Q_enc,
   Gauss's law and E. New problem picks a random shape, material and numbers. The eye button hides the steps; tap one to reveal it.
-  `node tests/gauss.test.js` checks the fields against the textbook formulas.
+  The Quiz button (or `gauss.html?quiz=1`) turns it into a word problem worked one multiple-choice
+  step at a time: symmetry, surface, flux, Q_enc, direction of E, the E formula, its value and which
+  |E| graph is right. The surface, field arrows and numbers stay hidden until their step is answered.
+  `node tests/gauss.test.js` checks the fields against the textbook formulas and every quiz step.
 - `kirchhoff.html` + `js/kirchhoff.js`: random DC circuits (single loop, two loops,
   series–parallel, four parallel branches, three-loop ladder, Wheatstone bridge, sometimes
   balanced), optionally with a capacitor at steady state. "Find" picks currents only or a

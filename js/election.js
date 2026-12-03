@@ -4,6 +4,7 @@
   const { $, shuffle, num, store } = P2u;
   const T = P2.topics;
   const DAYS = 12, TO_WIN = 51;
+  const POINTS = { mc: { right: 12, wrong: -7 }, tf: { right: 8, wrong: -8 } };
   // "Builds on" links, same as the Guide's concept map (undirected here).
   const LINKS = [[0, 1], [1, 2], [1, 3], [2, 4], [3, 4], [3, 6], [5, 6], [6, 7], [7, 8], [8, 9], [2, 9], [7, 10], [9, 10]];
   const related = i => LINKS.filter(l => l.includes(i)).map(l => l[0] === i ? l[1] : l[0]);
@@ -35,11 +36,24 @@
     $('#log').prepend(li);
   }
 
-  function shift(i, d, why) {
-    const before = S.polls[i];
-    S.polls[i] = clamp(S.polls[i] + d);
-    const real = S.polls[i] - before;
-    if (why) log(`${why} <b>${T[i].district}</b> ${real >= 0 ? '+' : ''}${real}`, real >= 0 ? 'up' : 'dn');
+  function logShift(i, change, why) {
+    log(`${why} <b>${T[i].district}</b> ${change >= 0 ? '+' : ''}${change}`, change >= 0 ? 'up' : 'dn');
+  }
+
+  function answerEffects(k, kind, ok, streak) {
+    const polls = [...S.polls];
+    polls[k] = clamp(polls[k] + POINTS[kind][ok ? 'right' : 'wrong']);
+    const change = polls[k] - S.polls[k];
+    const neighbors = ok ? related(k) : [];
+    neighbors.forEach(j => { polls[j] = clamp(polls[j] + 3); });
+    let endorsement = null;
+    if (ok && streak % 3 === 0) {
+      const weakest = polls.indexOf(Math.min(...polls));
+      const before = polls[weakest];
+      polls[weakest] = clamp(before + 5);
+      endorsement = { district: weakest, change: polls[weakest] - before };
+    }
+    return { polls, change, neighbors, endorsement };
   }
 
   // ---- Map ----
@@ -85,6 +99,16 @@
       <div class="kind">${num(k)} ${t.title} · polling ${S.polls[k]}%</div>`;
   }
 
+  function campaignPreview(k, kind) {
+    const currentEV = ev(S.polls).you;
+    return [true, false].map(ok => {
+      const { polls } = answerEffects(k, kind, ok, S.streak + 1);
+      const gain = ev(polls).you - currentEV;
+      const signed = gain > 0 ? `+${gain}` : gain < 0 ? `−${-gain}` : '0';
+      return `<br><small>${ok ? 'Correct' : 'Wrong'} · ${S.polls[k]}% → ${polls[k]}% · <b>${signed} EV</b></small>`;
+    }).join('');
+  }
+
   function drawPanel() {
     const P = $('#panel');
     if (S.phase === 'pick') {
@@ -95,9 +119,10 @@
       const k = S.sel;
       P.innerHTML = panelHead(k) + `<p>How do you campaign here?</p>
         <div class="opts">
-          <button id="rally"><span class="k">MC</span><span><b>Rally</b>: solve a problem (+12 / −7)</span></button>
-          <button id="debate"><span class="k">TF</span><span><b>Debate</b>: fact-check a claim (+8 / −8)</span></button>
+          <button id="rally"><span class="k" aria-hidden="true">MC</span><span><b>Rally</b> · Multiple choice${campaignPreview(k, 'mc')}</span></button>
+          <button id="debate"><span class="k" aria-hidden="true">TF</span><span><b>Debate</b> · True or false${campaignPreview(k, 'tf')}</span></button>
         </div>
+        <p class="muted"><small>Electoral vote changes include related districts and streak bonuses. The nightly ad comes after.</small></p>
         <div class="links"><a class="btn" href="guide.html#${T[k].id}" target="_blank" rel="noopener">Open notes</a></div>`;
       $('#rally').onclick = () => ask('mc'); $('#debate').onclick = () => ask('tf');
     }
@@ -124,22 +149,20 @@
 
   function answer(kind, k, q, pick, ans) {
     const ok = pick === ans;
+    const { polls, change, neighbors, endorsement } = answerEffects(k, kind, ok, S.streak + 1);
+    S.polls = polls;
     document.querySelectorAll('#panel .opts button').forEach(x => { x.disabled = true; if (+x.dataset.j === ans) x.classList.add('right'); });
     if (!ok) document.querySelector(`#panel .opts button[data-j="${pick}"]`).classList.add('wrong');
     S.asked++;
     if (ok) {
       S.right++; S.streak++;
-      shift(k, kind === 'mc' ? 12 : 8, kind === 'mc' ? 'Rally lands in' : 'You win the debate in');
-      related(k).forEach(j => { S.polls[j] = clamp(S.polls[j] + 3); });
-      if (related(k).length) log(`Word spreads to related topics: ${related(k).map(j => T[j].district).join(', ')} +3`, 'up');
-      if (S.streak % 3 === 0) {
-        const weakest = S.polls.map((p, j) => [p, j]).sort((a, b) => a[0] - b[0])[0][1];
-        shift(weakest, 5, `Endorsement after ${S.streak} in a row:`);
-      }
+      logShift(k, change, kind === 'mc' ? 'Rally lands in' : 'You win the debate in');
+      if (neighbors.length) log(`Word spreads to related topics: ${neighbors.map(j => T[j].district).join(', ')} +3`, 'up');
+      if (endorsement) logShift(endorsement.district, endorsement.change, `Endorsement after ${S.streak} in a row:`);
     } else {
       S.streak = 0;
       S.missed.push(k);
-      shift(k, kind === 'mc' ? -7 : -8, kind === 'mc' ? 'Rally flops in' : 'You lose the debate in');
+      logShift(k, change, kind === 'mc' ? 'Rally flops in' : 'You lose the debate in');
     }
     S.phase = 'answered';
     $('#after').innerHTML = `<p class="why"><b>${ok ? 'Correct.' : 'Not quite.'}</b> ${q.why}</p>
@@ -154,7 +177,9 @@
     const target = (leads.length && Math.random() < 0.65) ? leads[0][1] : Math.floor(Math.random() * T.length);
     const lies = T[target].claims.filter(c => !c.truth);
     const ad = lies.length ? lies[Math.floor(Math.random() * lies.length)].t : 'Physics is just memorizing formulas!';
-    shift(target, -(5 + Math.floor(Math.random() * 4)), `Night ${S.day}: the Misconception Party runs an ad (“${ad}”) in`);
+    const before = S.polls[target];
+    S.polls[target] = clamp(before - (5 + Math.floor(Math.random() * 4)));
+    logShift(target, S.polls[target] - before, `Night ${S.day}: the Misconception Party runs an ad (“${ad}”) in`);
     S.day++; S.sel = null;
     if (S.day > DAYS) return electionNight();
     S.phase = 'pick'; render();

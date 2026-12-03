@@ -111,11 +111,70 @@ main, .wrap { position: relative; z-index: 1; }
 .toc a { display: flex; gap: 12px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 .toc a:hover { color: var(--accent-text); }
 .toc .d { margin-left: auto; font: 400 13px var(--font-mono); color: var(--muted); white-space: nowrap; }
-.pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-3); }
-.pages a { display: block; padding: var(--space-3); border: 1.5px solid var(--ink); background: var(--surface); color: var(--ink); text-decoration: none; }
-.pages a:hover { background: var(--grid); }
-.pages b { display: flex; align-items: center; gap: 8px; font: 700 18px var(--font-display); margin-bottom: 4px; }
-.pages span { font-size: 14px; color: var(--muted); }
+/* Home section tiles: each loops a small drawing of its page */
+.pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+.pages a { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  min-height: 168px; padding: 16px 20px 18px; border: 1.5px solid var(--ink); background: var(--surface);
+  color: var(--ink); text-decoration: none; overflow: hidden; transition: transform .15s; }
+.pages a:hover, .pages a:focus-visible { transform: translateY(-2px); background: var(--grid); }
+.pages a:focus-visible { outline: 2px solid var(--structure); outline-offset: 3px; }
+.pages b { font: 700 20px var(--font-display); }
+.pages .art { height: 96px; display: grid; place-items: center; }
+.pages svg { height: 96px; width: auto; max-width: 100%; overflow: visible; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pages * { animation: none !important; }
+  .pages a { transition: none; } .pages a:hover, .pages a:focus-visible { transform: none; }
+  .pages .f-eq:first-of-type { opacity: 1; } .pages .f-ul { stroke-dashoffset: 0; }
+}
+
+/* Guide: page turns */
+.g-flip { transform-box: view-box; transform-origin: 60px 0; animation: flip 4s ease-in-out infinite; }
+.g-flip .back { animation: backface 4s steps(1) infinite; }
+@keyframes flip { 0%, 30% { transform: scaleX(1); } 60%, 100% { transform: scaleX(-1); } }
+@keyframes backface { 0%, 45% { opacity: 0; } 46%, 100% { opacity: 1; } }
+
+/* Formulas: equations cycle, underline draws in */
+.f-eq { opacity: 0; animation: eq 9s infinite; font: 400 19px var(--font-math); fill: var(--ink); }
+.f-eq:nth-of-type(2) { animation-delay: 3s; } .f-eq:nth-of-type(3) { animation-delay: 6s; }
+@keyframes eq { 0% { opacity: 0; } 4%, 30% { opacity: 1; } 34%, 100% { opacity: 0; } }
+.f-ul { stroke-dasharray: 150; stroke-dashoffset: 150; animation: ul 3s ease-out infinite; }
+@keyframes ul { 0% { stroke-dashoffset: 150; } 35%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -150; } }
+
+/* Cards: a flashcard flips */
+.c-stage { perspective: 400px; width: 130px; height: 82px; position: relative; }
+.c-stack { position: absolute; inset: 6px -6px -6px 6px; border: 1.5px solid var(--line-strong); background: var(--surface); }
+.c-card { position: absolute; inset: 0; transform-style: preserve-3d; animation: card 5s ease-in-out infinite; }
+.c-card > div { position: absolute; inset: 0; display: grid; place-items: center; backface-visibility: hidden;
+  border: 1.5px solid var(--ink); background: var(--surface); font: 400 20px var(--font-math); }
+.c-card > .back { transform: rotateY(180deg); color: var(--structure); }
+@keyframes card { 0%, 35% { transform: rotateY(0); } 50%, 85% { transform: rotateY(180deg); } 100% { transform: rotateY(360deg); } }
+
+/* Practice: stopwatch sweeps, answers get checked */
+.p-hand { transform-box: view-box; transform-origin: 40px 52px; animation: spin 6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.p-row rect { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+.p-chk { stroke-dasharray: 16; stroke-dashoffset: 16; animation: chk 6s infinite; }
+.p-chk:nth-of-type(2) { animation-delay: 1.2s; } .p-chk:nth-of-type(3) { animation-delay: 2.4s; }
+@keyframes chk { 0% { stroke-dashoffset: 16; } 6%, 80% { stroke-dashoffset: 0; } 88%, 100% { stroke-dashoffset: 16; } }
+
+/* Election: districts flip between parties */
+.e-hex { stroke: var(--ink); stroke-width: 1.2; animation: vote 7s infinite; fill: var(--grid); }
+@keyframes vote { 0%, 10% { fill: var(--grid); } 18%, 55% { fill: var(--plus-soft); } 63%, 90% { fill: var(--minus-soft); } 100% { fill: var(--grid); } }
+.e-hex.r { animation-name: vote-r; }
+@keyframes vote-r { 0%, 10% { fill: var(--grid); } 18%, 55% { fill: var(--minus-soft); } 63%, 90% { fill: var(--plus-soft); } 100% { fill: var(--grid); } }
+
+/* Sims: magnet in and out of a coil, meter needle kicks */
+.s-mag { animation: mag 4s ease-in-out infinite; }
+@keyframes mag { 0%, 5% { transform: translateX(0); } 30%, 50% { transform: translateX(34px); } 75%, 100% { transform: translateX(0); } }
+.s-needle { transform-box: view-box; transform-origin: 160px 70px; animation: needle 4s ease-in-out infinite; }
+@keyframes needle { 0%, 5% { transform: rotate(0); } 17% { transform: rotate(38deg); } 30%, 50% { transform: rotate(0); } 62% { transform: rotate(-38deg); } 75%, 100% { transform: rotate(0); } }
+.s-i { stroke-dasharray: 4 6; opacity: 0; }
+.s-i.a { animation: cur .5s linear infinite, show-a 4s infinite; }
+.s-i.b { animation: cur-r .5s linear infinite, show-b 4s infinite; }
+@keyframes cur { to { stroke-dashoffset: -10; } } @keyframes cur-r { to { stroke-dashoffset: 10; } }
+@keyframes show-a { 0%, 6% { opacity: 0; } 10%, 25% { opacity: 1; } 30%, 100% { opacity: 0; } }
+@keyframes show-b { 0%, 52% { opacity: 0; } 56%, 70% { opacity: 1; } 75%, 100% { opacity: 0; } }
 .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); counter-reset: s; margin: 0; padding: 0; list-style: none; }
 .steps li { border-top: 2px solid var(--ink); padding-top: 8px; font-size: 15px; }
 .steps li::before { counter-increment: s; content: counter(s); font: 500 14px var(--font-mono); color: var(--accent-text); margin-right: 8px; }

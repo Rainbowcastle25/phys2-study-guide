@@ -127,7 +127,9 @@
     if (ay < 1e-12 * ax || ax < 1e-12 * ay) return `${name} = <b>${t}°</b> <span class="z">(along an axis)</span>`;
     const ref = Math.atan(ay / ax) * 180 / Math.PI;
     const form = x > 0 && y > 0 ? '' : x < 0 && y > 0 ? '180° − ' : x < 0 ? '180° + ' : '360° − ';
-    return `${name} = ${form}tan⁻¹[(${fmt(ay)}) / (${fmt(ax)})] = ${form}${ref.toFixed(2)}° ≈ <b>${t}°</b>`;
+    // four figures in, so the shown ratio reproduces the shown reference angle
+    const f4 = v => { const e = Math.floor(Math.log10(v)), m = +(v / 10 ** e).toFixed(3); return e >= -2 && e <= 3 ? String(+v.toPrecision(4)) : `${m.toFixed(3)} × 10<sup>${String(e).replace('-', '−')}</sup>`; };
+    return `${name} = ${form}tan⁻¹[(${f4(ay)}) / (${f4(ax)})] = ${form}${ref.toFixed(2)}° ≈ <b>${t}°</b>`;
   }
   // whole degrees in 0…359, the same way the answer choices are written
   const wholeDeg = t => ((Math.round(t) % 360) + 360) % 360;

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=5">
+<link rel="stylesheet" href="css/site.css?v=6">
 </head>
 <body>
 <header id="top"></header>
@@ -43,22 +43,95 @@
   </section>
 
   <section class="pages" aria-label="Sections">
-    <a href="guide.html"><b>Guide</b><span>11 topics</span></a>
-    <a href="formulas.html"><b>Formulas</b><span>Printable</span></a>
-    <a href="flashcards.html"><b>Cards</b><span id="nCards"></span></a>
-    <a href="practice.html"><b>Practice</b><span id="nQs"></span></a>
-    <a href="election.html"><b>Election</b><span>51 EV to win</span></a>
-    <a href="sims.html"><b>Sims</b><span>Charges, Gauss, Faraday, inductance, Kirchhoff</span></a>
+
+    <a href="guide.html" aria-label="Guide">
+      <div class="art"><svg viewBox="0 0 120 72" aria-hidden="true" fill="none" stroke="var(--ink)" stroke-width="1.5">
+        <path d="M60 14 L20 10 V62 L60 66 Z" fill="var(--surface)"/>
+        <path d="M60 14 L100 10 V62 L60 66 Z" fill="var(--surface)"/>
+        <g stroke="var(--line-strong)" stroke-width="1.2"><path d="M27 22h26M27 30h26M27 38h20M27 46h26M27 54h16"/>
+          <path d="M67 22h26M67 30h18M67 38h26M67 46h22"/></g>
+        <g class="g-flip">
+          <path d="M60 14 L100 10 V62 L60 66 Z" fill="var(--surface)"/>
+          <g class="back"><circle cx="80" cy="38" r="6" fill="var(--structure)" stroke="none"/>
+            <path d="M80 38 m-16 -14 q16 6 32 0 M80 38 m-16 14 q16 -6 32 0" stroke="var(--structure)" stroke-width="1"/></g>
+        </g>
+      </svg></div>
+      <b>Guide</b>
+    </a>
+
+    <a href="formulas.html" aria-label="Formulas">
+      <div class="art"><svg viewBox="0 0 160 72" aria-hidden="true">
+        <text class="f-eq" x="80" y="40" text-anchor="middle">F = kq₁q₂ / r²</text>
+        <text class="f-eq" x="80" y="40" text-anchor="middle">∮ E·dA = Q / ε₀</text>
+        <text class="f-eq" x="80" y="40" text-anchor="middle">ℰ = −dΦ / dt</text>
+        <path class="f-ul" d="M10 54 H150" stroke="var(--structure)" stroke-width="2" fill="none"/>
+      </svg></div>
+      <b>Formulas</b>
+    </a>
+
+    <a href="flashcards.html" aria-label="Cards">
+      <div class="art"><div class="c-stage">
+        <div class="c-stack"></div>
+        <div class="c-card"><div><span><i>E</i> = ?</span></div><div class="back">kq / r²</div></div>
+      </div></div>
+      <b>Cards</b>
+    </a>
+
+    <a href="practice.html" aria-label="Practice">
+      <div class="art"><svg viewBox="0 0 150 90" aria-hidden="true" fill="none" stroke="var(--ink)" stroke-width="1.5">
+        <circle cx="40" cy="52" r="28" fill="var(--surface)"/>
+        <path d="M34 18h12M40 18v6M62 30l5-5"/>
+        <g stroke="var(--line-strong)"><path d="M40 28v4M64 52h-4M40 76v-4M16 52h4"/></g>
+        <path class="p-hand" d="M40 52V32" stroke="var(--structure)" stroke-width="2"/>
+        <circle cx="40" cy="52" r="2.5" fill="var(--ink)"/>
+        <g class="p-row"><rect x="90" y="24" width="14" height="14"/><rect x="90" y="46" width="14" height="14"/><rect x="90" y="68" width="14" height="14"/></g>
+        <g stroke="var(--ok)" stroke-width="2.2"><path class="p-chk" d="M93 31l3 4 6-8"/><path class="p-chk" d="M93 53l3 4 6-8"/><path class="p-chk" d="M93 75l3 4 6-8"/></g>
+        <g stroke="var(--line)"><path d="M112 31h26M112 53h20M112 75h24"/></g>
+      </svg></div>
+      <b>Practice</b>
+    </a>
+
+    <a href="election.html" aria-label="Election">
+      <div class="art"><svg viewBox="0 0 120 96" aria-hidden="true">
+        <defs><path id="hx" d="M0 -12.5 L10.8 -6.25 V6.25 L0 12.5 L-10.8 6.25 V-6.25 Z"/></defs>
+        <use href="#hx" class="e-hex"   x="36" y="22" style="animation-delay:0s"/>
+        <use href="#hx" class="e-hex r" x="60" y="22" style="animation-delay:.4s"/>
+        <use href="#hx" class="e-hex"   x="84" y="22" style="animation-delay:.8s"/>
+        <use href="#hx" class="e-hex r" x="24" y="44" style="animation-delay:1.2s"/>
+        <use href="#hx" class="e-hex"   x="48" y="44" style="animation-delay:.2s"/>
+        <use href="#hx" class="e-hex r" x="72" y="44" style="animation-delay:1s"/>
+        <use href="#hx" class="e-hex"   x="96" y="44" style="animation-delay:.6s"/>
+        <use href="#hx" class="e-hex r" x="36" y="66" style="animation-delay:1.4s"/>
+        <use href="#hx" class="e-hex"   x="60" y="66" style="animation-delay:.3s"/>
+        <use href="#hx" class="e-hex r" x="84" y="66" style="animation-delay:.9s"/>
+        <use href="#hx" class="e-hex"   x="60" y="88" style="animation-delay:1.6s"/>
+      </svg></div>
+      <b>Election</b>
+    </a>
+
+    <a href="sims.html" aria-label="Sims">
+      <div class="art"><svg viewBox="0 0 190 90" aria-hidden="true" fill="none" stroke="var(--ink)" stroke-width="1.5">
+        <g class="s-mag"><rect x="4" y="38" width="22" height="14" fill="var(--accent)" stroke="none"/>
+          <rect x="26" y="38" width="22" height="14" fill="var(--structure)" stroke="none"/></g>
+        <g stroke="var(--ink)">
+          <ellipse cx="78" cy="45" rx="5" ry="18"/><ellipse cx="88" cy="45" rx="5" ry="18"/>
+          <ellipse cx="98" cy="45" rx="5" ry="18"/><ellipse cx="108" cy="45" rx="5" ry="18"/></g>
+        <path d="M78 63 V80 H140 M108 27 V12 H160 V50" stroke="var(--line-strong)"/>
+        <path class="s-i a" d="M108 27 V12 H160 V50" stroke="var(--ok)" stroke-width="2"/>
+        <path class="s-i b" d="M108 27 V12 H160 V50" stroke="var(--ok)" stroke-width="2"/>
+        <path d="M140 80 H160 V76" stroke="var(--line-strong)"/>
+        <path d="M138 70 A22 22 0 0 1 182 70 Z" fill="var(--surface)"/>
+        <g stroke="var(--line-strong)" stroke-width="1"><path d="M160 52v4M146 57l2 3M174 57l-2 3"/></g>
+        <path class="s-needle" d="M160 70 V54" stroke="var(--ink)" stroke-width="2"/>
+      </svg></div>
+      <b>Sims</b>
+    </a>
+
   </section>
 
   <section class="sheet" style="margin-top:24px">
     <h2>Topics</h2>
     <ul class="toc" id="toc"></ul>
-  </section>
-
-  <section class="sheet">
-    <h2>Attack plan for any E&amp;M problem</h2>
-    <ol class="steps" id="strategy"></ol>
   </section>
 
   <section class="sheet">
@@ -80,13 +153,8 @@
   const { $, num } = P2u;
   $('#toc').innerHTML = P2.topics.map((t, i) =>
     `<li><a href="guide.html#${t.id}"><span class="n">${num(i)}</span>${t.title}<span class="d">${t.district}</span></a></li>`).join('');
-  $('#strategy').innerHTML = P2.strategy.map(([h, d]) => `<li><b>${h}.</b> ${d}</li>`).join('');
   $('#consts').innerHTML = P2.constants.map(([k, v]) => `<div><span>${(P2u.math || String)(k)}</span><span>${v}</span></div>`).join('');
   $('#contrib').innerHTML = P2.contributors.map(c => `<dt>${c.name}</dt><dd>${c.role}: ${c.did}</dd>`).join('');
-  const cards = P2.topics.reduce((n, t) => n + t.cards.length, 0);
-  const qs = P2.topics.reduce((n, t) => n + t.questions.length + t.claims.length, 0);
-  $('#nCards').textContent = `${cards} cards`;
-  $('#nQs').textContent = `${qs} questions`;
 })();
 </script>
 </body>

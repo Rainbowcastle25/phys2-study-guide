@@ -2,6 +2,7 @@
 (() => {
   const { $, num } = P2u;
   const T = P2.topics;
+  const figs = window.P2figs || {};
 
   // ---- Concept map ----
   // [topic index, x, y, short label]
@@ -49,10 +50,13 @@
     <table class="eqs">${list(t.formulas, ([e, d]) => `<tr><td>${(P2u.math || String)(e)}</td><td>${d}</td></tr>`)}</table>
 
     <h3>Worked example</h3>
-    <div class="example">
-      <p class="ask">${t.example.prompt}</p>
-      <ol>${list(t.example.steps, s => `<li>${s}</li>`)}</ol>
-      <div class="ans">${t.example.answer}</div>
+    <p class="ask">${t.example.prompt}</p>
+    <div class="example${figs[t.id] ? '' : ' nofig'}">
+      <div class="work">
+        <ol>${list(t.example.steps, s => `<li><span class="m">${Array.isArray(s) ? s[0] : s}</span>${Array.isArray(s) && s[1] ? `<span class="c">${s[1]}</span>` : ''}</li>`)}</ol>
+        <div class="ans">${t.example.answer}</div>
+      </div>
+      ${figs[t.id] || ''}
     </div>
 
     <h3>Common traps</h3>

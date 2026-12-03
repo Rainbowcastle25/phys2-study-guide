@@ -57,10 +57,10 @@ topics: [
   example: {
     prompt: 'q<sub>1</sub> = +3.0 μC sits at x = 0 and q<sub>2</sub> = −5.0 μC at x = 0.40 m. Find E at x = 0.20 m.',
     steps: [
-      'Both charges are r = 0.20 m away, so r² = 0.040 m².',
-      'E<sub>1</sub> = k(3.0 × 10<sup>−6</sup>)/0.040 = 6.74 × 10<sup>5</sup> N/C, pointing <b>away</b> from q<sub>1</sub>: +x.',
-      'E<sub>2</sub> = k(5.0 × 10<sup>−6</sup>)/0.040 = 1.12 × 10<sup>6</sup> N/C, pointing <b>toward</b> q<sub>2</sub> (negative): also +x.',
-      'Same direction, so the magnitudes add.'
+      ['r² = (0.20 m)² = 0.040 m²', 'both charges are 0.20 m from the point'],
+      ['E<sub>1</sub> = k(3.0 × 10<sup>−6</sup>)/0.040 = 6.74 × 10<sup>5</sup> N/C → +x', 'q<sub>1</sub> is positive, so E<sub>1</sub> points <b>away</b> from it'],
+      ['E<sub>2</sub> = k(5.0 × 10<sup>−6</sup>)/0.040 = 1.12 × 10<sup>6</sup> N/C → +x', 'q<sub>2</sub> is negative, so E<sub>2</sub> points <b>toward</b> it'],
+      ['E = E<sub>1</sub> + E<sub>2</sub>', 'same direction, so the magnitudes add']
     ],
     answer: 'E = 1.80 × 10<sup>6</sup> N/C in the +x direction'
   },
@@ -110,9 +110,9 @@ topics: [
   example: {
     prompt: 'A proton starts at rest and moves through a potential drop of 500 V. Find its final speed.',
     steps: [
-      'ΔK = −qΔV = −(+e)(−500 V) = 500 eV.',
-      'Convert: 500 × 1.602 × 10<sup>−19</sup> J = 8.01 × 10<sup>−17</sup> J.',
-      'K = ½mv² → v = √(2K/m) = √(2 × 8.01 × 10<sup>−17</sup> / 1.673 × 10<sup>−27</sup>).'
+      ['ΔK = −qΔV = −(+e)(−500 V) = 500 eV', 'the potential energy the proton loses becomes kinetic energy'],
+      ['K = 500 × 1.602 × 10<sup>−19</sup> J = 8.01 × 10<sup>−17</sup> J', 'convert eV to joules'],
+      ['v = √(2K/m) = √(2 × 8.01 × 10<sup>−17</sup> / 1.673 × 10<sup>−27</sup>)', 'K = ½mv², starting from rest']
     ],
     answer: 'v ≈ 3.09 × 10<sup>5</sup> m/s'
   },
@@ -163,10 +163,10 @@ topics: [
   example: {
     prompt: '2.0 μF and 6.0 μF capacitors are in series across 12 V. Find the charge, each voltage and the total energy.',
     steps: [
-      'C<sub>eq</sub> = (2.0 × 6.0)/(2.0 + 6.0) = 1.5 μF.',
-      'Q = C<sub>eq</sub>V = 1.5 μF × 12 V = 18 μC on <b>each</b> capacitor (series means same Q).',
-      'V<sub>1</sub> = 18/2.0 = 9.0 V and V<sub>2</sub> = 18/6.0 = 3.0 V. Check: 9 + 3 = 12 V.',
-      'U = ½C<sub>eq</sub>V² = ½(1.5 × 10<sup>−6</sup>)(144).'
+      ['C<sub>eq</sub> = (2.0 × 6.0)/(2.0 + 6.0) = 1.5 μF', 'two in series: product over sum'],
+      ['Q = C<sub>eq</sub>V = (1.5 μF)(12 V) = 18 μC', 'series means the <b>same</b> Q on each capacitor'],
+      ['V<sub>1</sub> = 18/2.0 = 9.0 V,  V<sub>2</sub> = 18/6.0 = 3.0 V', 'check: 9.0 + 3.0 = 12 V'],
+      ['U = ½C<sub>eq</sub>V² = ½(1.5 × 10<sup>−6</sup>)(12)²', 'total energy stored in the pair']
     ],
     answer: 'Q = 18 μC, V = 9.0 V and 3.0 V, U = 1.08 × 10<sup>−4</sup> J. The smaller capacitor gets the larger voltage.'
   },
@@ -217,10 +217,10 @@ topics: [
   example: {
     prompt: 'A 12 V battery with internal resistance 0.50 Ω drives a 5.5 Ω resistor. Find I, the terminal voltage and where the power goes.',
     steps: [
-      'I = ε/(R + r) = 12/(5.5 + 0.50) = 2.0 A.',
-      'V<sub>ab</sub> = ε − Ir = 12 − (2.0)(0.50) = 11 V.',
-      'P<sub>R</sub> = I²R = (4.0)(5.5) = 22 W; P<sub>r</sub> = I²r = 2.0 W.',
-      'Source produces εI = 24 W = 22 W + 2.0 W. Energy is conserved.'
+      ['I = ε/(R + r) = 12/(5.5 + 0.50) = 2.0 A', 'the internal resistance is in series with the load'],
+      ['V<sub>ab</sub> = ε − Ir = 12 − (2.0)(0.50) = 11 V', 'the terminal voltage drops by Ir'],
+      ['P<sub>R</sub> = I²R = (4.0)(5.5) = 22 W,  P<sub>r</sub> = I²r = 2.0 W', 'power in the load and inside the battery'],
+      ['εI = 24 W = 22 W + 2.0 W', 'energy is conserved']
     ],
     answer: 'I = 2.0 A, V = 11 V, 22 W in the load and 2.0 W wasted inside the battery'
   },
@@ -272,10 +272,10 @@ topics: [
   example: {
     prompt: 'R = 10 kΩ and C = 100 μF charge from a 9.0 V battery. Find the capacitor voltage and the current at t = 2.0 s.',
     steps: [
-      'τ = RC = (1.0 × 10<sup>4</sup>)(1.0 × 10<sup>−4</sup>) = 1.0 s, so t = 2τ.',
-      'V<sub>C</sub> = ε(1 − e<sup>−2</sup>) = 9.0(0.865) = 7.8 V.',
-      'i = (ε/R)e<sup>−2</sup> = (0.90 mA)(0.135) = 0.12 mA.',
-      'Check: V<sub>R</sub> = iR = 1.2 V, and 7.8 + 1.2 = 9.0 V. The loop rule holds.'
+      ['τ = RC = (1.0 × 10<sup>4</sup>)(1.0 × 10<sup>−4</sup>) = 1.0 s', 'so t = 2.0 s is 2τ'],
+      ['V<sub>C</sub> = ε(1 − e<sup>−2</sup>) = 9.0(0.865) = 7.8 V', 'charging curve'],
+      ['i = (ε/R)e<sup>−2</sup> = (0.90 mA)(0.135) = 0.12 mA', 'the current dies away as the capacitor fills'],
+      ['V<sub>R</sub> = iR = 1.2 V,  7.8 + 1.2 = 9.0 V', 'check: the loop rule holds']
     ],
     answer: 'V<sub>C</sub> ≈ 7.8 V and i ≈ 0.12 mA'
   },
@@ -329,10 +329,9 @@ topics: [
   example: {
     prompt: 'An electron moves at 2.0 × 10<sup>6</sup> m/s perpendicular to B = 0.010 T. Find the orbit radius and frequency.',
     steps: [
-      'r = mv/(eB) = (9.11 × 10<sup>−31</sup>)(2.0 × 10<sup>6</sup>)/[(1.60 × 10<sup>−19</sup>)(0.010)].',
-      'r = 1.14 × 10<sup>−3</sup> m.',
-      'f = eB/(2πm) = (1.60 × 10<sup>−21</sup>)/(2π × 9.11 × 10<sup>−31</sup>).',
-      'Speed doubled? r doubles but f stays the same.'
+      ['r = mv/(eB) = (9.11 × 10<sup>−31</sup>)(2.0 × 10<sup>6</sup>)/[(1.60 × 10<sup>−19</sup>)(0.010)] = 1.14 × 10<sup>−3</sup> m', 'the magnetic force supplies the centripetal force'],
+      ['f = eB/(2πm) = (1.60 × 10<sup>−21</sup>)/(2π × 9.11 × 10<sup>−31</sup>)', 'cyclotron frequency: no v or r in it'],
+      ['v × 2 → r × 2, f unchanged', 'a faster electron makes a bigger circle in the same time']
     ],
     answer: 'r ≈ 1.1 mm, f ≈ 2.8 × 10<sup>8</sup> Hz'
   },
@@ -384,10 +383,10 @@ topics: [
   example: {
     prompt: 'Two long parallel wires 5.0 cm apart carry 10 A and 20 A in the same direction. Find the force per metre.',
     steps: [
-      'Field of wire 1 at wire 2: B = μ<sub>0</sub>I<sub>1</sub>/(2πr) = (2 × 10<sup>−7</sup>)(10)/0.050 = 4.0 × 10<sup>−5</sup> T.',
-      'Force per length on wire 2: F/L = I<sub>2</sub>B = (20)(4.0 × 10<sup>−5</sup>).',
-      'Newton\'s third law: wire 1 feels the same force, toward wire 2.',
-      'Same direction currents, so the force is attractive.'
+      ['B = μ<sub>0</sub>I<sub>1</sub>/(2πr) = (2 × 10<sup>−7</sup>)(10)/0.050 = 4.0 × 10<sup>−5</sup> T', 'field of wire 1 at wire 2'],
+      ['F/L = I<sub>2</sub>B = (20)(4.0 × 10<sup>−5</sup>)', 'force per metre on wire 2'],
+      ['F<sub>on 1</sub> = −F<sub>on 2</sub>', 'Newton’s third law: wire 1 is pulled toward wire 2 just as hard'],
+      ['same-direction currents → attract', 'opposite currents would repel']
     ],
     answer: 'F/L = 8.0 × 10<sup>−4</sup> N/m, attractive'
   },
@@ -434,14 +433,14 @@ topics: [
     ['ε = NBAω sin ωt', 'Rotating-coil generator']
   ],
   example: {
-    prompt: 'A 50-turn square coil (0.20 m sides, R = 2.0 Ω) sits in a perpendicular field that rises from 0.10 T to 0.50 T in 0.20 s. Find the EMF, the current and its direction.',
+    prompt: 'A 50-turn square coil (0.20 m sides, R = 2.0 Ω) sits in a field pointing out of the page that rises from 0.10 T to 0.50 T in 0.20 s. Find the EMF, the current and its direction.',
     steps: [
-      'ΔΦ per turn = AΔB = (0.040 m²)(0.40 T) = 0.016 Wb.',
-      '|ε| = NΔΦ/Δt = 50(0.016)/0.20 = 4.0 V.',
-      'I = ε/R = 4.0/2.0 = 2.0 A.',
-      'Lenz: flux is increasing, so the induced B points <b>against</b> the applied field while the field rises.'
+      ['ΔΦ = AΔB = (0.040 m²)(0.40 T) = 0.016 Wb', 'flux change through one turn'],
+      ['|ε| = NΔΦ/Δt = 50(0.016)/0.20 = 4.0 V', 'Faraday’s law for N turns'],
+      ['I = ε/R = 4.0/2.0 = 2.0 A', 'Ohm’s law around the coil'],
+      ['B<sub>ind</sub> opposes B', 'Lenz: the flux is rising, so the induced field pushes <b>against</b> it']
     ],
-    answer: 'ε = 4.0 V, I = 2.0 A, circulating so that its field opposes the increase'
+    answer: 'ε = 4.0 V, I = 2.0 A, circulating clockwise as drawn, so its field (into the page) opposes the increase'
   },
   traps: [
     ['A large flux means a large EMF.', 'Only the <b>rate of change</b> of flux matters. A steady 2 T field induces nothing.'],
@@ -491,10 +490,10 @@ topics: [
   example: {
     prompt: 'A 20 V battery is switched onto L = 0.50 H in series with R = 10 Ω. Find τ, the initial di/dt, the current at t = τ and the final stored energy.',
     steps: [
-      'τ = L/R = 0.50/10 = 0.050 s.',
-      'At t = 0, i = 0 so all 20 V is across L: di/dt = ε/L = 40 A/s.',
-      'I<sub>final</sub> = ε/R = 2.0 A, and at t = τ, i = 2.0(1 − e<sup>−1</sup>) = 1.26 A.',
-      'U = ½LI² = ½(0.50)(2.0)² = 1.0 J.'
+      ['τ = L/R = 0.50/10 = 0.050 s', 'time constant of an RL circuit'],
+      ['di/dt = ε/L = 20/0.50 = 40 A/s', 'at t = 0, i = 0, so all 20 V is across L'],
+      ['i(τ) = (ε/R)(1 − e<sup>−1</sup>) = 2.0(0.632) = 1.26 A', 'the current heads for ε/R = 2.0 A'],
+      ['U = ½LI² = ½(0.50)(2.0)² = 1.0 J', 'energy stored once the current is steady']
     ],
     answer: 'τ = 50 ms, di/dt = 40 A/s, i(τ) ≈ 1.3 A, U = 1.0 J'
   },
@@ -546,11 +545,11 @@ topics: [
   example: {
     prompt: 'A series circuit has R = 40 Ω, L = 0.16 H and C = 40 μF, driven at ω = 500 rad/s with a 100 V amplitude. Find Z, I, φ and P<sub>av</sub>.',
     steps: [
-      'X<sub>L</sub> = ωL = 80 Ω; X<sub>C</sub> = 1/(ωC) = 1/(500 × 40 × 10<sup>−6</sup>) = 50 Ω.',
-      'Z = √(40² + 30²) = 50 Ω, so I = V/Z = 2.0 A.',
-      'tan φ = 30/40, so φ = +36.9°: voltage leads current (inductive circuit).',
-      'P<sub>av</sub> = ½VI cos φ = ½(100)(2.0)(0.80) = 80 W. Check: ½I²R = ½(4.0)(40) = 80 W.',
-      'Note: V<sub>R</sub> = 80 V, V<sub>L</sub> = 160 V and V<sub>C</sub> = 100 V. They exceed 100 V because they peak at different times.'
+      ['X<sub>L</sub> = ωL = 80 Ω,  X<sub>C</sub> = 1/(ωC) = 1/(500 × 40 × 10<sup>−6</sup>) = 50 Ω', 'reactances at ω = 500 rad/s'],
+      ['Z = √(40² + 30²) = 50 Ω,  I = V/Z = 2.0 A', 'X<sub>L</sub> − X<sub>C</sub> = 30 Ω is the net reactance'],
+      ['tan φ = 30/40 → φ = +36.9°', 'X<sub>L</sub> > X<sub>C</sub>: inductive, so voltage leads current'],
+      ['P<sub>av</sub> = ½VI cos φ = ½(100)(2.0)(0.80) = 80 W', 'check: ½I²R = ½(4.0)(40) = 80 W'],
+      ['V<sub>R</sub> = 80 V,  V<sub>L</sub> = 160 V,  V<sub>C</sub> = 100 V', 'they add to more than 100 V because they peak at different times']
     ],
     answer: 'Z = 50 Ω, I = 2.0 A, φ = 36.9° (V leads), P<sub>av</sub> = 80 W'
   },
@@ -603,10 +602,10 @@ topics: [
   example: {
     prompt: 'A laser beam has E<sub>max</sub> = 1000 V/m. Find B<sub>max</sub>, the intensity and the pressure on an absorbing surface.',
     steps: [
-      'B<sub>max</sub> = E<sub>max</sub>/c = 1000/(3.00 × 10<sup>8</sup>) = 3.33 × 10<sup>−6</sup> T.',
-      'I = ½ε<sub>0</sub>cE<sub>max</sub>² = ½(8.854 × 10<sup>−12</sup>)(3.00 × 10<sup>8</sup>)(1.0 × 10<sup>6</sup>) = 1.33 × 10<sup>3</sup> W/m².',
-      'Absorbing surface: p = I/c = 1330/(3.00 × 10<sup>8</sup>).',
-      'Reflecting would double it: 8.9 × 10<sup>−6</sup> Pa.'
+      ['B<sub>max</sub> = E<sub>max</sub>/c = 1000/(3.00 × 10<sup>8</sup>) = 3.33 × 10<sup>−6</sup> T', 'E and B are locked together by c'],
+      ['I = ½ε<sub>0</sub>cE<sub>max</sub>² = ½(8.854 × 10<sup>−12</sup>)(3.00 × 10<sup>8</sup>)(1.0 × 10<sup>6</sup>) = 1.33 × 10<sup>3</sup> W/m²', 'intensity: the average energy flow'],
+      ['p = I/c = 1330/(3.00 × 10<sup>8</sup>)', 'radiation pressure on an absorbing surface'],
+      ['p<sub>refl</sub> = 2I/c = 8.9 × 10<sup>−6</sup> Pa', 'a reflecting surface doubles it']
     ],
     answer: 'B<sub>max</sub> = 3.3 μT, I ≈ 1.3 kW/m², p ≈ 4.4 × 10<sup>−6</sup> Pa'
   },

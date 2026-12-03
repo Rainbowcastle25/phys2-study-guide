@@ -122,7 +122,6 @@
           <button id="rally"><span class="k" aria-hidden="true">MC</span><span><b>Rally</b> · Multiple choice${campaignPreview(k, 'mc')}</span></button>
           <button id="debate"><span class="k" aria-hidden="true">TF</span><span><b>Debate</b> · True or false${campaignPreview(k, 'tf')}</span></button>
         </div>
-        <p class="muted"><small>Electoral vote changes include related districts and streak bonuses. The nightly ad comes after.</small></p>
         <div class="links"><a class="btn" href="guide.html#${T[k].id}" target="_blank" rel="noopener">Open notes</a></div>`;
       $('#rally').onclick = () => ask('mc'); $('#debate').onclick = () => ask('tf');
     }

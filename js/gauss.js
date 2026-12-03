@@ -102,14 +102,14 @@
   function steps(key, res) {
     const m = MODELS[key], s = SURF[m.surf], inn = res.inside;
     const where = m.hasR ? `<span class="tagr">${i('r')} ${inn ? '<' : '≥'} ${i('R')}</span>` : '';
-    const dir = res.E === 0 ? '' : res.E > 0 ? ' outward' : ' inward';
+    const dir = res.E === 0 ? '' : res.E > 0 ? ' <span class="z">(outward)</span>' : ' <span class="z">(inward)</span>';
     return [
       ['Symmetry', `<b>E</b> ${s.sym}`],
       ['Surface', s.surf],
       ['Flux', `∮<b>E</b>·d<b>A</b> = ${s.fluxFull}`],
       [`${qenc}`, `${qenc} = ${ENC[key](inn)} ${where}`],
       ['Gauss', `${s.flux} = ${frac(qenc, e0)}`],
-      [`${i('E')}`, `${i('E')} = ${RESULT[key](inn)} = <b>${fmt(Math.abs(res.E))}</b> N/C${dir}`]
+      [`${i('E')}`, `${i('E')} = ${RESULT[key](inn)} = <b>${fmt(res.E)}</b> N/C${dir}`]
     ];
   }
 
@@ -194,7 +194,7 @@
     o += `<path class="g-dim" d="M${xL} ${CY + rs + 18}H${xR}M${xL} ${CY + rs + 12}v12M${xR} ${CY + rs + 12}v12"/>` +
       txt(CX - 4, Math.min(CY + rs + 36, 396), 'L', 'g-lbl it');
     if (res.E !== 0) for (const x of [235, 290, 350, 405]) for (const s of [-1, 1]) {
-      const y1 = CY + s * rs, y2 = CY + s * (rs + 28);
+      const y1 = CY + s * rs, y2 = CY + s * (rs + Math.min(28, CY - 4 - rs));
       o += res.E > 0 ? arrow(x, y1, x, y2) : arrow(x, y2, x, y1);
     }
     return o;
@@ -258,6 +258,10 @@
   }
 
   function render() {
+    // a Gaussian sphere never sits exactly on the charged shell (E jumps there):
+    // step past it in the direction the surface was moving
+    if (st.key === 'shell' && st.r === st.R) st.r = st.prev > st.R ? st.R - 0.5 : st.R + 0.5;
+    st.prev = st.r;
     const m = MODELS[st.key], res = solve(st.key, st.q, st.R, st.r);
     const draw = { sphere: drawSphere, cyl: drawCyl, pill: drawPill, pillc: drawPill }[m.surf];
     svg.innerHTML = draw(m, res);
@@ -321,7 +325,7 @@
     const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
     const p = pt.matrixTransform(svg.getScreenCTM().inverse());
     const surf = MODELS[st.key].surf;
-    const d = surf === 'sphere' ? Math.hypot(p.x - CX, p.y - CY) : surf === 'cyl' ? Math.abs(p.y - CY) : p.x - CX;
+    const d = surf === 'sphere' ? Math.hypot(p.x - CX, p.y - CY) : surf === 'cyl' || surf === 'pill' ? Math.abs(surf === 'cyl' ? p.y - CY : p.x - CX) : p.x - CX;
     st.r = Math.min(R_MAX, Math.max(R_MIN, Math.round(d / SC * 2) / 2));
     render();
   };

@@ -29,7 +29,7 @@ constants: [
   ['m<sub>e</sub>', '9.109 × 10<sup>−31</sup> kg'],
   ['m<sub>p</sub>', '1.673 × 10<sup>−27</sup> kg'],
   ['c = 1/√(μ<sub>0</sub>ε<sub>0</sub>)', '3.00 × 10<sup>8</sup> m/s'],
-  ['1 eV', '1.602 × 10<sup>−19</sup> J']
+  ['1 <span class="u">eV</span>', '1.602 × 10<sup>−19</sup> J']
 ],
 
 topics: [

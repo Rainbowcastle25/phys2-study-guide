@@ -1,6 +1,7 @@
 // node tests/charges.test.js : point charge sim matches Coulomb's law and superposition.
 const assert = require('assert');
 const C = require('../js/charges.js');
+const quiz = require('../js/sim-quiz.js');
 
 const close = (a, b, tag) => assert(Math.abs(a - b) <= 1e-9 * Math.max(1e-30, Math.abs(b)) || Math.abs(a - b) < 1e-20, `${tag}: ${a} vs ${b}`);
 const k = 8.99e9;
@@ -52,26 +53,73 @@ const k = 8.99e9;
   assert(/no charge, no field/.test(C.steps(src, { x: 0, y: 3 }, 1, r)[1][1]), 'zero-charge step');
 }
 
-// random problems: valid layouts, finite numbers, steps render
+// Seeded random problems exercise the generated geometry and the same quiz builder used in the page.
 let seed = 7;
 const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const layouts = {
+  line: /lie on a line/,
+  right: /right triangle/,
+  equi: /equilateral triangle/,
+  square: /P is the fourth corner/,
+  center: /P is the center of the square/,
+  rect: /rectangle/,
+};
+const seen = new Set(), counts = new Set();
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 for (let t = 0; t < 3000; t++) {
-  const { sources, P, q0 } = C.problem(rand);
-  assert(sources.length >= 1 && sources.length <= 3, 'count');
-  const spots = new Set([`${P.x},${P.y}`]);
-  for (const s of sources) {
-    assert(Math.abs(s.x) <= C.X_MAX && Math.abs(s.y) <= C.Y_MAX, 'in bounds');
-    spots.add(`${s.x},${s.y}`);
-    assert(s.q !== 0, 'nonzero q');
-  }
+  const setup = C.problem(rand);
+  const { sources, P, q0, shape } = setup;
+  seen.add(shape.kind);
+  counts.add(sources.length);
+  const spots = new Set([P, ...sources].map(p => `${p.x},${p.y}`));
   assert.strictEqual(spots.size, sources.length + 1, 'no two charges share a spot');
   assert(q0 !== 0, 'nonzero q0');
+  for (const s of sources) {
+    assert(s.q !== 0, 'nonzero source charge');
+    assert.strictEqual(shape.pts.filter(p => p.src === s && distance(s, p) === 0).length, 1, 'source at a vertex');
+  }
+  assert.strictEqual(shape.pts.filter(p => p.P && distance(P, p) === 0).length, 1, 'P belongs to the shape');
+  for (const p of shape.pts) assert(Math.abs(p.x) <= C.X_MAX && Math.abs(p.y) <= C.Y_MAX, 'shape in bounds');
+  const lengths = shape.sides.map(([a, b]) => distance(shape.pts[a], shape.pts[b]));
+  if (shape.equal) lengths.forEach(len => close(len, lengths[0], 'equal sides'));
+  if (shape.kind === 'right') {
+    const [a, b, c] = lengths.slice().sort((a, b) => a - b);
+    close(b / a, 4 / 3, 'right triangle leg ratio');
+    close(c / a, 5 / 3, 'right triangle hypotenuse');
+  }
+  if (shape.kind === 'rect') {
+    const [a, b, c, d] = lengths;
+    close(a / b, 4 / 3, 'rectangle aspect ratio');
+    close(a, c, 'opposite sides');
+    close(b, d, 'opposite sides');
+  }
+  for (const k of shape.right ?? []) {
+    const [a, b] = shape.sides.filter(edge => edge.includes(k)).map(edge => edge.find(v => v !== k));
+    const [u, v, o] = [shape.pts[a], shape.pts[b], shape.pts[k]];
+    assert.strictEqual((u.x - o.x) * (v.x - o.x) + (u.y - o.y) * (v.y - o.y) + 0, 0, 'right angle');
+  }
+  if (shape.kind === 'center' || shape.kind === 'equi') {
+    const radius = shape.kind === 'center' ? lengths[0] / Math.sqrt(2) : lengths[0];
+    sources.forEach(s => close(distance(s, P), radius, 'symmetric distances from P'));
+  }
+  if (shape.kind === 'line') assert(sources.every(s => s.y === P.y) || sources.every(s => s.x === P.x), 'collinear');
+
   const r = C.solve(sources, P, q0);
-  for (const v of [r.E, r.F, r.V, r.U, r.Usys, r.theta]) assert(isFinite(v), 'finite');
-  // superposition: components add up to the net field
+  for (const v of [r.E, r.F, r.V, r.U, r.Usys, r.theta]) assert(Number.isFinite(v), 'finite');
   close(r.Ex, r.parts.reduce((a, p) => a + p.Ex, 0), 'Ex sum');
   const st = C.steps(sources, P, q0, r);
   assert(st.length >= 6, 'steps');
   for (const [a, b] of st) assert(a && b && !/undefined|NaN|Infinity/.test(a + b), 'step text: ' + b);
+
+  const { story, steps } = C.quizProblem(setup, quiz);
+  assert.match(story, layouts[shape.kind]);
+  assert.strictEqual(steps[0].answer, `${C.fmt(r.parts[0].d)} cm`);
+  assert.strictEqual(steps[1].answer, `${Math.round(r.parts[0].theta) % 360}°`);
+  if (shape.kind === 'square' || shape.kind === 'rect') assert.match(steps[0].work, /√/);
+  if (shape.kind === 'center') assert.match(steps[0].work, /half the side length/);
 }
+assert.deepStrictEqual(seen, new Set(Object.keys(layouts)), 'random problems reach all six layouts');
+assert.deepStrictEqual(counts, new Set([1, 2, 3]), 'one to three sources');
+for (const kind of Object.keys(layouts)) assert.strictEqual(C.problem(rand, kind).shape.kind, kind, 'chosen shape');
+
 console.log('charges: ok');

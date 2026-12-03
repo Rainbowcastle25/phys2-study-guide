@@ -39,8 +39,10 @@ deployed from `main`).
   charge q₀ on a 1 cm grid (drag them; tap the grid to move q₀). Shows E at q₀ (each source's
   field dashed, the net E solid), F_e = q₀E, V, U = q₀V and, with two or more charges, the
   energy of the whole arrangement, each as a worked step (r, each Eᵢ, components, net E, F_e,
-  V, U). New problem picks random charges on whole-cm grid points; the eye button hides the
-  steps. `node tests/charges.test.js` checks Coulomb's law, superposition and random problems.
+  V, U). Pick a shape or use New problem for a random line, right triangle, equilateral
+  triangle, square (P at a corner or at the center), or rectangle. Dragging a charge lets
+  you make your own arrangement on the grid. The eye button hides the steps.
+  `node tests/charges.test.js` checks Coulomb's law, superposition and random problems.
 - `gauss.html` + `js/gauss.js`: Gaussian surfaces. Pick a shape (point, sphere, line,
   cylinder, plane) and, for sphere, cylinder and plane, insulator or conductor (charge through the
   volume vs. on the surface with E = 0 inside; the E(r) chart dashes the other material), drag the surface
@@ -80,10 +82,9 @@ diagram details or readouts after each answer, and offers a fresh problem at
 the end. In every simulator except Gauss and Flux (which have their own quiz),
 answers collect in a running answer sheet, and while the quiz has focus A–D (or
 1–4) pick an option and Enter moves on. In Point charges, each answer shows its
-worked line, the
-problem gives the horizontal and vertical separations for finding the distance,
-and the quiz asks for directions as well as magnitudes: θ of the first source's
-field, θ of the net field and θ of the force on q₀, picked from compass arrows.
+worked line. Use the shape dimensions and diagram to find distances. The quiz
+asks for directions as well as magnitudes, with compass choices for the first
+source's field, the net field and the force on q₀.
 
 ## Editing content
 

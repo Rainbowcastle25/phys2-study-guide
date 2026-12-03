@@ -45,6 +45,8 @@ deployed from `main`).
   The Quiz button (or `gauss.html?quiz=1`) turns it into a word problem worked one multiple-choice
   step at a time: symmetry, surface, flux, Q_enc, direction of E, the E formula, its value and which
   |E| graph is right. The surface, field arrows and numbers stay hidden until their step is answered.
+  In quiz mode, **Hard** (or `?hard=1`) asks about spheres and a cylinder whose charge density changes
+  with r (ρ₀r/R, ρ₀(1 − r/R), A/r), with an extra step to set up and evaluate the Q_enc integral.
   `node tests/gauss.test.js` checks the fields against the textbook formulas and every quiz step.
 - `kirchhoff.html` + `js/kirchhoff.js`: random DC circuits (single loop, two loops,
   series–parallel, four parallel branches, three-loop ladder, Wheatstone bridge, sometimes

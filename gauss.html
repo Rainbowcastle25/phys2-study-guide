@@ -81,7 +81,7 @@
   .law i { font-style: italic; }
 
   /* quiz mode */
-  #gQuizBtn[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+  #gQuizBtn[aria-pressed="true"], #gHardBtn[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
   [hidden] { display: none !important; }
   .prob { display: flex; gap: var(--space-3); align-items: baseline; padding: var(--space-3); background: var(--surface);
     border-bottom: 1px solid var(--line); }
@@ -155,6 +155,9 @@
     <button id="gQuizBtn" aria-pressed="false" title="Word problem, one multiple-choice step at a time">
       <svg class="ic sm" viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .9-1 1.6V15M12 19h.01"/></svg>Quiz
     </button>
+    <button id="gHardBtn" aria-pressed="false" hidden title="Charge density that changes with r: find Q_enc by integrating">
+      <svg class="ic sm" viewBox="0 0 24 24"><path d="M14 3c-3 0-3 4-4 9s-1 9-4 9"/></svg>Hard
+    </button>
     <button class="primary" id="gNew" title="Random shape, material and numbers">
       <svg class="ic sm" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>New problem
     </button>
@@ -192,6 +195,6 @@
 </main>
 
 <script src="js/theme.js?v=4"></script>
-<script src="js/gauss.js?v=5"></script>
+<script src="js/gauss.js?v=6"></script>
 </body>
 </html>

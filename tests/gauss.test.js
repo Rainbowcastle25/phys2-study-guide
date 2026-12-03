@@ -45,10 +45,10 @@ assert(Math.abs(G.K - k) / k < 1e-3, 'k');
 let seed = 7; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 for (const key of Object.keys(G.MODELS)) {
   for (const q of [-6, 2, 5]) for (const R of G.R_POOL) for (let r = 2; r <= 30; r++) {
-    if ((key === 'shell' || key === 'tube') && r === R) continue;
+    if ((key === 'shell' || key === 'tube' || G.MODELS[key].hard) && r === R) continue;
     const qs = G.quiz(key, q, R, r, rng), s = G.solve(key, q, R, r);
     const ids = qs.map(x => x.id);
-    assert.deepStrictEqual(ids, ['sym', 'surf', 'flux', 'enc', 'dir', 'Ef', 'Ev', 'graph'], `${key} order`);
+    assert.deepStrictEqual(ids, ['sym', 'surf', 'flux', ...(G.MODELS[key].hard ? ['int'] : []), 'enc', 'dir', 'Ef', 'Ev', 'graph'], `${key} order`);
     for (const x of qs) {
       assert.strictEqual(x.opts.length, 4, `${key} ${x.id} four options`);
       assert.strictEqual(x.opts.filter(o => o.ok).length, 1, `${key} ${x.id} one right answer`);
@@ -60,6 +60,24 @@ for (const key of Object.keys(G.MODELS)) {
     assert(qs.find(x => x.id === 'Ev').opts.find(o => o.ok).h.startsWith(G.fmt(Math.abs(s.E)) + ' '), `${key} value`);
     assert(!/undefined|NaN/.test(G.problem(key, q, R, r)), `${key} problem text`);
   }
+}
+// hard mode: Q_enc is the integral of ρ dV (checked numerically), and the right E formula matches solve()
+for (const key of G.HARD_KEYS) {
+  const m = G.MODELS[key], cylinder = m.surf === 'cyl';
+  for (const R of G.R_POOL) for (const r of [2, 5, 9, 14, 22, 30]) {
+    const q = 3, Rm = R / 100, rm = r / 100, rho0 = q * m.scale, top = Math.min(rm, Rm), n = 4000;
+    const rho = x => key === 'sd' ? rho0 * (1 - x / Rm) : key === 'sa' ? rho0 / x : rho0 * x / Rm;
+    let enc = 0;
+    for (let j = 0; j < n; j++) { const x = (j + 0.5) * top / n; enc += rho(x) * (cylinder ? 2 * Math.PI * x : 4 * Math.PI * x * x) * top / n; }
+    const s = G.solve(key, q, R, r);
+    assert(Math.abs(s.enc - enc) < 1e-5 * Math.abs(enc), `${key} R=${R} r=${r} integral ${s.enc} vs ${enc}`);
+    const f = G.HARD[key].E(s.inside)[0][1];
+    close(f(rho0, Rm, rm), s.E, `${key} R=${R} r=${r} E formula`);
+  }
+}
+for (const key of G.HARD_KEYS) for (let n = 0; n < 200; n++) {
+  const p = G.randomProblem('sphere', 'ins', rng, key);
+  assert.strictEqual(p.key, key); assert(p.r !== p.R && p.r >= 2 && p.r <= 30, 'hard random r');
 }
 for (const shape of Object.keys(G.SHAPES)) for (const mat of ['ins', 'cond']) for (let n = 0; n < 200; n++) {
   const p = G.randomProblem(shape, mat, rng);

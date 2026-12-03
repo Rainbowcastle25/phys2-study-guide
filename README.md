@@ -35,7 +35,7 @@ deployed from `main`).
   cylinder, plane) and, for sphere, cylinder and plane, insulator or conductor (charge through the
   volume vs. on the surface with E = 0 inside; the E(r) chart dashes the other material), drag the surface
   or the slider, and the rail shows each setup step: symmetry, surface, flux, Q_enc,
-  Gauss's law and E. The eye button hides the steps; tap one to reveal it.
+  Gauss's law and E. New problem picks a random shape, material and numbers. The eye button hides the steps; tap one to reveal it.
   `node tests/gauss.test.js` checks the fields against the textbook formulas.
 - `kirchhoff.html` + `js/kirchhoff.js`: random DC circuits (single loop, two loops,
   series–parallel, four parallel branches, three-loop ladder, Wheatstone bridge, sometimes

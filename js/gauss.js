@@ -332,7 +332,13 @@
     $('#gHide').setAttribute('aria-pressed', String(st.hide));
   }
 
+  // A random problem: shape, material, sign, size and where the surface sits.
   function newNumbers() {
+    const shapes = Object.keys(SHAPES).filter(k => k !== st.shape || Math.random() < 0.2);
+    st.shape = pick(shapes);
+    st.mat = Math.random() < 0.5 ? 'ins' : 'cond';
+    st.key = keyFor(st.shape, st.mat);
+    sel.value = st.shape;
     const m = MODELS[st.key];
     st.q = pick(m.pool) * (Math.random() < 0.7 ? 1 : -1);
     st.R = pick(R_POOL);

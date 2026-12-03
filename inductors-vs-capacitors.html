@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/site.css?v=5">
+<link rel="stylesheet" href="css/sim-quiz.css?v=1">
 <style>
   main { max-width: 1200px; margin: 0 auto; }
 
@@ -81,7 +82,8 @@
 </header>
 
 <main>
-  <table class="cmp">
+  <div class="config sim-quiz-config"></div>
+  <table class="cmp" data-quiz-hide>
     <thead>
       <tr><th></th><th class="ind">Inductors</th><th class="cap">Capacitors</th></tr>
     </thead>
@@ -101,55 +103,58 @@
     </tbody>
   </table>
 
-  <p class="tip"><strong>Same pattern:</strong> each one is a ratio (what you get per amp or per volt) set only by its shape. Bigger area helps both. A longer solenoid lowers L; a wider plate gap lowers C. Turns count twice (N²) because more turns make more field <em>and</em> catch that field more times.</p>
+  <p class="tip" data-quiz-hide><strong>Same pattern:</strong> each one is a ratio (what you get per amp or per volt) set only by its shape. Bigger area helps both. A longer solenoid lowers L; a wider plate gap lowers C. Turns count twice (N²) because more turns make more field <em>and</em> catch that field more times.</p>
 
+  <div class="sim-quiz-comparison">
   <div class="duo">
     <section class="panel ind" aria-label="Solenoid inductor">
       <h2>Solenoid</h2>
       <div class="stage">
         <svg id="solSvg" viewBox="0 0 360 240" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Solenoid with magnetic field lines inside">
-          <g id="solLines"></g><g id="solLoops"></g>
-          <text class="lbl" id="solB" x="12" y="228"></text>
+          <g id="solLines" data-quiz-reveal="inductor"></g><g id="solLoops"></g>
+          <text class="lbl" id="solB" data-quiz-reveal="inductor" x="12" y="228"></text>
         </svg>
       </div>
-      <div class="sliders">
+      <div class="sliders" data-quiz-hide>
         <label for="inN">N</label><input type="range" id="inN" min="50" max="1000" step="10" value="400"><output id="oN"></output>
         <label for="inLA">A</label><input type="range" id="inLA" min="1" max="20" step="0.5" value="5"><output id="oLA"></output>
         <label for="inLl">ℓ</label><input type="range" id="inLl" min="2" max="20" step="0.5" value="10"><output id="oLl"></output>
         <label for="inI">I</label><input type="range" id="inI" min="0" max="5" step="0.05" value="2"><output id="oI"></output>
       </div>
       <div class="results">
-        <div class="ro"><div class="k">L</div><div class="v" id="rL"></div></div>
-        <div class="ro"><div class="k">NΦ = LI</div><div class="v" id="rNPhi"></div></div>
-        <div class="ro"><div class="k">U = ½LI²</div><div class="v" id="rUL"></div></div>
+        <div class="ro" data-quiz-reveal="inductor"><div class="k">L</div><div class="v" id="rL"></div></div>
+        <div class="ro" data-quiz-reveal="inductor-energy"><div class="k">NΦ = LI</div><div class="v" id="rNPhi"></div></div>
+        <div class="ro" data-quiz-reveal="inductor-energy"><div class="k">U = ½LI²</div><div class="v" id="rUL"></div></div>
       </div>
-      <div class="work" id="wL"></div>
+      <div class="work" data-quiz-hide id="wL"></div>
     </section>
 
     <section class="panel cap" aria-label="Parallel-plate capacitor">
       <h2>Parallel plates</h2>
       <div class="stage">
         <svg id="capSvg" viewBox="0 0 360 240" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Parallel-plate capacitor with electric field lines between the plates">
-          <g id="capLines"></g><g id="capPlates"></g>
-          <text class="lbl" id="capE" x="12" y="228"></text>
+          <g id="capLines" data-quiz-reveal="capacitor"></g><g id="capPlates"></g>
+          <text class="lbl" id="capE" data-quiz-reveal="capacitor" x="12" y="228"></text>
         </svg>
       </div>
-      <div class="sliders">
+      <div class="sliders" data-quiz-hide>
         <label for="inCA">A</label><input type="range" id="inCA" min="1" max="100" step="1" value="25"><output id="oCA"></output>
         <label for="inCd">d</label><input type="range" id="inCd" min="0.5" max="10" step="0.1" value="2"><output id="oCd"></output>
         <label for="inV">ΔV</label><input type="range" id="inV" min="0" max="100" step="1" value="50"><output id="oV"></output>
       </div>
       <div class="results">
-        <div class="ro acc"><div class="k">C</div><div class="v" id="rC"></div></div>
-        <div class="ro acc"><div class="k">Q = CΔV</div><div class="v" id="rQ"></div></div>
-        <div class="ro acc"><div class="k">U = ½QΔV</div><div class="v" id="rUC"></div></div>
+        <div class="ro acc" data-quiz-reveal="capacitor"><div class="k">C</div><div class="v" id="rC"></div></div>
+        <div class="ro acc" data-quiz-reveal="capacitor-energy"><div class="k">Q = CΔV</div><div class="v" id="rQ"></div></div>
+        <div class="ro acc" data-quiz-reveal="capacitor-energy"><div class="k">U = ½QΔV</div><div class="v" id="rUC"></div></div>
       </div>
-      <div class="work" id="wC"></div>
+      <div class="work" data-quiz-hide id="wC"></div>
     </section>
+  </div>
   </div>
 </main>
 
 <script src="js/theme.js?v=4"></script>
+<script src="js/sim-quiz.js?v=1"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -258,7 +263,48 @@
 
   document.querySelectorAll('.panel.ind input').forEach(i => i.addEventListener('input', solenoid));
   document.querySelectorAll('.panel.cap input').forEach(i => i.addEventListener('input', capacitor));
+  const quiz = window.SimQuiz;
+  const inputs = ['inN', 'inI', 'inCd', 'inV'];
+  let saved, factor;
+  const change = (id, value, draw) => { $(id).value = value; draw(); };
   solenoid(); capacitor();
+  quiz.mount({
+    start() { saved = inputs.map(id => $(id).value); },
+    create() {
+      factor = Math.random() < 0.5 ? 2 : 3;
+      $('inN').value = 200;
+      $('inI').value = 1;
+      $('inCd').value = 2;
+      $('inV').value = 30;
+      solenoid(); capacitor();
+      const square = `${factor ** 2} times as large`;
+      const linear = `${factor} times as large`;
+      const smaller = `One-${factor === 2 ? 'half' : 'third'} as large`;
+      return {
+        story: `Compare an air-core solenoid with a vacuum parallel-plate capacitor. In each step, multiply just the named quantity by ${factor} and hold the other quantities fixed.`,
+        steps: [
+          quiz.question('Inductance', 'How does L change when you increase the number of coil turns?',
+            square, [linear, smaller, 'It stays the same'], 'The inductance of a solenoid is proportional to N².', 'inductor'),
+          quiz.question('Magnetic energy', 'How does the stored energy change when you increase the current?',
+            square, [linear, smaller, 'It stays the same'], 'At fixed L, U = ½LI² is proportional to the square of the current.', 'inductor-energy'),
+          quiz.question('Capacitance', 'How does C change when you increase the separation of the plates?',
+            smaller, [linear, square, 'It stays the same'], 'At fixed plate area, C = ε₀A/d is inversely proportional to the separation.', 'capacitor'),
+          quiz.question('Electric energy', 'How does the stored energy change when you increase the voltage?',
+            square, [linear, smaller, 'It stays the same'], 'At fixed C, U = ½C(ΔV)² is proportional to the square of the voltage.', 'capacitor-energy'),
+        ],
+      };
+    },
+    reveal(key) {
+      if (key === 'inductor') change('inN', 200 * factor, solenoid);
+      if (key === 'inductor-energy') change('inI', factor, solenoid);
+      if (key === 'capacitor') change('inCd', 2 * factor, capacitor);
+      if (key === 'capacitor-energy') change('inV', 30 * factor, capacitor);
+    },
+    end() {
+      inputs.forEach((id, i) => { $(id).value = saved[i]; });
+      solenoid(); capacitor();
+    },
+  });
 })();
 </script>
 </body>

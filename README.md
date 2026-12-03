@@ -58,6 +58,12 @@ deployed from `main`).
   `node tests/kirchhoff.test.js` builds thousands of random circuits and checks that each
   one is solvable and obeys both rules.
 
+Each simulator has a **Quiz** button and supports opening directly with
+`?quiz=1`. Quiz mode presents a word problem, reveals the corresponding
+diagram details or readouts after each answer, and offers a fresh problem at
+the end. In Point charges, the problem gives the horizontal and vertical
+separations for finding the distance.
+
 ## Editing content
 
 All physics content (summaries, formulas, examples, traps, flashcards,

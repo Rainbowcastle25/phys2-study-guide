@@ -21,7 +21,10 @@
     let Ex = sum(parts.map(p => p.Ex)), Ey = sum(parts.map(p => p.Ey));
     // fields that cancel leave round-off: call it exactly zero
     if (Math.hypot(Ex, Ey) < 1e-9 * Math.max(0, ...parts.map(p => p.mag))) Ex = Ey = 0;
-    const E = Math.hypot(Ex, Ey), V = sum(parts.map(p => p.V));
+    const E = Math.hypot(Ex, Ey);
+    const potential = sum(parts.map(p => p.V));
+    // When signed contributions cancel, suppress only floating-point residue.
+    const V = Math.abs(potential) <= 8 * Number.EPSILON * Math.max(0, ...parts.map(p => Math.abs(p.V))) ? 0 : potential;
     const Fx = q0 * uC * Ex, Fy = q0 * uC * Ey;
     // energy of the whole arrangement: every pair once, q₀ included
     const all = sources.concat(q0 ? [{ x: P.x, y: P.y, q: q0 }] : []);

@@ -420,11 +420,14 @@
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   let circuit = null, showLoops = false, showAnswer = false, focus = null, jfocus = null, caps = true;   // highlighted loop / junction
 
+  let quizAnswer = null;
+
   // "4 Ω" for a given value, "?" for an unknown, or the solved value once answers show.
   function qText(q) {
     if (!q.unknown) return { plain: `${fmt(q.shown)} ${q.unit}`, html: `${fmt(q.shown)} ${q.unit}` };
-    if (!showAnswer) return { plain: '?', html: '<tspan class="unk">?</tspan>' };
-    return { plain: `${fmt(q.ans)} ${q.unit}`, html: `<tspan class="ans">${fmt(q.ans)} ${q.unit}</tspan>` };
+    if (!showAnswer || (quizAnswer && q !== quizAnswer)) return { plain: '?', html: '<tspan class="unk">?</tspan>' };
+    const answer = fmt(quizAnswer ? q.solved : q.ans);
+    return { plain: `${answer} ${q.unit}`, html: `<tspan class="ans">${answer} ${q.unit}</tspan>` };
   }
   const allCurrentsUnknown = c => c.branches.every(br => br.cap || br.q.unknown);
 
@@ -884,7 +887,7 @@
         const key = $('kType').value;
         const keys = Object.keys(TEMPLATES).filter(name => name !== circuit.key);
         circuit = build(key === 'random' ? pick(keys) : key, { caps, mixed: $('kMode').value === 'mixed' });
-        showLoops = false; showAnswer = false; focus = null; jfocus = null;
+        showLoops = false; showAnswer = false; focus = null; jfocus = null; quizAnswer = null;
         $('kName').textContent = circuit.name;
         render();
 
@@ -916,7 +919,7 @@
           E: 'The loop equation includes the battery’s rise from its negative terminal to its positive terminal.',
           Q: 'Find the capacitor’s signed voltage from a loop equation, then use Q = CΔV for the marked plate.',
         };
-        qs.push(quiz.numeric('Solve', `What is the value of ${unknown.name}?`, unknown.ans, unknown.unit, fmt, why[unknown.kind], 'answer'));
+        qs.push(quiz.numeric('Solve', `What is the value of ${unknown.name}?`, unknown.solved, unknown.unit, fmt, why[unknown.kind], 'answer'));
         return {
           story: `Use the ${circuit.name.toLowerCase()} circuit at DC steady state. A negative current runs opposite its reference arrow. A capacitor’s charge is measured on its marked + plate.`,
           steps: qs,
@@ -927,9 +930,11 @@
         jfocus = key === 'junction' ? junctionIndex : null;
         focus = key === 'loop' ? 0 : null;
         showAnswer = key === 'answer';
+        quizAnswer = showAnswer ? circuit.unknowns[0] : null;
         render();
       },
       end() {
+        quizAnswer = null;
         ({ circuit, showAnswer, showLoops, focus, jfocus } = saved);
         $('kName').textContent = circuit.name;
         render();

@@ -72,7 +72,7 @@
         <g id="symP" data-quiz-reveal="flux"></g>
         <g id="symI" data-quiz-reveal="induced"></g>
         <path id="arrP" data-quiz-reveal="flux" d="M-9-8 5 0-9 8" fill="none" stroke="var(--structure)" stroke-width="3" stroke-linejoin="round"/>
-        <path id="arrS" data-quiz-reveal="induced" d="M-9-8 5 0-9 8" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/>
+        <path id="arrS" data-quiz-reveal="chart" d="M-9-8 5 0-9 8" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/>
         <g transform="translate(120 396)">
           <use href="#cross" class="sym-p" transform="scale(.8)"/>
           <text class="lbl" x="18" y="5">into page</text>
@@ -113,7 +113,7 @@
       <div class="ro" data-quiz-reveal="flux"><div class="k">Φ<sub>secondary</sub> (from B<sub>p</sub>)</div><div class="v" id="vPhi">0.00</div><div class="bar"><i id="bPhi"></i></div></div>
       <div class="ro" data-quiz-reveal="flux"><div class="k">ΔΦ / Δt</div><div class="v" id="vDphi">0.00</div><div class="bar"><i id="bDphi"></i></div></div>
       <div class="ro acc" data-quiz-reveal="induced"><div class="k">|ε<sub>induced</sub>| = |ΔΦ/Δt|</div><div class="v" id="vEmf">0.00</div><div class="bar"><i id="bEmf"></i></div></div>
-      <div class="ro acc" data-quiz-reveal="induced"><div class="k">I<sub>induced</sub></div><div class="v" id="vIi">0.00</div><div class="bar"><i id="bIi"></i></div></div>
+      <div class="ro acc" data-quiz-reveal="chart"><div class="k">I<sub>induced</sub></div><div class="v" id="vIi">0.00</div><div class="bar"><i id="bIi"></i></div></div>
     </div>
 
     <div class="chart" data-quiz-reveal="chart">
@@ -216,7 +216,7 @@
       <path class="wire" d="${rectPath(L.pri)}"/>
       <path class="wire" d="${rectPath(L.sec)}"/>
       <path class="flow p" id="flowP" d="${rectPath(L.pri)}"/>
-      <path class="flow s" id="flowS" d="${rectPath(L.sec)}"/>
+      <path class="flow s" id="flowS" data-quiz-reveal="chart" d="${rectPath(L.sec)}"/>
       <rect x="${bx - 20}" y="${by - 28}" width="40" height="56" fill="var(--paper)"/>
       <path d="M${bx - 18} ${longY} H${bx + 18}" stroke="var(--ink)" stroke-width="3"/>
       <path d="M${bx - 9} ${shortY} H${bx + 9}" stroke="var(--ink)" stroke-width="6"/>
@@ -229,7 +229,7 @@
       <text class="lbl" x="${sx - 26}" y="${sy - 22}">S</text>
       <circle class="comp" cx="${ax}" cy="${ay}" r="28"/>
       <path d="M${ax - 18} ${ay + 6} A20 20 0 0 1 ${ax + 18} ${ay + 6}" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/>
-      <line id="needle" x1="${ax}" y1="${ay + 12}" x2="${ax}" y2="${ay - 16}" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
+      <line id="needle" data-quiz-reveal="chart" x1="${ax}" y1="${ay + 12}" x2="${ax}" y2="${ay - 16}" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
       <circle cx="${ax}" cy="${ay + 12}" r="3" fill="var(--ink)"/>
       <text class="lbl-ink" x="${ax - 5}" y="${ay + 24}" style="font-size:10px">A</text>`;
   }

@@ -9,6 +9,14 @@ assert.match(example.story, /3 cm right and 4 cm up/);
 assert.equal(example.steps[0].answer, '5 cm');
 assert.equal(example.steps[1].answer, 'Toward the source');
 
+const canceled = charges.quizProblem({
+  sources: [{ x: 3, y: 4, q: -5 }, { x: 3, y: 0, q: 3 }],
+  P: { x: 0, y: 0 },
+  q0: 2,
+}, quiz);
+assert.equal(canceled.steps.find(step => step.label === 'Potential').answer, '0 V');
+assert.equal(canceled.steps.find(step => step.label === 'Energy').answer, '0 J');
+
 let seed = 51;
 const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
 for (let i = 0; i < 400; i++) {

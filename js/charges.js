@@ -121,45 +121,89 @@
     }
   }
 
-  function quizProblem({ sources, P, q0 }, { question, numeric }) {
+  // θ (whole degrees) of the vector (x, y) and the line that finds it from tan⁻¹ and the quadrant
+  function angleWork(x, y, name) {
+    const t = wholeDeg(angle(x, y)), ax = Math.abs(x), ay = Math.abs(y);
+    if (ay < 1e-12 * ax || ax < 1e-12 * ay) return `${name} = <b>${t}°</b> <span class="z">(along an axis)</span>`;
+    const ref = Math.atan(ay / ax) * 180 / Math.PI;
+    const form = x > 0 && y > 0 ? '' : x < 0 && y > 0 ? '180° − ' : x < 0 ? '180° + ' : '360° − ';
+    // four figures in, so the shown ratio reproduces the shown reference angle
+    const f4 = v => { const e = Math.floor(Math.log10(v)), m = +(v / 10 ** e).toFixed(3); return e >= -2 && e <= 3 ? String(+v.toPrecision(4)) : `${m.toFixed(3)} × 10<sup>${String(e).replace('-', '−')}</sup>`; };
+    return `${name} = ${form}tan⁻¹[(${f4(ay)}) / (${f4(ax)})] = ${form}${ref.toFixed(2)}° ≈ <b>${t}°</b>`;
+  }
+  // whole degrees in 0…359, the same way the answer choices are written
+  const wholeDeg = t => ((Math.round(t) % 360) + 360) % 360;
+
+  function quizProblem({ sources, P, q0 }, { question, numeric, angleQuestion }) {
     const res = solve(sources, P, q0);
-    const first = res.parts[0];
-    const signed = n => n > 0 ? `+${n}` : num(n);
-    const direction = (dx, dy) => [
-      dx && `${Math.abs(dx)} cm ${dx > 0 ? 'right' : 'left'}`,
-      dy && `${Math.abs(dy)} cm ${dy > 0 ? 'up' : 'down'}`,
-    ].filter(Boolean).join(' and ');
-    const names = sources.length > 1 ? ['q₁', 'q₂', 'q₃'] : ['q'];
-    const givens = sources.map((s, k) => {
-      const { dx, dy } = res.parts[k];
-      return `From ${names[k]} (${signed(s.q)} μC), P is ${direction(dx, dy)}.`;
-    }).join(' ');
-    const toward = sources[0].q < 0;
-    const fieldReveal = sources.length === 1 ? 'E' : 'part';
-    const qs = [
-      numeric('Distance', `How far is P from ${names[0]}?`, first.d, 'cm', fmt,
-        `Use the triangle legs. r = √(${Math.abs(first.dx)}² + ${Math.abs(first.dy)}²) cm.`, 'distance',
-        [Math.abs(first.dx) + Math.abs(first.dy), Math.max(Math.abs(first.dx), Math.abs(first.dy)), first.d ** 2], true),
-      question('Direction', `Which way does the field from ${names[0]} point at P?`, toward ? 'Toward the source' : 'Away from the source',
-        [toward ? 'Away from the source' : 'Toward the source', 'Perpendicular to the line from the source to P', 'The field is zero'],
-        `${toward ? 'A negative' : 'A positive'} source produces a field pointing ${toward ? 'toward' : 'away from'} it.`, 'direction'),
-      numeric('Coulomb’s law', `What is the magnitude of the field from ${names[0]} at P?`, first.mag, 'N/C', fmt,
-        'Use E = k|q|/r² with charge in coulombs and distance in meters.', fieldReveal, [], true),
-    ];
-    if (sources.length > 1) qs.push(numeric('Superposition', 'What is the magnitude of the net electric field at P?',
-      res.E, 'N/C', fmt, 'Add the signed x and y components separately, then take √(Eₓ² + Eᵧ²).', 'E',
-      [sum(res.parts.map(part => part.mag)), Math.abs(res.Ex), Math.abs(res.Ey)], true));
-    qs.push(
-      numeric('Force', 'What is the magnitude of the force on the test charge?', res.F, 'N', fmt,
-        'Use |F| = |q₀|E. A negative test charge feels the force opposite the field.', 'F', [], true),
-      numeric('Potential', 'What is the electric potential at P?', res.V, 'V', fmt,
-        'Add the scalar contributions kq/r, keeping each source charge’s sign.', 'V'),
-      numeric('Energy', 'What is the electric potential energy of the test charge?', res.U, 'J', fmt,
-        'Multiply the signed test charge by the total potential at P, U = q₀V.', 'U'),
-    );
+    const n = sources.length, first = res.parts[0];
+    const signed = x => x > 0 ? `+${num(x)}` : num(x);
+    const names = n > 1 ? ['q₁', 'q₂', 'q₃'] : ['q'];
+    const html = n > 1 ? k => `<i>q</i><sub>${k + 1}</sub>` : () => '<i>q</i>';
+    // where each source sits, seen from P
+    const where = s => {
+      const ox = s.x - P.x, oy = s.y - P.y;
+      const h = ox && `${Math.abs(ox)} cm ${ox > 0 ? 'right' : 'left'} of`, v = oy && `${Math.abs(oy)} cm ${oy > 0 ? 'above' : 'below'}`;
+      return h && v ? `${h} and ${v} P` : `${h || v} P`;
+    };
+    const givens = sources.map((s, k) => `${names[k]} = ${signed(s.q)} μC sits ${where(s)}.`).join(' ');
+    const SI = x => `${num(x)} × 10<sup>−6</sup>`;
+    const kq = q => `(8.99 × 10<sup>9</sup>)(${SI(q)})`;
+    const r1 = n > 1 ? '<i>r</i><sub>1</sub>' : '<i>r</i>';
+    const E1 = n > 1 ? '<i>E</i><sub>1</sub>' : '<i>E</i>';
+    const th1 = n > 1 ? 'θ<sub>1</sub>' : 'θ';
+    const away = sources[0].q > 0;
+    const dirX = (away ? 1 : -1) * first.dx, dirY = (away ? 1 : -1) * first.dy;   // legs in cm
+    const steps = [];
+    const add = (step, symbol, work, focus) => steps.push(Object.assign(step, { symbol, work, focus }));
+
+    add(numeric('Distance', `How far is P from ${names[0]}?`, first.d, 'cm', fmt,
+      `Use the triangle legs. r = √(${Math.abs(first.dx)}² + ${Math.abs(first.dy)}²) cm.`, 'distance',
+      [Math.abs(first.dx) + Math.abs(first.dy), Math.max(Math.abs(first.dx), Math.abs(first.dy)), first.d ** 2], true),
+    r1, `${r1} = √(${Math.abs(first.dx)}² + ${Math.abs(first.dy)}²) = <b>${fmt(first.d)} cm</b>`);
+    add(angleQuestion('Direction', `Which way does the field from ${names[0]} point at P?`, first.theta,
+      [first.theta + 180, 180 - first.theta, -first.theta],
+      `${away ? 'A positive' : 'A negative'} source’s field points ${away ? 'away from' : 'toward'} it.`, n > 1 ? 'direction' : 'direction theta'),
+    th1, `${html(0)} is ${away ? 'positive, so the field points away from it' : 'negative, so the field points toward it'}.<br>` +
+      angleWork(dirX, dirY, th1), 'theta1');
+    add(numeric(n > 1 ? 'Coulomb’s law' : 'Field', `What is the magnitude of the field from ${names[0]} at P?`, first.mag, 'N/C', fmt,
+      'Use E = k|q|/r² with charge in coulombs and distance in meters.', n > 1 ? 'part' : 'part E', [], true),
+    E1, `${E1} = <i>k</i>|${html(0)}|/${r1}² = ${kq(Math.abs(sources[0].q))} / (${num(first.r)})² = <b>${fmt(first.mag)} N/C</b>`);
+    const zeroE = res.E === 0;
+    if (n > 1) {
+      add(numeric('Net field', 'What is the magnitude of the net electric field at P?', res.E, 'N/C', fmt,
+        'Add the signed x and y components separately, then take √(Eₓ² + Eᵧ²).', 'E',
+        [sum(res.parts.map(part => part.mag)), Math.abs(res.Ex), Math.abs(res.Ey)], true),
+      '<i>E</i>', `<i>E<sub>x</sub></i> = ${terms(res.parts.map(p => p.Ex))} = ${fmt(res.Ex)} N/C<br>` +
+        `<i>E<sub>y</sub></i> = ${terms(res.parts.map(p => p.Ey))} = ${fmt(res.Ey)} N/C<br>` +
+        `<i>E</i> = √(<i>E<sub>x</sub></i>² + <i>E<sub>y</sub></i>²) = <b>${fmt(res.E)} N/C</b>`);
+      if (!zeroE) add(angleQuestion('Net direction', 'Which way does the net field point at P?', res.theta,
+        [res.theta + 180, 180 - res.theta, -res.theta],
+        'Use tan⁻¹(|Eᵧ| / |Eₓ|), then place the angle in the quadrant set by the signs of Eₓ and Eᵧ.', 'theta'),
+      'θ', `<i>E<sub>x</sub></i> = ${fmt(res.Ex)}, <i>E<sub>y</sub></i> = ${fmt(res.Ey)} N/C<br>` + angleWork(res.Ex, res.Ey, 'θ'), 'theta');
+    }
+    add(numeric('Force', 'What is the magnitude of the force on the test charge?', res.F, 'N', fmt,
+      'Use |F| = |q₀|E.', 'F', [], true),
+    '<i>F</i>', `<i>F</i> = |<i>q</i><sub>0</sub>|<i>E</i> = (${SI(Math.abs(q0))})(${fmt(res.E)}) = <b>${fmt(res.F)} N</b>`);
+    if (!zeroE) {
+      const tE = wholeDeg(res.theta), thetaF = angle(res.Fx, res.Fy), tF = wholeDeg(thetaF);
+      add(angleQuestion('Force direction', 'Which way does the force on the test charge point?', thetaF,
+        [thetaF + 180, thetaF + 90, thetaF - 90],
+        'A positive test charge is pushed along E, a negative one opposite E.', 'thetaF'),
+      'θ<sub>F</sub>', q0 > 0
+        ? `<i>q</i><sub>0</sub> is positive, so <b>F</b> points along <b>E</b>:<br>θ<sub>F</sub> = θ = <b>${tF}°</b>`
+        : `<i>q</i><sub>0</sub> is negative, so <b>F</b> points opposite <b>E</b>:<br>θ<sub>F</sub> = ${tE}° ${tE >= 180 ? '−' : '+'} 180° = <b>${tF}°</b>`,
+      'thetaF');
+    }
+    add(numeric('Potential', 'What is the electric potential at P?', res.V, 'V', fmt,
+      'Add the scalar contributions kq/r, keeping each source charge’s sign.', 'V'),
+    '<i>V</i>', `<i>V</i> = Σ <i>kq</i>/<i>r</i> = ${terms(res.parts.map(p => p.V))} = <b>${fmt(res.V)} V</b>`);
+    add(numeric('Energy', 'What is the electric potential energy of the test charge?', res.U, 'J', fmt,
+      'Multiply the signed test charge by the total potential at P, U = q₀V.', 'U'),
+    '<i>U</i>', `<i>U</i> = <i>q</i><sub>0</sub><i>V</i> = (${SI(q0)})(${fmt(res.V)}) = <b>${fmt(res.U)} J</b>`);
     return {
-      story: `${givens} A test charge of ${signed(q0)} μC sits at P. Find the field, force, potential and energy. Use k = 8.99 × 10⁹ N·m²/C².`,
-      steps: qs,
+      story: `${givens} A test charge q₀ = ${signed(q0)} μC sits at P. Find the electric field, the force on q₀, the potential and the potential energy. Use k = 8.99 × 10⁹ N·m²/C².`,
+      steps,
     };
   }
 
@@ -175,6 +219,7 @@
   const st = { sources: [{ x: -3, y: 0, q: 4 }, { x: 3, y: 0, q: -2 }], P: { x: 0, y: 3 }, q0: 2, hide: false, shown: 0 };
 
   let exploration = null;
+  let ask = null;                 // quiz: the direction step on screen, { focus, answered }
   const revealed = new Set();
   const visible = key => !exploration || revealed.has(key);
 
@@ -188,45 +233,51 @@
   const sgn = q => q > 0 ? '+' : q < 0 ? '−' : '';
   const cls = q => q > 0 ? 'p' : q < 0 ? 'm' : 'z';
 
+  // text centered on (x, y)
+  const ctxt = (x, y, s, cls = 'c-lbl') => `<text class="${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" dominant-baseline="central">${s}</text>`;
+
   function draw(res) {
     const n = st.sources.length;
-    let o = '';
+    const X0 = px(st.P.x), Y0 = py(st.P.y);
+    let o = '', labels = '';
+    // obstacles: points along everything drawn, so each label goes where nothing else is
+    const busy = [];
+    const block = (x1, y1, x2, y2) => {
+      const steps = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 10));
+      for (let k = 0; k <= steps; k++) busy.push([x1 + (x2 - x1) * k / steps, y1 + (y2 - y1) * k / steps]);
+    };
+    const blob = (x, y, r) => { for (const R of [r, r + 8]) for (let k = 0; k < 8; k++) busy.push([x + R * Math.cos(k * Math.PI / 4), y + R * Math.sin(k * Math.PI / 4)]); busy.push([x, y]); };
+    // put text at whichever candidate is farthest from everything; w is a rough half-width
+    const place = (cands, s, c, w = 12) => {
+      const clear = ([x, y]) => Math.min(...busy.map(([bx, by]) => Math.hypot((bx - x) / (w / 10 + 0.4), by - y)));
+      const [x, y] = cands.reduce((best, p) => clear(p) > clear(best) ? p : best);
+      labels += ctxt(x, y, s, c);
+      for (const dx of [-w, 0, w]) busy.push([x + dx, y]);
+    };
+    const around = (x, y, r) => [0, 45, 90, 135, 180, 225, 270, 315].map(t => [x + r * Math.cos(t * Math.PI / 180), y - r * Math.sin(t * Math.PI / 180)]);
+
     if (!exploration) {
       for (let x = -8; x <= 8; x++) o += `<path class="${x ? 'c-grid' : 'c-axis'}" d="M${px(x)} 0V400"/>`;
       for (let y = -5; y <= 5; y++) o += `<path class="${y ? 'c-grid' : 'c-axis'}" d="M0 ${py(y)}H640"/>`;
       o += txt(626, CY - 6, 'x', 'c-ax it') + txt(CX + 6, 14, 'y', 'c-ax it') + txt(px(1) - 4, CY + 16, '1 cm', 'c-ax');
-    } else {
-      const source = st.sources[0], { dx, dy } = res.parts[0];
-      const x = px(source.x), y = py(source.y), corner = px(st.P.x), top = py(st.P.y);
-      o += `<path class="c-triangle" d="M${x} ${y}H${corner}V${top}"/>`;
-      o += `<path class="c-triangle" d="M${corner - Math.sign(dx) * 12} ${y}v${-Math.sign(dy) * 12}H${corner}"/>`;
-      o += txt((x + corner) / 2 - 14, y + (dy > 0 ? 22 : -9), `${Math.abs(dx)} cm`);
-      o += txt(corner + (dx > 0 ? 8 : -46), (y + top) / 2 + 6, `${Math.abs(dy)} cm`);
     }
-    // r lines from each source to P
-    if (visible('distance')) st.sources.forEach((s, k) => {
-      o += `<path class="c-r" d="M${px(s.x)} ${py(s.y)}L${px(st.P.x)} ${py(st.P.y)}"/>`;
-      const mx = (px(s.x) + px(st.P.x)) / 2, my = (py(s.y) + py(st.P.y)) / 2;
-      if (exploration) {
-        o += txt(mx + 6, my - 6, `${fmt(res.parts[k].d)} cm`, 'c-lbl acc');
-        return;
-      }
-      o += txt(mx + 6, my - 6, `r<tspan class="c-sub" dy="4">${n > 1 ? k + 1 : ''}</tspan>`, 'c-lbl it acc');
+    let legs = null;
+    if (exploration) {
+      const source = st.sources[0], { dx, dy } = res.parts[0];
+      const x = px(source.x), y = py(source.y);
+      o += `<path class="c-triangle" d="M${x} ${y}H${X0}V${Y0}"/>`;
+      o += `<path class="c-triangle" d="M${X0 - Math.sign(dx) * 12} ${y}v${-Math.sign(dy) * 12}H${X0}"/>`;
+      block(x, y, X0, y); block(X0, y, X0, Y0);
+      legs = { x, y, dx, dy };
+    }
+    if (visible('distance')) st.sources.forEach(s => {
+      o += `<path class="c-r" d="M${px(s.x)} ${py(s.y)}L${X0} ${Y0}"/>`;
+      block(px(s.x), py(s.y), X0, Y0);
     });
-    // charges
-    st.sources.forEach((s, k) => {
-      o += `<g class="c-src" data-k="${k}"><circle class="c-q ${cls(s.q)}" cx="${px(s.x)}" cy="${py(s.y)}" r="16"/>` +
-        `<text class="c-qs" x="${px(s.x)}" y="${py(s.y) + 6}">${sgn(s.q)}</text></g>`;
-      const name = `q<tspan class="c-sub" dy="4">${n > 1 ? k + 1 : ''}</tspan>`;
-      if (exploration) {
-        const dx = k === 0 && res.parts[0].dx > 0 ? -36 : 21;
-        o += txt(px(s.x) + dx, py(s.y) + 5, name, 'c-lbl it');
-      } else {
-        o += txt(px(s.x) - 30, py(s.y) + 36, `${name}<tspan dy="-4"> = ${sgn(s.q)}${Math.abs(s.q)} μC</tspan>`, 'c-lbl it');
-      }
-    });
+    st.sources.forEach(s => blob(px(s.x), py(s.y), 16));
+    blob(X0, Y0, 10);
+
     // arrows at P: each source's field (thin), net E (ink), F on q₀ (red)
-    const X0 = px(st.P.x), Y0 = py(st.P.y);
     const big = Math.max(res.E, ...res.parts.map(p => p.mag)) || 1;
     const len = m => m === 0 ? 0 : Math.max(18, 110 * m / big);
     // shrink an arrow at angle t (deg) so its tip and label stay inside the 640 × 400 box
@@ -236,34 +287,99 @@
         s > 1e-9 ? (400 - pad - Y0) / s : s < -1e-9 ? (pad - Y0) / s : Infinity);
       return Math.max(14, Math.min(L, room));
     };
-    if (exploration && visible('direction') && !visible('part') && !visible('E')) {
-      const a = res.parts[0].theta * Math.PI / 180, L = fit(60, res.parts[0].theta);
-      o += arrow(X0, Y0, X0 + L * Math.cos(a), Y0 - L * Math.sin(a), 'c-ei');
-    }
-    if (n > 1) res.parts.forEach((p, k) => {
-      if (!p.mag || (!visible('E') && !(k === 0 && visible('part')))) return;
-      const L = fit(len(p.mag), p.theta), a = p.theta * Math.PI / 180;
-      o += arrow(X0, Y0, X0 + L * Math.cos(a), Y0 - L * Math.sin(a), 'c-ei');
-      o += txt(X0 + (L + 10) * Math.cos(a) - 8, Y0 - (L + 10) * Math.sin(a) + 6, `E<tspan class="c-sub" dy="4">${k + 1}</tspan>`, 'c-lbl it sm');
+    const tip = (L, t) => [X0 + L * Math.cos(t * Math.PI / 180), Y0 - L * Math.sin(t * Math.PI / 180)];
+    const arrowLabels = [];
+    const drawArrow = (L, t, c, s, lc) => {
+      const [x, y] = tip(L, t);
+      o += arrow(X0, Y0, x, y, c);
+      block(X0, Y0, x, y);
+      if (s) arrowLabels.push([L, t, s, lc]);
+    };
+    const partShown = k => n > 1 && (visible('E') || (k === 0 && (visible('direction') || visible('part'))));
+    res.parts.forEach((p, k) => {
+      if (!p.mag || !partShown(k)) return;
+      const labelled = visible('E') || visible('part');
+      drawArrow(fit(labelled ? len(p.mag) : 60, p.theta), p.theta, 'c-ei', labelled && `E<tspan class="c-sub" dy="4">${k + 1}</tspan>`, 'c-lbl it sm');
     });
-    if (visible('E') && res.E > 1e-9 * big) {
-      const L = fit(len(res.E), res.theta), a = res.theta * Math.PI / 180;
-      o += arrow(X0, Y0, X0 + L * Math.cos(a), Y0 - L * Math.sin(a), 'c-e');
-      o += txt(X0 + (L + 14) * Math.cos(a) - 7, Y0 - (L + 14) * Math.sin(a) + 7, 'E', 'c-lbl b');
-      if (st.q0 && visible('F')) {
-        const b = angle(res.Fx, res.Fy) * Math.PI / 180, F = fit(64, b * 180 / Math.PI);
-        o += arrow(X0, Y0, X0 + F * Math.cos(b), Y0 - F * Math.sin(b), 'c-f');
-        // label beside the arrow, not past its tip, so it never sits on top of E
-        const lx = X0 + F * 0.6 * Math.cos(b) - 22 * Math.sin(b), ly = Y0 - F * 0.6 * Math.sin(b) - 22 * Math.cos(b);
-        o += txt(lx - 9, ly + 7, `F<tspan class="c-sub" dy="4">e</tspan>`, 'c-lbl b acc');
+    const netShown = n > 1 ? visible('theta') : visible('direction') || visible('E');
+    if (netShown && res.E > 1e-9 * big) drawArrow(fit(len(res.E), res.theta), res.theta, 'c-e', 'E', 'c-lbl b');
+    if (st.q0 && res.F && netShown && visible('thetaF')) drawArrow(fit(64, angle(res.Fx, res.Fy)), angle(res.Fx, res.Fy), 'c-f', 'F<tspan class="c-sub" dy="4">e</tspan>', 'c-lbl b acc');
+
+    // quiz: measure θ from +x, counterclockwise
+    let arcLabel = null;
+    if (exploration && ask) {
+      const R = 30, theta = { theta1: res.parts[0].theta, theta: res.theta, thetaF: angle(res.Fx, res.Fy) }[ask.focus];
+      o += `<path class="c-ref" d="M${X0} ${Y0}h${R + 34}"/>`;
+      block(X0, Y0, X0 + R + 34, Y0);
+      const sweep = ask.answered ? theta : 55, e = sweep * Math.PI / 180;
+      const ex = X0 + R * Math.cos(e), ey = Y0 - R * Math.sin(e);
+      o += `<path class="c-arc" d="M${X0 + R} ${Y0}A${R} ${R} 0 ${sweep > 180 ? 1 : 0} 0 ${ex.toFixed(1)} ${ey.toFixed(1)}"/>`;
+      for (let t = 0; t <= sweep; t += 15) busy.push([X0 + R * Math.cos(t * Math.PI / 180), Y0 - R * Math.sin(t * Math.PI / 180)]);
+      if (!ask.answered) {
+        const tx = -Math.sin(e), ty = -Math.cos(e);          // counterclockwise tangent on screen
+        o += `<path class="c-arc-hd" d="M${(ex + 7 * tx).toFixed(1)} ${(ey + 7 * ty).toFixed(1)}L${(ex - 2 * tx + 4.5 * ty).toFixed(1)} ${(ey - 2 * ty - 4.5 * tx).toFixed(1)}` +
+          `L${(ex - 2 * tx - 4.5 * ty).toFixed(1)} ${(ey - 2 * ty + 4.5 * tx).toFixed(1)}Z"/>`;
       }
+      const m = sweep / 2 * Math.PI / 180, c = [X0 + (R + 22) * Math.cos(m), Y0 - (R + 22) * Math.sin(m)];
+      arcLabel = [[c, [X0 + R + 22, Y0 - 16], [X0 + R + 22, Y0 + 16]], ask.answered ? `${wholeDeg(theta)}°` : 'θ ?'];
     }
+
+    // labels, most constrained first
+    if (arcLabel) place(arcLabel[0], arcLabel[1], 'c-lbl it st', 16);
+    for (const [L, t, s, c] of arrowLabels) {
+      const a = t * Math.PI / 180, [x, y] = tip(L + 14, t), [x2, y2] = tip(L * 0.6, t);
+      place([[x, y], [x + 12 * Math.sin(a), y + 12 * Math.cos(a)], [x - 12 * Math.sin(a), y - 12 * Math.cos(a)],
+        [x2 + 18 * Math.sin(a), y2 + 18 * Math.cos(a)], [x2 - 18 * Math.sin(a), y2 - 18 * Math.cos(a)]], s, c);
+    }
+    if (legs) {
+      const { x, y, dx, dy } = legs;
+      place([[(x + X0) / 2, y - 16], [(x + X0) / 2, y + 16]], `${Math.abs(dx)} cm`, 'c-lbl sm', 18);
+      place([[X0 - 30, (y + Y0) / 2], [X0 + 30, (y + Y0) / 2]], `${Math.abs(dy)} cm`, 'c-lbl sm', 18);
+    }
+    st.sources.forEach((s, k) => {
+      const name = `q<tspan class="c-sub" dy="4">${n > 1 ? k + 1 : ''}</tspan>`;
+      if (exploration) place(around(px(s.x), py(s.y), 32), name, 'c-lbl it', 8);
+      else labels += txt(px(s.x) - 30, py(s.y) + 36, `${name}<tspan dy="-4"> = ${sgn(s.q)}${Math.abs(s.q)} μC</tspan>`, 'c-lbl it');
+    });
+    // r labels: only the asked distance until the net field is known
+    if (visible('distance')) st.sources.forEach((s, k) => {
+      if (exploration && k > 0 && !visible('E')) return;
+      const x1 = px(s.x), y1 = py(s.y), cands = [];
+      const ux = x1 - X0, uy = y1 - Y0, L = Math.hypot(ux, uy), nx = -uy / L * 22, ny = ux / L * 22;
+      for (const f of [0.5, 0.35, 0.65]) cands.push([X0 + ux * f + nx, Y0 + uy * f + ny], [X0 + ux * f - nx, Y0 + uy * f - ny]);
+      place(cands, exploration ? `${fmt(res.parts[k].d)} cm` : `r<tspan class="c-sub" dy="4">${n > 1 ? k + 1 : ''}</tspan>`,
+        exploration ? 'c-lbl acc' : 'c-lbl it acc', exploration ? 26 : 8);
+    });
     // test charge (or an empty point P)
     o += `<g class="c-pt">` + (st.q0
       ? `<circle class="c-q ${cls(st.q0)}" cx="${X0}" cy="${Y0}" r="10"/><text class="c-qs sm" x="${X0}" y="${Y0 + 5}">${sgn(st.q0)}</text>`
       : `<circle class="c-p0" cx="${X0}" cy="${Y0}" r="7"/>`) + `</g>`;
-    o += txt(X0 + 12, Y0 + 26, st.q0 && !exploration ? `q<tspan class="c-sub" dy="4">0</tspan>` : 'P', 'c-lbl it');
-    svg.innerHTML = o;
+    place(around(X0, Y0, 24), st.q0 && !exploration ? `q<tspan class="c-sub" dy="4">0</tspan>` : 'P', 'c-lbl it', 8);
+    // charges go on top of lines, labels on top of everything
+    o += st.sources.map((s, k) => `<g class="c-src" data-k="${k}"><circle class="c-q ${cls(s.q)}" cx="${px(s.x)}" cy="${py(s.y)}" r="16"/>` +
+      `<text class="c-qs" x="${px(s.x)}" y="${py(s.y) + 6}">${sgn(s.q)}</text></g>`).join('');
+    svg.innerHTML = o + labels;
+    // quiz: frame the charges instead of the whole grid
+    if (exploration) {
+      const xs = [X0 - 130, X0 + 130, ...st.sources.flatMap(s => [px(s.x) - 60, px(s.x) + 60])];
+      const ys = [Y0 - 130, Y0 + 130, ...st.sources.flatMap(s => [py(s.y) - 50, py(s.y) + 50])];
+      let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const w = Math.max(x1 - x0, (y1 - y0) * 1.6), h = w / 1.6;
+      x0 = (x0 + x1 - w) / 2; y0 = (y0 + y1 - h) / 2;
+      svg.setAttribute('viewBox', `${x0.toFixed(0)} ${y0.toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`);
+    } else svg.setAttribute('viewBox', '0 0 640 400');
+  }
+
+  // quiz: each readout stays "?" until its step is answered
+  function readouts(res) {
+    const unit = (key, v, u) => visible(key) ? `<span>${v}</span> <small>${u}</small>` : '<span class="lock">?</span>';
+    // zero magnitude, once shown, has no direction; otherwise θ waits for its own step
+    const th = (key, v, t, mag) => !v && visible(mag) ? '' : !visible(key) ? 'θ ?' : 'θ = ' + deg(t);
+    const n = st.sources.length;
+    $('#roE').innerHTML = `<span class="k"><i>E</i> at P</span><span class="v">${unit('E', fmt(res.E), 'N/C')}</span><span class="th">${th(n > 1 ? 'theta' : 'direction', res.E, res.theta, 'E')}</span>`;
+    $('#roF').innerHTML = `<span class="k"><i>F</i><sub>e</sub> on <i>q</i><sub>0</sub></span><span class="v">${unit('F', fmt(res.F), 'N')}</span><span class="th">${th('thetaF', res.F, angle(res.Fx, res.Fy), 'F')}</span>`;
+    $('#roV').innerHTML = `<span class="k"><i>V</i> at P</span><span class="v">${unit('V', fmt(res.V), 'V')}</span>`;
+    $('#roU').innerHTML = `<span class="k"><i>U</i> = <i>q</i><sub>0</sub><i>V</i></span><span class="v">${unit('U', fmt(res.U), 'J')}</span>`;
   }
 
   const coord = p => `(${num(p.x)}, ${num(p.y)})`;
@@ -284,10 +400,7 @@
     });
     document.querySelectorAll('#cN button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === n)));
     // readouts
-    $('#roE').innerHTML = `<span class="k"><i>E</i> at P</span><span class="v"><span>${fmt(res.E)}</span> <small>N/C</small></span><span class="th">${res.E ? 'θ = ' + deg(res.theta) : ''}</span>`;
-    $('#roF').innerHTML = `<span class="k"><i>F</i><sub>e</sub> on <i>q</i><sub>0</sub></span><span class="v"><span>${fmt(res.F)}</span> <small>N</small></span><span class="th">${res.F ? 'θ = ' + deg(angle(res.Fx, res.Fy)) : ''}</span>`;
-    $('#roV').innerHTML = `<span class="k"><i>V</i> at P</span><span class="v"><span>${fmt(res.V)}</span> <small>V</small></span>`;
-    $('#roU').innerHTML = `<span class="k"><i>U</i> = <i>q</i><sub>0</sub><i>V</i></span><span class="v"><span>${fmt(res.U)}</span> <small>J</small></span>`;
+    readouts(res);
     $('#cWhere').innerHTML = st.sources.map((s, k) => `<span><i>q</i><sub>${n > 1 ? k + 1 : ''}</sub> ${coord(s)}</span>`).join('') +
       `<span>P ${coord(st.P)}</span><span class="u">cm</span>`;
     // steps
@@ -370,10 +483,15 @@
       render();
       return quizProblem(setup, quiz);
     },
-    reveal(key) { revealed.add(key); draw(solve(st.sources, st.P, st.q0)); },
+    reveal(key) { revealed.add(key); const res = solve(st.sources, st.P, st.q0); draw(res); readouts(res); },
+    onStep(step, answered) {
+      ask = step?.focus ? { focus: step.focus, answered } : null;
+      draw(solve(st.sources, st.P, st.q0));
+    },
     end() {
       Object.assign(st, exploration);
       exploration = null;
+      ask = null;
       render();
     },
   });

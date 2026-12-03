@@ -64,6 +64,11 @@ renders from it, so fix or add content there only. Add each new question to a
 topic's `questions` (multiple choice, `a` = index of the right option) or
 `claims` (true/false) and it appears in Practice and in the election.
 
+Each worked example's `steps` is a list of `[math, why]` pairs: the math line
+and a short muted caption under it. The sketch beside each example lives in
+`js/example-figs.js`, keyed by topic id; it is an SVG string drawn with theme
+colors only. A topic with no sketch shows the steps full width.
+
 ## Caching
 
 GitHub Pages lets browsers cache files for 10 minutes, so every page loads

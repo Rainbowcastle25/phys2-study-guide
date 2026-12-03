@@ -28,9 +28,14 @@ deployed from `main`).
   force vectors split into F_E = qE,
   F_B = qv × B and the net F (one scale per charge), velocity (v), the B field of moving charges
   (⊙/⊗), and an optional uniform B₀ that adds the q v × B force.
-- `sims.html`: list of the interactive simulators (`faraday.html`,
+- `sims.html`: list of the interactive simulators (`gauss.html`, `faraday.html`,
   `self-inductance.html`, `mutual-inductance.html`,
   `inductors-vs-capacitors.html`, `kirchhoff.html`).
+- `gauss.html` + `js/gauss.js`: Gaussian surfaces. Pick a charge distribution (point,
+  solid sphere, shell, line, solid cylinder, sheet, conductor surface), drag the surface
+  or the slider, and the rail shows each setup step: symmetry, surface, flux, Q_enc,
+  Gauss's law and E. The eye button hides the steps; tap one to reveal it.
+  `node tests/gauss.test.js` checks the fields against the textbook formulas.
 - `kirchhoff.html` + `js/kirchhoff.js`: random DC circuits (single loop, two loops,
   series–parallel, four parallel branches, three-loop ladder, Wheatstone bridge, sometimes
   balanced), optionally with a capacitor at steady state. "Find" picks currents only or a
@@ -53,6 +58,8 @@ topic's `questions` (multiple choice, `a` = index of the right option) or
 
 `css/site.css` holds the tokens: light is engineering paper and dark is a
 chalkboard. Red (`--accent`) means + and blue (`--structure`) means −.
-Fonts are Fraunces, Source Serif 4 and DM Mono. `js/site.js` builds the shared
+Fonts are Fraunces, Source Serif 4, DM Mono and STIX Two Text for formulas
+(`P2u.math` in `js/site.js` italicizes variables; wrap units and words in
+`<span class="u">`). `js/site.js` builds the shared
 header and theme toggle for the study pages; the simulator pages keep their own
 header and `js/theme.js`.

@@ -2,6 +2,8 @@
 // fix made here shows up in the guide, formula sheet, flashcards, practice
 // exam and election game at the same time.
 // Strings may contain HTML (sub/sup) and are trusted, hand-written content.
+// In formulas, letters render italic as variables; wrap words and units that
+// should stay upright in <span class="u">…</span>.
 
 window.P2 = {
 contributors: [
@@ -32,7 +34,7 @@ constants: [
 
 topics: [
 // ---------------------------------------------------------------- 1
-{ id: 'efield', title: 'Electric fields & forces', district: 'Coulomb Heights', ev: 10,
+{ id: 'efield', title: 'Electric fields & forces', district: 'Coulomb Heights', ev: 10, sim: 'gauss.html',
   summary: [
     'Charge is quantized (multiples of e) and conserved. Like charges repel, unlike attract.',
     'Coulomb\'s law gives the force between point charges; forces from several charges add as <b>vectors</b> (superposition).',
@@ -103,7 +105,7 @@ topics: [
     ['ΔV = −Ed', 'Uniform field, moving distance d along E'],
     ['E<sub>x</sub> = −∂V/∂x', 'Field from potential'],
     ['ΔK = −qΔV', 'Work–energy for a charge'],
-    ['1 eV = 1.602 × 10<sup>−19</sup> J', 'Energy gained by e through 1 V']
+    ['1 <span class="u">eV</span> = 1.602 × 10<sup>−19</sup> <span class="u">J</span>', 'Energy gained by e through 1 V']
   ],
   example: {
     prompt: 'A proton starts at rest and moves through a potential drop of 500 V. Find its final speed.',
@@ -260,7 +262,7 @@ topics: [
     ['R<sub>eq</sub> = R<sub>1</sub> + R<sub>2</sub> + …', 'Series'],
     ['1/R<sub>eq</sub> = 1/R<sub>1</sub> + 1/R<sub>2</sub> + …', 'Parallel'],
     ['ΣI<sub>in</sub> = ΣI<sub>out</sub>', 'Junction rule'],
-    ['ΣΔV = 0 around a loop', 'Loop rule'],
+    ['ΣΔV = 0 <span class="u">around a loop</span>', 'Loop rule'],
     ['τ = RC', 'Time constant'],
     ['q = Cε(1 − e<sup>−t/RC</sup>)', 'Charging'],
     ['i = (ε/R)e<sup>−t/RC</sup>', 'Charging current'],
@@ -595,7 +597,7 @@ topics: [
     ['c = 1/√(μ<sub>0</sub>ε<sub>0</sub>), E = cB', 'Wave speed and field ratio'],
     ['<b>S</b> = (1/μ<sub>0</sub>)<b>E</b> × <b>B</b>', 'Poynting vector'],
     ['I = E<sub>max</sub>B<sub>max</sub>/(2μ<sub>0</sub>) = ½ε<sub>0</sub>cE<sub>max</sub>²', 'Intensity'],
-    ['p<sub>rad</sub> = I/c (absorbed), 2I/c (reflected)', 'Radiation pressure'],
+    ['p<sub>rad</sub> = I/c <span class="u">(absorbed)</span>, 2I/c <span class="u">(reflected)</span>', 'Radiation pressure'],
     ['c = fλ, v = c/n', 'Waves; speed in a material']
   ],
   example: {

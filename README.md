@@ -28,9 +28,15 @@ deployed from `main`).
   force vectors split into F_E = qE,
   F_B = qv × B and the net F (one scale per charge), velocity (v), the B field of moving charges
   (⊙/⊗), and an optional uniform B₀ that adds the q v × B force.
-- `sims.html`: list of the interactive simulators (`gauss.html`, `faraday.html`,
+- `sims.html`: list of the interactive simulators (`charges.html`, `gauss.html`, `faraday.html`,
   `self-inductance.html`, `mutual-inductance.html`,
   `inductors-vs-capacitors.html`, `kirchhoff.html`).
+- `charges.html` + `js/charges.js`: point charges. One to three source charges and a test
+  charge q₀ on a 1 cm grid (drag them; tap the grid to move q₀). Shows E at q₀ (each source's
+  field dashed, the net E solid), F_e = q₀E, V, U = q₀V and, with two or more charges, the
+  energy of the whole arrangement, each as a worked step (r, each Eᵢ, components, net E, F_e,
+  V, U). New problem picks random charges on whole-cm grid points; the eye button hides the
+  steps. `node tests/charges.test.js` checks Coulomb's law, superposition and random problems.
 - `gauss.html` + `js/gauss.js`: Gaussian surfaces. Pick a shape (point, sphere, line,
   cylinder, plane) and, for sphere, cylinder and plane, insulator or conductor (charge through the
   volume vs. on the surface with E = 0 inside; the E(r) chart dashes the other material), drag the surface

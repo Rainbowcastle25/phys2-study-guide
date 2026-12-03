@@ -32,7 +32,7 @@
 
   // Charge sandbox behind the page (click bare background to place charges).
   if (!document.body.hasAttribute('data-nobg')) {
-    const sc = document.createElement('script'); sc.src = 'js/field-bg.js?v=3'; sc.defer = true;
+    const sc = document.createElement('script'); sc.src = 'js/field-bg.js?v=4'; sc.defer = true;
     document.body.appendChild(sc);
   }
 

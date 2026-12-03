@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electric and Magnetic Flux</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css?v=5">
+<style>
+  main { max-width: 1200px; margin: 0 auto; }
+  .config #fVals { display: inline-flex; gap: var(--space-3); font: 400 19px var(--font-math); }
+  .config #fVals i { font-style: italic; }
+  #fField button { font: italic 600 18px var(--font-math); }
+  #fSign button { font: 600 18px var(--font-math); }
+  [hidden] { display: none !important; }
+
+  /* drawing */
+  .f-fl line { stroke-width: 1.6; opacity: .55; } .f-fl path { opacity: .7; }
+  .f-fl.e line { stroke: var(--ink); } .f-fl.e path { fill: var(--ink); }
+  .f-fl.b line { stroke: var(--structure); } .f-fl.b path { fill: var(--structure); }
+  .f-loop { fill: none; stroke: var(--structure); stroke-width: 1.6; opacity: .6; }
+  .f-ar line { stroke: var(--ink); stroke-width: 2.5; } .f-ar path { fill: var(--ink); }
+  .f-ar.n line { stroke: var(--ok); } .f-ar.n path { fill: var(--ok); }
+  .f-ar.back { opacity: .6; }
+  .f-surf { fill: var(--ok); fill-opacity: .16; stroke: var(--ok); stroke-width: 2.5; stroke-linejoin: round; }
+  .f-surf.in { fill: var(--structure); stroke: var(--structure); }
+  .f-shadow { fill: var(--accent); fill-opacity: .1; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 6 5; }
+  .f-ray { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 5; opacity: .7; }
+  .f-ref { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; opacity: .7; }
+  .f-arc { fill: none; stroke: var(--accent); stroke-width: 2; }
+  .f-dim { stroke: var(--muted); stroke-width: 1.5; }
+  .f-face { fill: var(--surface); fill-opacity: .55; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; }
+  .f-face.back { fill-opacity: .25; stroke: var(--line-strong); stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .f-face.out { fill: var(--plus-soft); } .f-face.in { fill: var(--minus-soft); }
+  .f-q.p { fill: var(--accent); } .f-q.m { fill: var(--structure); }
+  .f-qs { font: 700 20px var(--font-mono); fill: #fff; text-anchor: middle; }
+  .f-mag { stroke: var(--ink); stroke-width: 1.2; } .f-mag.n { fill: var(--accent); } .f-mag.s { fill: var(--structure); }
+  .f-ms { font: 700 13px var(--font-mono); fill: #fff; }
+  .f-lbl { font: 400 20px var(--font-math); fill: var(--ink); }
+  .f-lbl.it { font-style: italic; } .f-lbl.b { font-weight: 600; } .f-lbl.acc { fill: var(--accent-text); }
+  .f-lbl.sm { font-size: 15px; fill: var(--muted); }
+  .f-val { font: 500 13px var(--font-mono); fill: var(--ink); text-anchor: middle; }
+  .f-lbl.mid { text-anchor: middle; }
+
+  .slider input { width: min(320px, 50vw); }
+  .slider label { font: italic 400 20px var(--font-math); color: var(--ink); }
+  .ro .k { font: 400 16px var(--font-math); }
+  .ro .k i { font-style: italic; }
+  .ro .v { font: 400 22px var(--font-math); }
+  .ro .v small { font-size: 14px; color: var(--muted); }
+  .ro .v sup { line-height: 0; }
+  .ro .v .z { color: var(--muted); }
+  .layout { grid-template-columns: minmax(0, 1fr) 400px; }
+  @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+  .readouts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 640px) { .readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  #fChart { height: auto; }
+  .c-ax { fill: none; stroke: var(--line-strong); stroke-width: 1; }
+  .c-line { fill: none; stroke: var(--structure); stroke-width: 2.5; }
+  .c-R { stroke: var(--line-strong); stroke-dasharray: 3 4; } .c-R.now { stroke: var(--accent); stroke-dasharray: none; opacity: .5; }
+  .c-dot { fill: var(--accent); }
+  .c-bar.out { fill: var(--accent); } .c-bar.in { fill: var(--structure); } .c-bar.net { fill: var(--ink); }
+  .c-t { font: 400 13px var(--font-mono); fill: var(--muted); } .c-t.it { font: italic 400 15px var(--font-math); }
+
+  /* setup steps */
+  .rail .bar { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3); border-bottom: 1px solid var(--line); }
+  .rail .bar h2 { margin: 0; font: 700 18px var(--font-display); flex: 1; }
+  .rail .bar button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+  #fSteps { list-style: none; margin: 0; padding: 0; }
+  #fSteps li { display: grid; grid-template-columns: 96px 1fr; gap: var(--space-2); align-items: baseline;
+    padding: 12px var(--space-3); border-bottom: 1px solid var(--line); }
+  .sk { font: 500 13px var(--font-mono); color: var(--muted); }
+  .sk i { font: italic 400 16px var(--font-math); }
+  .sv { font: 400 19px/1.5 var(--font-math); color: var(--ink); overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+  .sv i { font-style: italic; } .sv b { font-weight: 600; }
+  .sv .z { color: var(--muted); font-size: .85em; }
+  .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .9em; line-height: 1.2; margin: 0 2px; }
+  .fr > span:first-child { border-bottom: 1px solid currentColor; padding: 0 3px; }
+  #fSteps li.hid { cursor: pointer; }
+  #fSteps li.hid .sv { color: transparent; background: var(--grid); border-radius: var(--radius-sm); user-select: none; }
+  #fSteps li.hid .sv * { visibility: hidden; }
+  #fSteps li.hid:hover .sv, #fSteps li.hid:focus-visible .sv { background: var(--line); }
+  .law { padding: var(--space-3); margin-top: auto; font: 400 22px var(--font-math); text-align: center; color: var(--ink); }
+  .law i { font-style: italic; }
+
+  /* quiz mode */
+  #fQuizBtn[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+  .prob { display: flex; gap: var(--space-3); align-items: baseline; padding: var(--space-3); background: var(--surface);
+    border-bottom: 1px solid var(--line); }
+  .prob .tag { font: 500 12px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--accent-text); flex: none; }
+  .prob p { margin: 0; font: 400 19px/1.5 var(--font-sans); color: var(--ink); max-width: 75ch; }
+  .prob p i { font-family: var(--font-math); }
+  @media (max-width: 640px) { .prob { flex-direction: column; gap: var(--space-1); } .prob p { font-size: 17px; } }
+  .qdone { list-style: none; margin: 0; padding: 0; }
+  .qdone li { display: grid; grid-template-columns: 96px 1fr 18px; gap: var(--space-2); align-items: baseline;
+    padding: 10px var(--space-3); border-bottom: 1px solid var(--line); }
+  .qdone .sv { font-size: 17px; overflow: visible; }
+  .qdone .mk { font: 600 16px var(--font-mono); }
+  .qdone .ok .mk { color: var(--ok); } .qdone .bad .mk { color: var(--danger); }
+  .qcard { padding: var(--space-3); border-bottom: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--paper); }
+  .qcard .qn { margin: 0; font: 500 12px var(--font-mono); color: var(--muted); }
+  .qcard .qn i { font: italic 400 14px var(--font-math); }
+  .qcard .qtext { font-size: 17px; margin: var(--space-2) 0 var(--space-3); }
+  .qcard .qtext i, .opts .oh i { font-family: var(--font-math); font-style: italic; }
+  .opts .oh { font: 400 17px/1.4 var(--font-math); }
+  .opts button { gap: var(--space-2); }
+  .opts button:disabled { opacity: 1; cursor: default; }
+  .opts.graphs { grid-template-columns: 1fr 1fr; }
+  .opts.graphs button { flex-direction: column; align-items: stretch; padding: 6px; }
+  .opts.graphs .oh { display: block; width: 100%; }
+  .mini { display: block; width: 100%; height: auto; }
+  .opts button.right .mini .c-line { stroke: var(--surface); }
+  .opts button.right .mini .c-ax, .opts button.right .mini .c-R { stroke: var(--surface); opacity: .7; }
+  .opts button.right .mini .c-t { fill: var(--surface); }
+  .qcard .why { margin-top: var(--space-3); font-size: 15px; line-height: 22px; color: var(--ink); }
+  .qcard .why i { font-family: var(--font-math); }
+  .qcard .next { margin-top: var(--space-3); width: 100%; justify-content: center; }
+  .qcard.end { border-left-color: var(--ok); }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="home" href="index.html" aria-label="Home" title="Home">
+    <svg class="ic" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h14V10"/></svg>
+  </a>
+  <h1>Flux</h1>
+  <nav class="tabs" aria-label="Simulators">
+    <a href="charges.html">Charges</a>
+    <a href="gauss.html">Gauss</a>
+    <a href="flux.html" aria-current="page">Flux</a>
+    <a href="faraday.html">Faraday</a>
+    <a href="self-inductance.html">Self-inductance</a>
+    <a href="mutual-inductance.html">Mutual inductance</a>
+    <a href="inductors-vs-capacitors.html">L vs C</a>
+    <a href="kirchhoff.html">Kirchhoff</a>
+  </nav>
+  <button class="icon-btn" id="theme" aria-label="Toggle theme" title="Toggle theme">
+    <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" class="fill"/></svg>
+  </button>
+</header>
+
+<main>
+  <div class="config">
+    <div class="seg" id="fField" role="group" aria-label="Field">
+      <button data-f="E" title="Electric flux">E</button>
+      <button data-f="B" title="Magnetic flux">B</button>
+    </div>
+    <select id="fShape" aria-label="Surface"></select>
+    <div class="seg" id="fSrc" role="group" aria-label="What makes the field">
+      <button data-s="0" title="Uniform field from outside">Uniform field</button>
+      <button data-s="1">Charge inside</button>
+    </div>
+    <div class="seg" id="fSign" role="group" aria-label="Sign of charge">
+      <button data-s="+" aria-label="Positive" title="Positive">+</button>
+      <button data-s="-" aria-label="Negative" title="Negative">−</button>
+    </div>
+    <span id="fVals"></span>
+    <span class="spacer" style="flex:1"></span>
+    <button id="fQuizBtn" aria-pressed="false" title="Word problem, one multiple-choice step at a time">
+      <svg class="ic sm" viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .9-1 1.6V15M12 19h.01"/></svg>Quiz
+    </button>
+    <button class="primary" id="fNew" title="Random surface and numbers">
+      <svg class="ic sm" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>New problem
+    </button>
+  </div>
+
+  <section class="prob" id="fProb" hidden>
+    <span class="tag">Problem</span>
+    <p id="fProbText"></p>
+  </section>
+
+  <div class="layout">
+    <div class="stage">
+      <svg id="fSvg" viewBox="0 0 640 400" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Surface in a field"></svg>
+      <div class="controls">
+        <span class="slider"><label for="fS" id="fSLbl"><i>φ</i></label>
+          <input type="range" id="fS" min="0" max="180" step="1"><output id="fSOut"></output></span>
+      </div>
+      <div class="readouts">
+        <div class="ro" id="ro1"></div><div class="ro" id="ro2"></div><div class="ro" id="ro3"></div><div class="ro acc" id="ro4"></div>
+      </div>
+      <div class="chart"><svg id="fChart" viewBox="0 0 600 150" style="max-height:170px" aria-label="Flux chart"></svg></div>
+    </div>
+    <aside class="rail" aria-label="Setup">
+      <div class="bar">
+        <h2 id="fRail">Setup</h2>
+        <button class="icon-btn" id="fHide" aria-pressed="false" aria-label="Hide steps" title="Hide steps">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20 20 4"/></svg>
+        </button>
+      </div>
+      <ol id="fSteps"></ol>
+      <div id="fQz" hidden aria-live="polite"></div>
+      <p class="law" id="fLaw"></p>
+    </aside>
+  </div>
+</main>
+
+<script src="js/theme.js?v=4"></script>
+<script src="js/flux.js?v=1"></script>
+</body>
+</html>

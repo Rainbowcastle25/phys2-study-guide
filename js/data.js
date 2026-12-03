@@ -433,14 +433,14 @@ topics: [
     ['ε = NBAω sin ωt', 'Rotating-coil generator']
   ],
   example: {
-    prompt: 'A 50-turn square coil (0.20 m sides, R = 2.0 Ω) sits in a perpendicular field that rises from 0.10 T to 0.50 T in 0.20 s. Find the EMF, the current and its direction.',
+    prompt: 'A 50-turn square coil (0.20 m sides, R = 2.0 Ω) sits in a field pointing out of the page that rises from 0.10 T to 0.50 T in 0.20 s. Find the EMF, the current and its direction.',
     steps: [
       ['ΔΦ = AΔB = (0.040 m²)(0.40 T) = 0.016 Wb', 'flux change through one turn'],
       ['|ε| = NΔΦ/Δt = 50(0.016)/0.20 = 4.0 V', 'Faraday’s law for N turns'],
       ['I = ε/R = 4.0/2.0 = 2.0 A', 'Ohm’s law around the coil'],
       ['B<sub>ind</sub> opposes B', 'Lenz: the flux is rising, so the induced field pushes <b>against</b> it']
     ],
-    answer: 'ε = 4.0 V, I = 2.0 A, circulating so that its field opposes the increase'
+    answer: 'ε = 4.0 V, I = 2.0 A, circulating clockwise as drawn, so its field (into the page) opposes the increase'
   },
   traps: [
     ['A large flux means a large EMF.', 'Only the <b>rate of change</b> of flux matters. A steady 2 T field induces nothing.'],

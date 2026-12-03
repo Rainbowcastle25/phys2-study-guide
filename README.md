@@ -60,7 +60,8 @@ deployed from `main`).
 
 All physics content (summaries, formulas, examples, traps, flashcards,
 questions, fact-check claims, contributors) lives in `js/data.js`. Every page
-renders from it, so fix or add content there only. Add each new question to a
+renders from it, so fix or add text there only. The one exception is the
+worked-example sketches (below). Add each new question to a
 topic's `questions` (multiple choice, `a` = index of the right option) or
 `claims` (true/false) and it appears in Practice and in the election.
 

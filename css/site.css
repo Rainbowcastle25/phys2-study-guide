@@ -316,6 +316,9 @@ main, .wrap { position: relative; z-index: 1; }
 
 /* Print: the formula sheet and guide print cleanly on paper. */
 @media print {
+  [data-theme="dark"] { --paper: #f6f1e7; --surface: #fffdf8; --ink: #1f2433; --muted: #5f6370; --line: #d8cdb9;
+    --line-strong: #8a8578; --grid: #ebe2d1; --structure: #2b59c3; --accent: #c8372d; --accent-text: #b0302a;
+    --plus-soft: #e7a59b; --minus-soft: #a5b8e6; }
   body { background: #fff; color: #000; font-size: 11pt; }
   .top, .gnav, .toolbar, .links, .noprint { display: none !important; }
   .sheet { border: 0; padding: 0; }

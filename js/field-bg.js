@@ -4,7 +4,7 @@
 // Shift-click a charge:   toggle it between pinned and free.
 // Free charges feel Coulomb forces from every other charge and fly off screen.
 (() => {
-  const MAX = 80;            // charge limit
+  const MAX = 80;            // charge limit: past it, the oldest charge is dropped
   const K = 4.0e6;           // Coulomb constant in sandbox units (px³/s² per unit mass)
   const SOFT = 14;           // softening length (px) so close passes stay finite
   const M_E = 1, M_P = 30;   // proton mass scaled down from 1836 m_e so it visibly moves
@@ -72,7 +72,7 @@
       tag(hit, hit.free ? 'free: it moves' : 'pinned');
       return draw();
     }
-    if (Q.length >= MAX) { const c = Q[0]; tag(c, 'limit ' + MAX); return; }
+    if (Q.length >= MAX) Q.shift();   // at the cap, drop the oldest placed charge
     const c = { x, y, vx: 0, vy: 0, q, m: q > 0 ? M_P : M_E, free: shift, trail: [] };
     tag(c, (q > 0 ? 'proton' : 'electron') + (shift ? ' (free)' : ''));
     Q.push(c);

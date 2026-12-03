@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Point Charges: E, F and U</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css?v=4">
+<style>
+  main { max-width: 1200px; margin: 0 auto; }
+  #cQs { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); }
+  #cQs label { display: inline-flex; align-items: center; gap: 4px; font: italic 400 19px var(--font-math); }
+  #cQs label::after { content: "μC"; font: 400 14px var(--font-mono); color: var(--muted); font-style: normal; }
+  #cQs input { width: 64px; min-height: 36px; font: 400 16px var(--font-mono); color: var(--ink); background: var(--surface);
+    border: 1.5px solid var(--ink); border-radius: var(--radius-sm); padding: 0 6px; }
+  #cWhere { display: inline-flex; flex-wrap: wrap; gap: var(--space-3); font: 400 15px var(--font-mono); color: var(--muted); }
+  #cWhere i { font: italic 400 18px var(--font-math); color: var(--ink); }
+
+  /* drawing: the SVG draws its own 1 cm grid */
+  .stage { background: var(--paper); }
+  #cSvg { touch-action: none; cursor: crosshair; }
+  .c-grid { stroke: var(--grid); stroke-width: 1; } .c-axis { stroke: var(--line-strong); stroke-width: 1; }
+  .c-ax { font: 400 12px var(--font-mono); fill: var(--muted); } .c-ax.it { font: italic 400 17px var(--font-math); }
+  .c-r { stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 5 5; opacity: .7; fill: none; }
+  .c-src { cursor: grab; } .c-pt { cursor: grab; }
+  .c-q.p { fill: var(--accent); } .c-q.m { fill: var(--structure); } .c-q.z { fill: var(--line-strong); }
+  .c-qs { font: 700 22px var(--font-mono); fill: #fff; text-anchor: middle; pointer-events: none; } .c-qs.sm { font-size: 15px; }
+  .c-p0 { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+  .c-lbl { font: 400 18px var(--font-math); fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; }
+  .c-lbl.it { font-style: italic; } .c-lbl.acc { fill: var(--accent-text); } .c-lbl.sm { font-size: 15px; fill: var(--muted); }
+  .c-lbl.b { font-weight: 600; }
+  .c-sub { font-size: .7em; font-style: normal; }
+  .c-ei line { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 3; } .c-ei path { fill: var(--muted); }
+  .c-e line { stroke: var(--ink); stroke-width: 3; } .c-e path { fill: var(--ink); }
+  .c-f line { stroke: var(--accent); stroke-width: 3; } .c-f path { fill: var(--accent); }
+
+  .layout { grid-template-columns: minmax(0, 1fr) 420px; }
+  @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+  .readouts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 640px) { .readouts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .ro .k { font: 400 16px var(--font-math); } .ro .k i { font-style: italic; }
+  .ro .v { font: 400 22px var(--font-math); } .ro .v small { font-size: 14px; color: var(--muted); }
+  .ro .v sup { line-height: 0; }
+  .ro .th { font: 400 14px var(--font-mono); color: var(--muted); }
+  .controls .hint { font: 400 14px var(--font-sans); color: var(--muted); }
+
+  /* solution steps (same pattern as the Gauss sim) */
+  .rail .bar { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3); border-bottom: 1px solid var(--line); }
+  .rail .bar h2 { margin: 0; font: 700 18px var(--font-display); flex: 1; }
+  .rail .bar button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+  #cSteps { list-style: none; margin: 0; padding: 0; }
+  #cSteps li { display: grid; grid-template-columns: 52px 1fr; gap: var(--space-2); align-items: baseline;
+    padding: 12px var(--space-3); border-bottom: 1px solid var(--line); }
+  .sk { font: italic 400 18px var(--font-math); color: var(--muted); }
+  .sk b { font-style: normal; }
+  .sv { font: 400 18px/1.6 var(--font-math); color: var(--ink); overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+  .sv i { font-style: italic; } .sv b { font-weight: 600; }
+  .sv .z { color: var(--muted); font-size: 16px; }
+  .fr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .9em; line-height: 1.2; margin: 0 2px; }
+  .fr > span:first-child { border-bottom: 1px solid currentColor; padding: 0 3px; }
+  #cSteps li.hid { cursor: pointer; }
+  #cSteps li.hid .sv { color: transparent; background: var(--grid); border-radius: var(--radius-sm); user-select: none; }
+  #cSteps li.hid .sv * { visibility: hidden; }
+  #cSteps li.hid:hover .sv, #cSteps li.hid:focus-visible .sv { background: var(--line); }
+  .law { padding: var(--space-3); margin-top: auto; font: 400 19px/1.7 var(--font-math); text-align: center; color: var(--ink); }
+  .law i { font-style: italic; } .law small { font-size: 15px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="home" href="index.html" aria-label="Home" title="Home">
+    <svg class="ic" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h14V10"/></svg>
+  </a>
+  <h1>Point charges</h1>
+  <nav class="tabs" aria-label="Simulators">
+    <a href="charges.html" aria-current="page">Charges</a>
+    <a href="gauss.html">Gauss</a>
+    <a href="faraday.html">Faraday</a>
+    <a href="self-inductance.html">Self-inductance</a>
+    <a href="mutual-inductance.html">Mutual inductance</a>
+    <a href="inductors-vs-capacitors.html">L vs C</a>
+    <a href="kirchhoff.html">Kirchhoff</a>
+  </nav>
+  <button class="icon-btn" id="theme" aria-label="Toggle theme" title="Toggle theme">
+    <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" class="fill"/></svg>
+  </button>
+</header>
+
+<main>
+  <div class="config">
+    <div class="seg" id="cN" role="group" aria-label="Number of source charges">
+      <button data-n="1" title="One source charge">1</button>
+      <button data-n="2" title="Two source charges">2</button>
+      <button data-n="3" title="Three source charges">3</button>
+    </div>
+    <span id="cQs"></span>
+    <span class="spacer" style="flex:1"></span>
+    <button class="primary" id="cNew" title="Random charges and positions">
+      <svg class="ic sm" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>New problem
+    </button>
+  </div>
+
+  <div class="layout">
+    <div class="stage">
+      <svg id="cSvg" viewBox="0 0 640 400" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Point charges, the test charge and the field at P"></svg>
+      <div class="controls">
+        <span id="cWhere"></span>
+        <span class="spacer"></span>
+        <span class="hint">Drag a charge · tap the grid to move <i>q</i><sub>0</sub></span>
+      </div>
+      <div class="readouts">
+        <div class="ro acc" id="roE"></div><div class="ro" id="roF"></div><div class="ro" id="roV"></div><div class="ro" id="roU"></div>
+      </div>
+    </div>
+    <aside class="rail" aria-label="Solution">
+      <div class="bar">
+        <h2>Solution</h2>
+        <button class="icon-btn" id="cHide" aria-pressed="false" aria-label="Hide steps" title="Hide steps">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 20 20 4"/></svg>
+        </button>
+      </div>
+      <ol id="cSteps"></ol>
+      <p class="law"><i>E</i> = <i>k</i>|<i>q</i>|/<i>r</i>² · <b>F</b><sub>e</sub> = <i>q</i><sub>0</sub><b>E</b><br>
+        <i>V</i> = <i>kq</i>/<i>r</i> · <i>U</i> = <i>q</i><sub>0</sub><i>V</i><br>
+        <small><i>k</i> = 8.99 × 10<sup>9</sup> N·m²/C²</small></p>
+    </aside>
+  </div>
+</main>
+
+<script src="js/theme.js?v=4"></script>
+<script src="js/charges.js?v=4"></script>
+</body>
+</html>

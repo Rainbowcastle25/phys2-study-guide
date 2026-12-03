@@ -89,7 +89,7 @@ topics: [
   ]
 },
 // ---------------------------------------------------------------- 2
-{ id: 'potential', title: 'Electric potential & potential energy', district: 'Volta Springs', ev: 10,
+{ id: 'potential', title: 'Electric potential & potential energy', district: 'Volta Springs', ev: 10, sim: 'charges.html',
   summary: [
     'The electric force is conservative, so it has a potential energy U. Work done by the field: W = −ΔU.',
     'Potential <b>V = U/q<sub>0</sub></b> is potential energy per unit charge (volts = J/C). It is a <b>scalar</b>, so potentials of several charges just add, with sign.',

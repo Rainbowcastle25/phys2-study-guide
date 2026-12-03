@@ -234,15 +234,15 @@
   };
   // |E| against distance, for the graph question (R in cm)
   const CURVES = {
-    inv2: { f: r => 1 / (r * r), d: 'Falls off as 1/r² everywhere, like any point charge.' },
-    inv1: { f: r => 1 / r, d: 'Falls off as 1/r, slower than a point charge.' },
-    flat: { f: () => 1, d: 'The same at every distance: the field of a huge flat sheet does not fall off.' },
-    lin: { f: r => r, d: 'Grows steadily with distance.' },
-    ball: { f: (r, R) => r < R ? r / R ** 3 : 1 / (r * r), R: true, d: 'Rises linearly inside (E ∝ r), peaks at R, then falls as 1/r².' },
-    shell: { f: (r, R) => r < R ? 0 : 1 / (r * r), R: true, jump: true, d: 'Zero inside the metal, jumps up at R, then falls as 1/r².' },
-    rod: { f: (r, R) => r < R ? r / (R * R) : 1 / r, R: true, d: 'Rises linearly inside (E ∝ r), peaks at R, then falls as 1/r.' },
-    tube: { f: (r, R) => r < R ? 0 : 1 / r, R: true, jump: true, d: 'Zero inside the metal, jumps up at R, then falls as 1/r.' },
-    linflat: { f: (r, R) => r < R ? r / R : 1, R: true, d: 'Rises inside, then stays flat outside.' }
+    inv2: { f: r => 1 / (r * r), a: 'Falls off steeply, like 1 over r squared.', d: 'Falls off as 1/r² everywhere, like any point charge.' },
+    inv1: { f: r => 1 / r, a: 'Falls off gently, like 1 over r.', d: 'Falls off as 1/r, slower than a point charge.' },
+    flat: { f: () => 1, a: 'A flat line: the same at every distance.', d: 'The same at every distance: the field of a huge flat sheet does not fall off.' },
+    lin: { f: r => r, a: 'A straight line rising from zero.', d: 'Grows steadily with distance.' },
+    ball: { f: (r, R) => r < R ? r / R ** 3 : 1 / (r * r), R: true, a: 'Rises in a straight line up to R, then falls like 1 over r squared.', d: 'Rises linearly inside (E ∝ r), peaks at R, then falls as 1/r².' },
+    shell: { f: (r, R) => r < R ? 0 : 1 / (r * r), R: true, jump: true, a: 'Zero up to R, jumps up at R, then falls like 1 over r squared.', d: 'Zero inside the metal, jumps up at R, then falls as 1/r².' },
+    rod: { f: (r, R) => r < R ? r / (R * R) : 1 / r, R: true, a: 'Rises in a straight line up to R, then falls like 1 over r.', d: 'Rises linearly inside (E ∝ r), peaks at R, then falls as 1/r.' },
+    tube: { f: (r, R) => r < R ? 0 : 1 / r, R: true, jump: true, a: 'Zero up to R, jumps up at R, then falls like 1 over r.', d: 'Zero inside the metal, jumps up at R, then falls as 1/r.' },
+    linflat: { f: (r, R) => r < R ? r / R : 1, R: true, a: 'Rises up to R, then stays flat.', d: 'Rises inside, then stays flat outside.' }
   };
   const CURVE_SET = {
     point: ['inv2', 'inv1', 'flat', 'lin'], ball: ['ball', 'shell', 'inv2', 'linflat'], shell: ['shell', 'ball', 'inv2', 'linflat'],
@@ -259,7 +259,7 @@
     const ymax = Math.max(...pts.filter(([r]) => r >= 4).map(p => p[1])) * 1.15 || 1;
     const Y = v => pt + (H - pt - pb) * (1 - v / ymax);
     const segs = (c.jump ? [pts.filter(([r]) => r < R), pts.filter(([r]) => r >= R)] : [pts]).map(g => g.filter(p => p[1] <= ymax));
-    let o = `<svg class="mini" viewBox="0 0 ${W} ${H}" role="img" aria-label="${c.d}"><path class="c-ax" d="M${pl} ${pt}V${H - pb}H${W - 2}"/>`;
+    let o = `<svg class="mini" viewBox="0 0 ${W} ${H}" role="img" aria-label="${c.a}"><path class="c-ax" d="M${pl} ${pt}V${H - pb}H${W - 2}"/>`;
     if (c.R) o += `<path class="c-R" d="M${X(R)} ${pt}V${H - pb}"/><text class="c-t it" x="${X(R) - 4}" y="${H - 2}">R</text>`;
     o += segs.filter(g => g.length).map(g => `<path class="c-line" d="${g.map(([r, v], k) => `${k ? 'L' : 'M'}${X(r).toFixed(1)} ${Y(v).toFixed(1)}`).join('')}"/>`).join('');
     o += `<text class="c-t it" x="${W - 10}" y="${H - 2}">${lx}</text><text class="c-t it" x="0" y="${pt + 8}">E</text></svg>`;
@@ -281,7 +281,7 @@
     const sk = m.surf, others = sk.startsWith('pill') ? ['sphere', 'cyl', 'patch'] : ['sphere', 'cyl', 'pill', 'cube'].filter(x => x !== sk);
     qs.push({ id: 'surf', label: 'Surface', ask: 'Which Gaussian surface should you use?',
       opts: opts([SURFS[sk], ...others.map(x => SURFS[x])], rng), ans: s.surf, why: SURF_WHY[sk] });
-    qs.push({ id: 'flux', label: 'Flux', ask: `What is the flux ∮<b>E</b>·d<b>A</b> through that surface?`,
+    qs.push({ id: 'flux', label: 'Flux', ask: `Written in terms of the unknown ${i('E')}, what does ∮<b>E</b>·d<b>A</b> reduce to on that surface?`,
       opts: opts(FLUX_SET[sk], rng), ans: `∮<b>E</b>·d<b>A</b> = ${FLUX_SET[sk][0]}`, why: FLUX_WHY[sk] });
     const enc = ENC_SET[key](inn);
     qs.push({ id: 'enc', label: qenc, ask: `How much charge is inside the surface (${qenc})?`,
@@ -298,10 +298,11 @@
       opts: opts(set.map(n => `${i('E')} = ${F[n].h}`), rng), ans: `${i('E')} = ${F[set[0]].h}`,
       why: `${s.flux} = ${frac(enc[0], e0)} &nbsp;⇒&nbsp; ${i('E')} = ${F[set[0]].h}` });
     const Q = Math.abs(q) * nC, Rm = R * cm, rm = r * cm, E = Math.abs(res.E);
-    if (E > 0) {
+    {
       // wrong formulas, plus the classic slips: lengths left in cm, a factor of 2, a power of 10
       const slip = { sphere: 1e4, cyl: 1e2 }[m.surf] || 2;
       const cand = [...set.slice(1).map(n => F[n].v(Q, Rm, rm)), E * slip, E / 2, E * 2, E * 10, E / 10];
+      if (E === 0) cand.push(...['kr2', 'kR2', 'l1', 'lR'].map(n => F[n].v(Q, Rm, rm)));
       const vals = [E];
       for (const v of cand) if (v > 0 && vals.every(w => Math.abs(v - w) > 0.08 * Math.max(v, w))) { if (vals.length < 4) vals.push(v); }
       const unitSI = { sphere: 'C', cyl: 'C/m', pill: 'C/m²', pillc: 'C/m²' }[m.surf];
@@ -309,7 +310,7 @@
         `, ${m.sym === 'q' || m.sym === 'Q' ? i(m.sym) : m.sym} = ${fmt(Math.sign(q) * Q)} ${unitSI}`;
       qs.push({ id: 'Ev', label: `|${i('E')}|`, ask: `What is the size of ${i('E')} at P?`,
         opts: opts(vals.map(v => `${fmt(v)} N/C`), rng), ans: `|${i('E')}| = <b>${fmt(E)}</b> N/C`,
-        why: `Work in SI units (cm → m): ${given}. Then ${i('E')} = ${F[set[0]].h} = ${fmt(res.E)} N/C, so |${i('E')}| = ${fmt(E)} N/C.` });
+        why: E === 0 ? `Inside the metal ${qenc} = 0, so ${i('E')} = 0 N/C no matter what the numbers are.` : `Work in SI units (cm → m): ${given}. Then ${i('E')} = ${F[set[0]].h} = ${fmt(res.E)} N/C, so |${i('E')}| = ${fmt(E)} N/C.` });
     }
     const cs = CURVE_SET[key];
     qs.push({ id: 'graph', label: 'Graph', ask: `Which graph shows |${i('E')}| against ${i(lx)}?`,

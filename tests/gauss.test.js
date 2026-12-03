@@ -48,7 +48,7 @@ for (const key of Object.keys(G.MODELS)) {
     if ((key === 'shell' || key === 'tube') && r === R) continue;
     const qs = G.quiz(key, q, R, r, rng), s = G.solve(key, q, R, r);
     const ids = qs.map(x => x.id);
-    assert.deepStrictEqual(ids, ['sym', 'surf', 'flux', 'enc', 'dir', 'Ef', ...(s.E ? ['Ev'] : []), 'graph'], `${key} order`);
+    assert.deepStrictEqual(ids, ['sym', 'surf', 'flux', 'enc', 'dir', 'Ef', 'Ev', 'graph'], `${key} order`);
     for (const x of qs) {
       assert.strictEqual(x.opts.length, 4, `${key} ${x.id} four options`);
       assert.strictEqual(x.opts.filter(o => o.ok).length, 1, `${key} ${x.id} one right answer`);
@@ -57,7 +57,7 @@ for (const key of Object.keys(G.MODELS)) {
     }
     const dir = qs.find(x => x.id === 'dir').opts.find(o => o.ok).h;
     assert(s.E === 0 ? /= 0/.test(dir) : s.E > 0 ? /outward/.test(dir) : /inward/.test(dir), `${key} direction`);
-    if (s.E) assert(qs.find(x => x.id === 'Ev').opts.find(o => o.ok).h.startsWith(G.fmt(Math.abs(s.E))), `${key} value`);
+    assert(qs.find(x => x.id === 'Ev').opts.find(o => o.ok).h.startsWith(G.fmt(Math.abs(s.E)) + ' '), `${key} value`);
     assert(!/undefined|NaN/.test(G.problem(key, q, R, r)), `${key} problem text`);
   }
 }

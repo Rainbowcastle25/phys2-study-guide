@@ -13,6 +13,8 @@ deployed from `main`).
   problem-solving plan, constants, contributions.
 - `guide.html`: concept map plus all 11 topics, each with a summary, key
   equations, a worked example, common traps, a memory aid and key terms.
+- `youtube.html`: video references by topic, practice problems with revealable
+  worked solutions, and review notes.
 - `formulas.html`: printable formula sheet.
 - `flashcards.html`: flip cards with a topic filter and Got it / Again.
 - `practice.html`: multiple-choice and true/false fact-checks with
@@ -95,6 +97,9 @@ in `js/data.js`. Mock Exam uses the same topic list and draws its randomized
 problems from `js/exam-problems.js`. Add each new Practice question to a
 topic's `questions` (multiple choice, `a` = index of the right option) or
 `claims` (true/false) and it appears in Practice and in the election.
+
+Edit the supplemental videos, practice problems, and review notes directly in
+`youtube.html`.
 
 Each worked example's `steps` is a list of `[math, why]` pairs: the math line
 and a short muted caption under it. The sketch beside each example lives in

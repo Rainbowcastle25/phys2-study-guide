@@ -68,6 +68,8 @@
 }
 
 .youtube-topic .videos {
+  --thumbnail-width: clamp(96px, 16vw, 160px);
+  --video-gap: 12px;
   margin: 0 0 var(--space-3);
   padding: 0;
   border-top: 1px solid var(--line);
@@ -79,23 +81,28 @@
 }
 
 .video {
-  display: flex;
+  display: grid;
+  grid-template-columns: var(--thumbnail-width) minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
-  min-height: 58px;
+  gap: var(--video-gap);
   padding: var(--space-2) 0;
   color: var(--ink);
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
-.video .ic,
+.video-thumbnail {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--grid);
+}
+
 .video:hover .video-title,
 .video:focus-visible .video-title {
   color: var(--structure);
-}
-
-.video:hover .video-title,
-.video:focus-visible .video-title {
   text-decoration: underline;
 }
 
@@ -109,7 +116,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--space-3);
-  padding-left: 32px;
+  padding-left: calc(var(--thumbnail-width) + var(--video-gap));
   color: var(--muted);
   font-size: 14px;
 }

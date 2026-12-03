@@ -69,8 +69,11 @@ deployed from `main`).
 Each simulator has a **Quiz** button and supports opening directly with
 `?quiz=1`. Quiz mode presents a word problem, reveals the corresponding
 diagram details or readouts after each answer, and offers a fresh problem at
-the end. In Point charges, the problem gives the horizontal and vertical
-separations for finding the distance.
+the end. Answers collect in a running answer sheet, each answer shows its worked
+line, and A–D (or 1–4) pick an option and Enter moves on. In Point charges, the
+problem gives the horizontal and vertical separations for finding the distance,
+and the quiz asks for directions as well as magnitudes: θ of the first source's
+field, θ of the net field and θ of the force on q₀, picked from compass arrows.
 
 ## Editing content
 

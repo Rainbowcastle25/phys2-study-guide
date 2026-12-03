@@ -303,7 +303,7 @@
       curves: ['sq', 'ball', 'inv2', 'shell']
     },
     sd: {
-      rho: x => `${r0}(1 − ${frac(x, Ri)})`, desc: 'is largest at the center and falls to zero at the surface',
+      rho: x => `${r0}(1 − ${frac(x, Ri)})`, desc: 'has its largest magnitude at the center and falls to zero at the surface',
       enc: inn => inn ? [`4π${r0}(${frac(ri + '³', '3')} − ${frac(ri + '⁴', '4' + Ri)})`, `${f43}π${ri}³·${r0}(1 − ${frac(ri, Ri)})`, `4π${r0}(${ri}³ − ${frac(ri + '⁴', Ri)})`, frac(`π${r0}${Ri}³`, '3')]
         : [frac(`π${r0}${Ri}³`, '3'), `4π${r0}(${frac(ri + '³', '3')} − ${frac(ri + '⁴', '4' + Ri)})`, `${f43}π${r0}${Ri}³`, `4π${r0}${Ri}³`],
       work: inn => inn ? `4π${r0}∫<sub>0</sub><sup>${ri}</sup>(${i('r′')}² − ${frac(i('r′') + '³', Ri)})d${i('r′')} = 4π${r0}(${frac(ri + '³', '3')} − ${frac(ri + '⁴', '4' + Ri)})`
@@ -338,10 +338,10 @@
     }
   };
   Object.assign(CURVES, {
-    sq: { f: (r, R) => r < R ? r * r / R ** 4 : 1 / (r * r), R: true, a: 'Curves upward like r squared up to R, then falls like 1 over r squared.', d: 'Inside, E ∝ r² (curving up), then 1/r² outside.' },
-    hump: { f: (r, R) => r < R ? r / 3 - r * r / (4 * R) : R ** 3 / (12 * r * r), R: true, a: 'Rises, peaks before R, dips a little, then falls like 1 over r squared.', d: 'Inside, E = (ρ₀/ε₀)(r/3 − r²/4R): it rises, peaks at r = 2R/3, then falls; outside 1/r².' },
-    flatin: { f: (r, R) => r < R ? 1 / (R * R) : 1 / (r * r), R: true, a: 'Flat up to R, then falls like 1 over r squared.', d: 'Inside, E = A/2ε₀ is the same everywhere; outside it falls as 1/r².' },
-    sqcyl: { f: (r, R) => r < R ? r * r / R ** 3 : 1 / r, R: true, a: 'Curves upward like r squared up to R, then falls like 1 over r.', d: 'Inside, E ∝ r² (curving up), then 1/r outside.' }
+    sq: { f: (r, R) => r < R ? r * r / R ** 4 : 1 / (r * r), R: true, a: 'Curves upward like r squared up to R, then falls like 1 over r squared.', d: 'Inside, |E| ∝ r² (curving up), then 1/r² outside.' },
+    hump: { f: (r, R) => r < R ? r / 3 - r * r / (4 * R) : R ** 3 / (12 * r * r), R: true, a: 'Rises, peaks before R, dips a little, then falls like 1 over r squared.', d: 'Inside, |E| = (|ρ₀|/ε₀)(r/3 − r²/4R): it rises, peaks at r = 2R/3, then falls a little; outside 1/r².' },
+    flatin: { f: (r, R) => r < R ? 1 / (R * R) : 1 / (r * r), R: true, a: 'Flat up to R, then falls like 1 over r squared.', d: 'Inside (0 < r < R), |E| = |A|/2ε₀ is the same at every r; outside it falls as 1/r².' },
+    sqcyl: { f: (r, R) => r < R ? r * r / R ** 3 : 1 / r, R: true, a: 'Curves upward like r squared up to R, then falls like 1 over r.', d: 'Inside, |E| ∝ r² (curving up), then 1/r outside.' }
   });
 
   // The questions for one problem. Each: { id, label, ask, opts: [{ h, ok }], ans, why }.
@@ -431,15 +431,19 @@
 
   const st = { shape: 'sphere', mat: 'ins', key: 'ball', q: 4, R: 10, r: 14, hide: false, shown: 0, quiz: false, hard: false, qz: null };
   try {
-    st.hard = /[?&]hard=1/.test(location.search) || localStorage.getItem('gaussHard') === '1';
-    st.quiz = st.hard || /[?&]quiz=1/.test(location.search) || localStorage.getItem('gaussQuiz') === '1';
+    const urlHard = /[?&]hard=1/.test(location.search);
+    st.quiz = urlHard || /[?&]quiz=1/.test(location.search) || localStorage.getItem('gaussQuiz') === '1';
+    st.hard = urlHard || (st.quiz && localStorage.getItem('gaussHard') === '1');
   } catch (e) { /* storage blocked */ }
-  // where the charge sits: radius holding fraction f of the total (for drawing the signs)
+  // where to draw signs in the flat picture: the distance holding fraction f of the charge in the
+  // drawn slice, weighting ρ by 2πx (a sphere's disk) or by 1 (a cylinder's side view)
+  const RHO = { sr: x => x, sd: x => 1 - x, sa: x => 1 / Math.max(x, 0.02), cr: x => x };
   const chargeRadius = (key, R, f) => {
-    const tot = solve(key, 1, R, R + 1e-6).enc;
-    let lo = 0, hi = R;
-    for (let n = 0; n < 30; n++) { const mid = (lo + hi) / 2; (solve(key, 1, R, Math.max(mid, 1e-6)).enc / tot < f ? lo = mid : hi = mid); }
-    return lo;
+    const n = 400, w = x => RHO[key](x) * (MODELS[key].surf === 'sphere' ? x : 1);
+    let tot = 0; for (let k = 0; k < n; k++) tot += w((k + 0.5) / n);
+    let acc = 0;
+    for (let k = 0; k < n; k++) { acc += w((k + 0.5) / n); if (acc >= f * tot) return R * (k + 1) / n; }
+    return R;
   };
   // Quiz mode hides each part of the drawing until its question is answered.
   const seen = id => {

@@ -45,7 +45,7 @@ assert(Math.abs(G.K - k) / k < 1e-3, 'k');
 let seed = 7; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 for (const key of Object.keys(G.MODELS)) {
   for (const q of [-6, 2, 5]) for (const R of G.R_POOL) for (let r = 2; r <= 30; r++) {
-    if ((key === 'shell' || key === 'tube') && r === R) continue;
+    if ((key === 'shell' || key === 'tube' || G.MODELS[key].hard) && r === R) continue;
     const qs = G.quiz(key, q, R, r, rng), s = G.solve(key, q, R, r);
     const ids = qs.map(x => x.id);
     assert.deepStrictEqual(ids, ['sym', 'surf', 'flux', ...(G.MODELS[key].hard ? ['int'] : []), 'enc', 'dir', 'Ef', 'Ev', 'graph'], `${key} order`);

@@ -18,8 +18,14 @@
     rod: { name: 'Insulating cylinder', surf: 'cyl', sym: 'λ', unit: 'nC/m', hasR: true, pool: [1, 2, 3, 4, 5, 6] },
     tube: { name: 'Conducting cylinder', surf: 'cyl', sym: 'λ', unit: 'nC/m', hasR: true, pool: [1, 2, 3, 4, 5, 6] },
     sheet: { name: 'Insulating sheet', surf: 'pill', sym: 'σ', unit: 'nC/m²', pool: [1, 2, 3, 4, 5, 8] },
-    cond: { name: 'Conductor surface', surf: 'pillc', sym: 'σ', unit: 'nC/m²', pool: [1, 2, 3, 4, 5, 8] }
+    cond: { name: 'Conductor surface', surf: 'pillc', sym: 'σ', unit: 'nC/m²', pool: [1, 2, 3, 4, 5, 8] },
+    // hard mode: nonuniform charge density, Q_enc needs an integral
+    sr: { name: 'Sphere, ρ = ρ₀r/R', surf: 'sphere', sym: 'ρ<sub>0</sub>', unit: 'μC/m³', hasR: true, hard: true, scale: 1e-6, pool: [1, 2, 3, 4, 5] },
+    sd: { name: 'Sphere, ρ = ρ₀(1 − r/R)', surf: 'sphere', sym: 'ρ<sub>0</sub>', unit: 'μC/m³', hasR: true, hard: true, scale: 1e-6, pool: [1, 2, 3, 4, 5] },
+    sa: { name: 'Sphere, ρ = A/r', surf: 'sphere', sym: 'A', unit: 'nC/m²', hasR: true, hard: true, scale: 1e-9, pool: [2, 4, 5, 8, 10] },
+    cr: { name: 'Cylinder, ρ = ρ₀r/R', surf: 'cyl', sym: 'ρ<sub>0</sub>', unit: 'μC/m³', hasR: true, hard: true, scale: 1e-6, pool: [1, 2, 3, 4, 5] }
   };
+  const HARD_KEYS = Object.keys(MODELS).filter(k => MODELS[k].hard);
   const R_POOL = [6, 8, 10, 12, 15];
   // What the page offers: a shape, and for some shapes a material.
   // Insulator: charge spread through the volume. Conductor: all of it on the
@@ -35,7 +41,7 @@
   // q: signed charge (nC, nC/m or nC/m²); R, r in cm.
   // Returns enc (C, C/m or C/m² of the surface), E (signed outward component, N/C).
   function solve(key, q, R, r) {
-    const Q = q * nC, Rm = R * cm, rm = r * cm;
+    const Q = q * (MODELS[key].scale || nC), Rm = R * cm, rm = r * cm;
     const inside = !!MODELS[key].hasR && r < R;
     let enc, E;
     switch (key) {
@@ -47,6 +53,11 @@
       case 'tube': enc = inside ? 0 : Q; E = enc / (2 * Math.PI * EPS0 * rm); break;
       case 'sheet': enc = Q; E = Q / (2 * EPS0); break;
       case 'cond': enc = Q; E = Q / EPS0; break;
+      // Q here is ρ₀ (C/m³) or A (C/m²); enc integrates ρ over the enclosed volume
+      case 'sr': enc = inside ? Math.PI * Q * rm ** 4 / Rm : Math.PI * Q * Rm ** 3; E = K * enc / (rm * rm); break;
+      case 'sd': { const x = inside ? rm : Rm; enc = 4 * Math.PI * Q * (x ** 3 / 3 - x ** 4 / (4 * Rm)); E = K * enc / (rm * rm); break; }
+      case 'sa': enc = 2 * Math.PI * Q * (inside ? rm * rm : Rm * Rm); E = K * enc / (rm * rm); break;
+      case 'cr': enc = 2 * Math.PI * Q * (inside ? rm ** 3 / (3 * Rm) : Rm * Rm / 3); E = enc / (2 * Math.PI * EPS0 * rm); break;
       default: throw new Error('unknown model ' + key);
     }
     return { inside, enc, E };
@@ -100,7 +111,8 @@
     rod: inn => inn ? `λ${i('L')} ${frac(i('r') + '²', i('R') + '²')}` : `λ${i('L')}`,
     tube: inn => inn ? '0' : `λ${i('L')}`,
     sheet: () => `σ${i('A')}`,
-    cond: () => `σ${i('A')}`
+    cond: () => `σ${i('A')}`,
+    sr: inn => HARD.sr.enc(inn)[0], sd: inn => HARD.sd.enc(inn)[0], sa: inn => HARD.sa.enc(inn)[0], cr: inn => HARD.cr.enc(inn)[0]
   };
   const RESULT = {
     point: () => frac(i('q'), `4π${e0}${i('r')}²`),
@@ -110,7 +122,8 @@
     rod: inn => inn ? frac(`λ${i('r')}`, `2π${e0}${i('R')}²`) : frac('λ', `2π${e0}${i('r')}`),
     tube: inn => inn ? '0' : frac('λ', `2π${e0}${i('r')}`),
     sheet: () => frac('σ', `2${e0}`),
-    cond: () => frac('σ', e0)
+    cond: () => frac('σ', e0),
+    sr: inn => HARD.sr.E(inn)[0][0], sd: inn => HARD.sd.E(inn)[0][0], sa: inn => HARD.sa.E(inn)[0][0], cr: inn => HARD.cr.E(inn)[0][0]
   };
 
   function steps(key, res) {
@@ -140,6 +153,10 @@
       rod: `A very long solid insulating cylinder of radius ${i('R')} = ${R} cm has charge spread evenly through its volume, λ = ${v} nC per meter of length. Find the electric field at ${P}, ${r} cm from the axis.`,
       tube: `A very long conducting cylinder of radius ${i('R')} = ${R} cm carries a net charge λ = ${v} nC per meter of length and is in electrostatic equilibrium. Find the electric field at ${P}, ${r} cm from the axis.`,
       sheet: `A very large, thin nonconducting sheet carries a uniform surface charge density σ = ${v} nC/m². Find the electric field at ${P}, ${r} cm from the sheet.`,
+      sr: `A solid nonconducting sphere of radius ${i('R')} = ${R} cm has a charge density that ${HARD.sr.desc}: ρ(${i('r')}) = ${HARD.sr.rho(i('r'))}, with ${r0} = ${v}&nbsp;μC/m³. Find the electric field at ${P}, ${r} cm from the center.`,
+      sd: `A solid nonconducting sphere of radius ${i('R')} = ${R} cm has a charge density that ${HARD.sd.desc}: ρ(${i('r')}) = ${HARD.sd.rho(i('r'))}, with ${r0} = ${v}&nbsp;μC/m³. Find the electric field at ${P}, ${r} cm from the center.`,
+      sa: `A solid nonconducting sphere of radius ${i('R')} = ${R} cm has a charge density that ${HARD.sa.desc}: ρ(${i('r')}) = ${HARD.sa.rho(i('r'))}, with ${Ai} = ${v}&nbsp;nC/m². Find the electric field at ${P}, ${r} cm from the center.`,
+      cr: `A very long solid nonconducting cylinder of radius ${i('R')} = ${R} cm has a charge density that ${HARD.cr.desc}: ρ(${i('r')}) = ${HARD.cr.rho(i('r'))}, with ${r0} = ${v}&nbsp;μC/m³. Find the electric field at ${P}, ${r} cm from the axis.`,
       cond: `A large, thick conducting plate has a uniform surface charge density σ = ${v} nC/m² on its flat face. Find the electric field at ${P}, ${r} cm outside that face.`
     }[key];
   }
@@ -269,6 +286,64 @@
   // options: correct first in `list`; returned shuffled, each { h, ok }
   const opts = (list, rng) => shuffle(list.map((h, n) => ({ h, ok: n === 0 })), rng);
 
+  // ---- hard mode tables: ρ(r), Q_enc choices and E choices, correct first ----
+  // E entries: [html, v(ρ₀ or A in SI, R m, r m)]
+  const r0 = 'ρ<sub>0</sub>', ri = i('r'), Ri = i('R'), Li = i('L'), Ai = i('A'), f43 = frac('4', '3');
+  const HARD = {
+    sr: {
+      rho: x => `${r0}${frac(x, Ri)}`, desc: 'grows in proportion to the distance from the center',
+      enc: inn => inn ? [frac(`π${r0}${ri}⁴`, Ri), frac(`4π${r0}${ri}⁴`, `3${Ri}`), frac(`4π${r0}${ri}⁴`, Ri), `π${r0}${Ri}³`]
+        : [`π${r0}${Ri}³`, frac(`π${r0}${ri}⁴`, Ri), `${f43}π${r0}${Ri}³`, `4π${r0}${Ri}³`],
+      work: inn => inn ? `${frac(`4π${r0}`, Ri)}∫<sub>0</sub><sup>${ri}</sup>${i('r′')}³d${i('r′')} = ${frac(`4π${r0}`, Ri)}·${frac(ri + '⁴', '4')} = ${frac(`π${r0}${ri}⁴`, Ri)}`
+        : `${frac(`4π${r0}`, Ri)}·${frac(Ri + '⁴', '4')} = π${r0}${Ri}³`,
+      E: inn => inn ? [[frac(`${r0}${ri}²`, `4${e0}${Ri}`), (p, R, r) => p * r * r / (4 * EPS0 * R)], [frac(`${r0}${ri}²`, `3${e0}${Ri}`), (p, R, r) => p * r * r / (3 * EPS0 * R)],
+        [frac(`${r0}${ri}`, `3${e0}`), (p, R, r) => p * r / (3 * EPS0)], [frac(`${r0}${Ri}³`, `4${e0}${ri}²`), (p, R, r) => p * R ** 3 / (4 * EPS0 * r * r)]]
+        : [[frac(`${r0}${Ri}³`, `4${e0}${ri}²`), (p, R, r) => p * R ** 3 / (4 * EPS0 * r * r)], [frac(`${r0}${ri}²`, `4${e0}${Ri}`), (p, R, r) => p * r * r / (4 * EPS0 * R)],
+          [frac(`${r0}${Ri}³`, `3${e0}${ri}²`), (p, R, r) => p * R ** 3 / (3 * EPS0 * r * r)], [frac(`${r0}${Ri}`, `4${e0}`), (p, R) => p * R / (4 * EPS0)]],
+      curves: ['sq', 'ball', 'inv2', 'shell']
+    },
+    sd: {
+      rho: x => `${r0}(1 − ${frac(x, Ri)})`, desc: 'is largest at the center and falls to zero at the surface',
+      enc: inn => inn ? [`4π${r0}(${frac(ri + '³', '3')} − ${frac(ri + '⁴', '4' + Ri)})`, `${f43}π${ri}³·${r0}(1 − ${frac(ri, Ri)})`, `4π${r0}(${ri}³ − ${frac(ri + '⁴', Ri)})`, frac(`π${r0}${Ri}³`, '3')]
+        : [frac(`π${r0}${Ri}³`, '3'), `4π${r0}(${frac(ri + '³', '3')} − ${frac(ri + '⁴', '4' + Ri)})`, `${f43}π${r0}${Ri}³`, `4π${r0}${Ri}³`],
+      work: inn => inn ? `4π${r0}∫<sub>0</sub><sup>${ri}</sup>(${i('r′')}² − ${frac(i('r′') + '³', Ri)})d${i('r′')} = 4π${r0}(${frac(ri + '³', '3')} − ${frac(ri + '⁴', '4' + Ri)})`
+        : `4π${r0}(${frac(Ri + '³', '3')} − ${frac(Ri + '³', '4')}) = ${frac(`π${r0}${Ri}³`, '3')}`,
+      E: inn => inn ? [[`${frac(r0, e0)}(${frac(ri, '3')} − ${frac(ri + '²', '4' + Ri)})`, (p, R, r) => p / EPS0 * (r / 3 - r * r / (4 * R))],
+        [`${frac(r0 + ri, '3' + e0)}(1 − ${frac(ri, Ri)})`, (p, R, r) => p * r / (3 * EPS0) * (1 - r / R)], [frac(r0 + ri, '3' + e0), (p, R, r) => p * r / (3 * EPS0)],
+        [frac(r0 + Ri + '³', '12' + e0 + ri + '²'), (p, R, r) => p * R ** 3 / (12 * EPS0 * r * r)]]
+        : [[frac(r0 + Ri + '³', '12' + e0 + ri + '²'), (p, R, r) => p * R ** 3 / (12 * EPS0 * r * r)], [frac(r0 + Ri + '³', '3' + e0 + ri + '²'), (p, R, r) => p * R ** 3 / (3 * EPS0 * r * r)],
+          [`${frac(r0, e0)}(${frac(ri, '3')} − ${frac(ri + '²', '4' + Ri)})`, (p, R, r) => p / EPS0 * (r / 3 - r * r / (4 * R))], [frac(r0 + Ri + '³', '4' + e0 + ri + '²'), (p, R, r) => p * R ** 3 / (4 * EPS0 * r * r)]],
+      curves: ['hump', 'ball', 'inv2', 'flatin']
+    },
+    sa: {
+      rho: x => frac(Ai, x), desc: 'falls off as 1/r from the center',
+      enc: inn => inn ? [`2π${Ai}${ri}²`, `${f43}π${Ai}${ri}²`, `4π${Ai}${ri}²`, `2π${Ai}${Ri}²`]
+        : [`2π${Ai}${Ri}²`, `2π${Ai}${ri}²`, `4π${Ai}${Ri}²`, `${f43}π${Ai}${Ri}²`],
+      work: inn => inn ? `4π${Ai}∫<sub>0</sub><sup>${ri}</sup>${i('r′')}d${i('r′')} = 4π${Ai}·${frac(ri + '²', '2')} = 2π${Ai}${ri}²` : `4π${Ai}·${frac(Ri + '²', '2')} = 2π${Ai}${Ri}²`,
+      E: inn => inn ? [[frac(Ai, '2' + e0), p => p / (2 * EPS0)], [frac(Ai, e0), p => p / EPS0], [frac(Ai, '3' + e0), p => p / (3 * EPS0)], [frac(Ai, `4π${e0}${ri}`), (p, R, r) => p / (4 * Math.PI * EPS0 * r)]]
+        : [[frac(Ai + Ri + '²', '2' + e0 + ri + '²'), (p, R, r) => p * R * R / (2 * EPS0 * r * r)], [frac(Ai, '2' + e0), p => p / (2 * EPS0)],
+          [frac(Ai + Ri + '²', '3' + e0 + ri + '²'), (p, R, r) => p * R * R / (3 * EPS0 * r * r)], [frac(Ai + Ri, '2' + e0 + ri), (p, R, r) => p * R / (2 * EPS0 * r)]],
+      curves: ['flatin', 'ball', 'inv2', 'flat']
+    },
+    cr: {
+      rho: x => `${r0}${frac(x, Ri)}`, desc: 'grows in proportion to the distance from the axis',
+      enc: inn => inn ? [frac(`2π${r0}${Li}${ri}³`, `3${Ri}`), frac(`π${r0}${Li}${ri}³`, Ri), frac(`2π${r0}${Li}${ri}³`, Ri), frac(`2π${r0}${Li}${Ri}²`, '3')]
+        : [frac(`2π${r0}${Li}${Ri}²`, '3'), frac(`2π${r0}${Li}${ri}³`, `3${Ri}`), `π${r0}${Li}${Ri}²`, `2π${r0}${Li}${Ri}²`],
+      work: inn => inn ? `${frac(`2π${r0}${Li}`, Ri)}∫<sub>0</sub><sup>${ri}</sup>${i('r′')}²d${i('r′')} = ${frac(`2π${r0}${Li}${ri}³`, `3${Ri}`)}` : `${frac(`2π${r0}${Li}`, Ri)}·${frac(Ri + '³', '3')} = ${frac(`2π${r0}${Li}${Ri}²`, '3')}`,
+      E: inn => inn ? [[frac(r0 + ri + '²', '3' + e0 + Ri), (p, R, r) => p * r * r / (3 * EPS0 * R)], [frac(r0 + ri + '²', '2' + e0 + Ri), (p, R, r) => p * r * r / (2 * EPS0 * R)],
+        [frac(r0 + ri, '2' + e0), (p, R, r) => p * r / (2 * EPS0)], [frac(r0 + Ri + '²', '3' + e0 + ri), (p, R, r) => p * R * R / (3 * EPS0 * r)]]
+        : [[frac(r0 + Ri + '²', '3' + e0 + ri), (p, R, r) => p * R * R / (3 * EPS0 * r)], [frac(r0 + Ri + '²', '2' + e0 + ri), (p, R, r) => p * R * R / (2 * EPS0 * r)],
+          [frac(r0 + ri + '²', '3' + e0 + Ri), (p, R, r) => p * r * r / (3 * EPS0 * R)], [frac(r0 + Ri + '³', '3' + e0 + ri + '²'), (p, R, r) => p * R ** 3 / (3 * EPS0 * r * r)]],
+      curves: ['sqcyl', 'rod', 'inv1', 'tube']
+    }
+  };
+  Object.assign(CURVES, {
+    sq: { f: (r, R) => r < R ? r * r / R ** 4 : 1 / (r * r), R: true, a: 'Curves upward like r squared up to R, then falls like 1 over r squared.', d: 'Inside, E ∝ r² (curving up), then 1/r² outside.' },
+    hump: { f: (r, R) => r < R ? r / 3 - r * r / (4 * R) : R ** 3 / (12 * r * r), R: true, a: 'Rises, peaks before R, dips a little, then falls like 1 over r squared.', d: 'Inside, E = (ρ₀/ε₀)(r/3 − r²/4R): it rises, peaks at r = 2R/3, then falls; outside 1/r².' },
+    flatin: { f: (r, R) => r < R ? 1 / (R * R) : 1 / (r * r), R: true, a: 'Flat up to R, then falls like 1 over r squared.', d: 'Inside, E = A/2ε₀ is the same everywhere; outside it falls as 1/r².' },
+    sqcyl: { f: (r, R) => r < R ? r * r / R ** 3 : 1 / r, R: true, a: 'Curves upward like r squared up to R, then falls like 1 over r.', d: 'Inside, E ∝ r² (curving up), then 1/r outside.' }
+  });
+
   // The questions for one problem. Each: { id, label, ask, opts: [{ h, ok }], ans, why }.
   function quiz(key, q, R, r, rng = Math.random) {
     const m = MODELS[key], res = solve(key, q, R, r), inn = res.inside, s = SURF[m.surf];
@@ -283,9 +358,22 @@
       opts: opts([SURFS[sk], ...others.map(x => SURFS[x])], rng), ans: s.surf, why: SURF_WHY[sk] });
     qs.push({ id: 'flux', label: 'Flux', ask: `Written in terms of the unknown ${i('E')}, what does ∮<b>E</b>·d<b>A</b> reduce to on that surface?`,
       opts: opts(FLUX_SET[sk], rng), ans: `∮<b>E</b>·d<b>A</b> = ${FLUX_SET[sk][0]}`, why: FLUX_WHY[sk] });
-    const enc = ENC_SET[key](inn);
+    const H = HARD[key];
+    const enc = H ? H.enc(inn) : ENC_SET[key](inn);
+    if (H) {
+      // set up the integral: thin shells of volume dV, out to r (inside) or R (outside)
+      const rp = i('r′'), sph = m.surf === 'sphere', lim = inn ? ri : Ri, wl = inn ? Ri : ri;
+      const dV = sph ? `4π${rp}²d${rp}` : `2π${rp}${Li}d${rp}`, vol = sph ? `${f43}π${lim}³` : `π${lim}²${Li}`;
+      const int = (top, body) => `∫<sub>0</sub><sup>${top}</sup> ${body}`;
+      const right = int(lim, `${H.rho(rp)} · ${dV}`);
+      qs.push({ id: 'int', label: 'Integral', ask: `ρ changes with distance. Which expression gives ${qenc}?`,
+        opts: opts([right, `${H.rho(lim)} · ${vol}`, int(lim, `${H.rho(rp)} d${rp}`), int(wl, `${H.rho(rp)} · ${dV}`)], rng),
+        ans: `${qenc} = ${right}`,
+        why: `ρ is not constant, so you can't multiply it by the volume. Add up thin ${sph ? 'shells' : 'cylindrical shells'} of volume d${i('V')} = ${dV}` +
+          (inn ? `, from the center out to the Gaussian surface at ${ri}.` : `. There is no charge past ${Ri}, so the integral stops at ${Ri}.`) });
+    }
     qs.push({ id: 'enc', label: qenc, ask: `How much charge is inside the surface (${qenc})?`,
-      opts: opts(enc, rng), ans: `${qenc} = ${enc[0]}`, why: ENC_WHY[key](inn) });
+      opts: opts(enc, rng), ans: `${qenc} = ${enc[0]}`, why: H ? `${qenc} = ${H.work(inn)}` : ENC_WHY[key](inn) });
     const dir = res.E === 0 ? 2 : res.E > 0 ? 0 : 1;
     const DIRS = ['Away from the charge (outward)', 'Toward the charge (inward)', `No field: ${i('E')} = 0`, 'Along the surface, around the charge'];
     const dirWhy = dir === 2 ? `${qenc} = 0 and by symmetry E is the same everywhere on the surface, so E = 0.`
@@ -293,35 +381,36 @@
         : 'The charge is negative and field lines end on negative charge, so E points toward it.';
     qs.push({ id: 'dir', label: 'Direction', ask: `Which way does <b>E</b> point at P?`,
       opts: opts([DIRS[dir], ...DIRS.filter((x, n) => n !== dir)], rng), ans: DIRS[dir], why: dirWhy });
-    const F = formulas(key === 'point' ? 'q' : 'Q'), set = E_SET[key](inn);
+    const F = formulas(key === 'point' ? 'q' : 'Q');
+    const eList = H ? H.E(inn).map(([h, v]) => ({ h, v })) : E_SET[key](inn).map(n => F[n]);
     qs.push({ id: 'Ef', label: `${i('E')} formula`, ask: `Solve Gauss's law for ${i('E')}. Which expression is right?`,
-      opts: opts(set.map(n => `${i('E')} = ${F[n].h}`), rng), ans: `${i('E')} = ${F[set[0]].h}`,
-      why: `${s.flux} = ${frac(enc[0], e0)} &nbsp;⇒&nbsp; ${i('E')} = ${F[set[0]].h}` });
-    const Q = Math.abs(q) * nC, Rm = R * cm, rm = r * cm, E = Math.abs(res.E);
+      opts: opts(eList.map(f => `${i('E')} = ${f.h}`), rng), ans: `${i('E')} = ${eList[0].h}`,
+      why: `${s.flux} = ${frac(enc[0], e0)} &nbsp;⇒&nbsp; ${i('E')} = ${eList[0].h}` });
+    const Q = Math.abs(q) * (m.scale || nC), Rm = R * cm, rm = r * cm, E = Math.abs(res.E);
     {
       // wrong formulas, plus the classic slips: lengths left in cm, a factor of 2, a power of 10
       const slip = { sphere: 1e4, cyl: 1e2 }[m.surf] || 2;
-      const cand = [...set.slice(1).map(n => F[n].v(Q, Rm, rm)), E * slip, E / 2, E * 2, E * 10, E / 10];
+      const cand = [...eList.slice(1).map(f => f.v(Q, Rm, rm)), E * slip, E / 2, E * 2, E * 10, E / 10];
       if (E === 0) cand.push(...['kr2', 'kR2', 'l1', 'lR'].map(n => F[n].v(Q, Rm, rm)));
       const vals = [E];
       for (const v of cand) if (v > 0 && vals.every(w => Math.abs(v - w) > 0.08 * Math.max(v, w))) { if (vals.length < 4) vals.push(v); }
-      const unitSI = { sphere: 'C', cyl: 'C/m', pill: 'C/m²', pillc: 'C/m²' }[m.surf];
+      const unitSI = H ? (key === 'sa' ? 'C/m²' : 'C/m³') : { sphere: 'C', cyl: 'C/m', pill: 'C/m²', pillc: 'C/m²' }[m.surf];
       const given = `${lx} = ${+(rm).toPrecision(3)} m` + (m.hasR ? `, ${i('R')} = ${+(Rm).toPrecision(3)} m` : '') +
         `, ${m.sym === 'q' || m.sym === 'Q' ? i(m.sym) : m.sym} = ${fmt(Math.sign(q) * Q)} ${unitSI}`;
       qs.push({ id: 'Ev', label: `|${i('E')}|`, ask: `What is the size of ${i('E')} at P?`,
         opts: opts(vals.map(v => `${fmt(v)} N/C`), rng), ans: `|${i('E')}| = <b>${fmt(E)}</b> N/C`,
-        why: E === 0 ? `Inside the metal ${qenc} = 0, so ${i('E')} = 0 N/C no matter what the numbers are.` : `Work in SI units (cm → m): ${given}. Then ${i('E')} = ${F[set[0]].h} = ${fmt(res.E)} N/C, so |${i('E')}| = ${fmt(E)} N/C.` });
+        why: E === 0 ? `Inside the metal ${qenc} = 0, so ${i('E')} = 0 N/C no matter what the numbers are.` : `Work in SI units (cm → m): ${given}. Then ${i('E')} = ${eList[0].h} = ${fmt(res.E)} N/C, so |${i('E')}| = ${fmt(E)} N/C.` });
     }
-    const cs = CURVE_SET[key];
+    const cs = H ? H.curves : CURVE_SET[key];
     qs.push({ id: 'graph', label: 'Graph', ask: `Which graph shows |${i('E')}| against ${i(lx)}?`,
       opts: opts(cs.map(n => miniGraph(n, R, lx)), rng), graph: true, ans: CURVES[cs[0]].d, why: CURVES[cs[0]].d });
     return qs;
   }
 
   // a random problem: r sits clearly inside or outside R (never on it)
-  function randomProblem(shape, mat, rng = Math.random) {
+  function randomProblem(shape, mat, rng = Math.random, hardKey) {
     const pk = a => a[Math.floor(rng() * a.length)];
-    const key = SHAPES[shape][mat] || SHAPES[shape].ins, m = MODELS[key];
+    const key = hardKey || SHAPES[shape][mat] || SHAPES[shape].ins, m = MODELS[key];
     const q = pk(m.pool) * (rng() < 0.7 ? 1 : -1), R = pk(R_POOL);
     let r;
     if (m.hasR) r = rng() < 0.5 ? Math.max(2, Math.round(R * (0.3 + 0.5 * rng()))) : Math.min(30, R + 2 + Math.floor(rng() * 12));
@@ -329,7 +418,7 @@
     return { key, q, R, r };
   }
 
-  const api = { MODELS, SHAPES, R_POOL, solve, steps, fmt, EPS0, K, problem, quiz, randomProblem };
+  const api = { MODELS, SHAPES, R_POOL, solve, steps, fmt, EPS0, K, problem, quiz, randomProblem, HARD_KEYS, HARD };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (typeof document === 'undefined') return;
 
@@ -340,8 +429,18 @@
   const CX = 320, CY = 200;
   const R_MIN = 2, R_MAX = 30;
 
-  const st = { shape: 'sphere', mat: 'ins', key: 'ball', q: 4, R: 10, r: 14, hide: false, shown: 0, quiz: false, qz: null };
-  try { st.quiz = /[?&]quiz=1/.test(location.search) || localStorage.getItem('gaussQuiz') === '1'; } catch (e) { /* storage blocked */ }
+  const st = { shape: 'sphere', mat: 'ins', key: 'ball', q: 4, R: 10, r: 14, hide: false, shown: 0, quiz: false, hard: false, qz: null };
+  try {
+    st.hard = /[?&]hard=1/.test(location.search) || localStorage.getItem('gaussHard') === '1';
+    st.quiz = st.hard || /[?&]quiz=1/.test(location.search) || localStorage.getItem('gaussQuiz') === '1';
+  } catch (e) { /* storage blocked */ }
+  // where the charge sits: radius holding fraction f of the total (for drawing the signs)
+  const chargeRadius = (key, R, f) => {
+    const tot = solve(key, 1, R, R + 1e-6).enc;
+    let lo = 0, hi = R;
+    for (let n = 0; n < 30; n++) { const mid = (lo + hi) / 2; (solve(key, 1, R, Math.max(mid, 1e-6)).enc / tot < f ? lo = mid : hi = mid); }
+    return lo;
+  };
   // Quiz mode hides each part of the drawing until its question is answered.
   const seen = id => {
     if (!st.quiz || !st.qz) return true;
@@ -370,6 +469,13 @@
     let o = '';
     if (st.key === 'point') {
       o += `<circle class="g-q ${c}" cx="${CX}" cy="${CY}" r="11"/>` + `<text class="g-qs" x="${CX}" y="${CY + 5}">${pos ? '+' : '−'}</text>`;
+    } else if (m.hard) {
+      // nonuniform: signs bunch up where ρ is large
+      o += `<circle class="g-body ${c}" cx="${CX}" cy="${CY}" r="${Rs}"/>`;
+      for (let k = 0; k < 16; k++) {
+        const a = k * 2.4, d = chargeRadius(st.key, st.R, (k + 0.5) / 16) * SC * 0.92;
+        o += sign(CX + d * Math.cos(a), CY + d * Math.sin(a) + 5, pos);
+      }
     } else if (st.key === 'ball') {
       o += `<circle class="g-body ${c}" cx="${CX}" cy="${CY}" r="${Rs}"/>`;
       for (let k = 0; k < 9; k++) {
@@ -409,6 +515,13 @@
     if (st.key === 'line') {
       o += `<line class="g-line ${c}" x1="20" y1="${CY}" x2="620" y2="${CY}"/>`;
       for (let x = 50; x < 620; x += 60) o += sign(x, CY - 9, pos);
+    } else if (m.hard) {
+      o += `<rect class="g-body ${c}" x="20" y="${CY - Rs}" width="600" height="${2 * Rs}"/>`;
+      for (let x = 40, k = 0; x < 620; x += 30, k++) {
+        const d = chargeRadius(st.key, st.R, ((k * 3) % 8 + 0.5) / 8) * SC * 0.9;
+        o += sign(x, CY + 5 + (k % 2 ? d : -d), pos);
+      }
+      o += txt(28, CY - Rs - 8, 'R', 'g-lbl it');
     } else if (st.key === 'rod') {
       o += `<rect class="g-body ${c}" x="20" y="${CY - Rs}" width="600" height="${2 * Rs}"/>`;
       for (let x = 50; x < 620; x += 60) o += sign(x, CY + 5 + (x % 120 ? -Rs / 3 : Rs / 3), pos);
@@ -475,7 +588,7 @@
     const xs = [], n = 140;
     for (let k = 0; k <= n; k++) xs.push(R_MIN + (R_MAX - R_MIN) * k / n);
     // the other material for the same shape, drawn dashed for comparison
-    const sh = SHAPES[st.shape], other = sh.cond ? (st.mat === 'cond' ? sh.ins : sh.cond) : null;
+    const sh = SHAPES[st.shape], other = m.hard ? null : sh.cond ? (st.mat === 'cond' ? sh.ins : sh.cond) : null;
     const curve = key => xs.map(r => [r, Math.abs(solve(key, st.q, st.R, r).E)]);
     const mine = curve(st.key), ghost = other ? curve(other) : [];
     const ymax = Math.max(...mine.map(p => p[1]), ...ghost.map(p => p[1])) * 1.12 || 1;
@@ -549,6 +662,9 @@
     $('#gHide').hidden = st.quiz;
     $('#gVals').hidden = st.quiz;
     $('#gQuizBtn').setAttribute('aria-pressed', String(st.quiz));
+    $('#gHardBtn').setAttribute('aria-pressed', String(st.hard));
+    $('#gHardBtn').hidden = !st.quiz;
+    sel.hidden = st.quiz && st.hard;
     $('#gRail').textContent = st.quiz ? 'Quiz' : 'Setup';
     $('.stage .controls').hidden = st.quiz;
     svg.style.cursor = st.quiz ? 'default' : '';
@@ -562,7 +678,7 @@
     const sg = st.q > 0 ? '+' : '−';
     $('#gVals').innerHTML = `<span><i>${m.sym}</i> = ${sg}${Math.abs(st.q)} ${m.unit}</span>` +
       (m.hasR ? `<span><i>R</i> = ${st.R} cm</span>` : '');
-    $('#gMat').hidden = !SHAPES[st.shape].cond;
+    $('#gMat').hidden = !SHAPES[st.shape].cond || (st.quiz && st.hard);
     $('#gMat [data-m=ins]').title = st.shape === 'plane' ? 'Thin charged sheet' : 'Charge spread through the volume';
     document.querySelectorAll('#gMat button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === st.mat)));
     document.querySelectorAll('#gSign button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.s === '+') === (st.q > 0))));
@@ -597,7 +713,11 @@
     st.shape = pick(shapes);
     st.mat = Math.random() < 0.5 ? 'ins' : 'cond';
     sel.value = st.shape;
-    if (st.quiz) Object.assign(st, randomProblem(st.shape, st.mat));
+    if (st.quiz && st.hard) {
+      const key = pick(HARD_KEYS);
+      st.shape = MODELS[key].surf === 'cyl' ? 'cyl' : 'sphere'; st.mat = 'ins'; sel.value = st.shape;
+      Object.assign(st, randomProblem(st.shape, st.mat, Math.random, key));
+    } else if (st.quiz) Object.assign(st, randomProblem(st.shape, st.mat));
     else {
       st.key = keyFor(st.shape, st.mat);
       st.q = pick(MODELS[st.key].pool) * (Math.random() < 0.7 ? 1 : -1);
@@ -623,11 +743,17 @@
   $('#gQuizBtn').addEventListener('click', () => {
     st.quiz = !st.quiz;
     try { localStorage.setItem('gaussQuiz', st.quiz ? '1' : '0'); } catch (e) { /* ignore */ }
-    if (st.quiz) newNumbers(); else render();
+    if (st.quiz) newNumbers(); else { if (MODELS[st.key].hard) { st.key = keyFor(st.shape, st.mat); st.q = Math.sign(st.q) * pick(MODELS[st.key].pool); } render(); }
+  });
+  $('#gHardBtn').addEventListener('click', () => {
+    st.hard = !st.hard;
+    try { localStorage.setItem('gaussHard', st.hard ? '1' : '0'); } catch (e) { /* ignore */ }
+    newNumbers();
   });
   $('#gQz').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     const z = st.qz;
+    if (!z) return;
     if (b.id === 'gAgain') { newNumbers(); return; }
     if (b.id === 'gNext') { z.at++; render(); const f = $('#gQz .opts button, #gAgain'); if (f) f.focus(); return; }
     if (b.dataset.o != null && z.picks[z.at] == null) { z.picks[z.at] = +b.dataset.o; render(); const nx = $('#gNext'); if (nx) nx.focus(); }

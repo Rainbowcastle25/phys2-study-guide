@@ -18,6 +18,10 @@
     <button class="primary" onclick="print()" aria-label="Print formula sheet">
       <svg class="ic sm" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H4v-6h16v6h-2M7 14h10v7H7z"/></svg>Print</button>
   </div>
+  <section class="sheet" aria-labelledby="memorize-title">
+    <h2 id="memorize-title">Equations/relationships you will not be given</h2>
+    <div class="fcols" id="memorize"></div>
+  </section>
   <section class="sheet">
     <div class="fcols" id="sheet"></div>
   </section>
@@ -27,8 +31,90 @@
 <script>
 (() => {
   const { $, num } = P2u;
-  const block = (title, rows) => `<div class="fblock"><h2>${title}</h2><table class="eqs">` +
+  const block = (title, rows, heading = 'h2') => `<div class="fblock"><${heading}>${title}</${heading}><table class="eqs">` +
     rows.map(([e, d]) => `<tr><td>${(P2u.math || String)(e)}</td><td>${d}</td></tr>`).join('') + '</table></div>';
+  const memorize = [
+    ['Ratios and power', [
+      ['I<sub>avg</sub> = ΔQ/Δt', 'Average current'],
+      ['R = ΔV/I', 'Ohm’s law'],
+      ['C = Q/|ΔV|', 'Capacitance'],
+      ['L = NΦ<sub>B</sub>/I', 'Self-inductance from flux linkage'],
+      ['J = I/A', 'Current density for uniform flow'],
+      ['P = IΔV', 'Electrical power. For a resistor, use I²R or (ΔV)²/R.'],
+      ['V<sub>term</sub> = ℰ − Ir', 'Terminal voltage of a battery delivering current']
+    ]],
+    ['Electric force and energy', [
+      ['<b>F</b> = q<b>E</b>', 'Add electric fields as vectors, component by component.'],
+      ['V = ΣV<sub>i</sub>', 'Add potentials as signed scalars.'],
+      ['U = Σ<sub>i&lt;j</sub> U<sub>ij</sub>', 'Count each distinct charge pair once for assembly energy.'],
+      ['U = qV', 'Energy of a charge at potential V'],
+      ['W<sub>field</sub> = −ΔU', 'Work done by the electric field'],
+      ['ΔK = −qΔV', 'Energy change when only the electric force does work'],
+      ['K = ½mv²', 'Kinetic energy and speed']
+    ]],
+    ['Gauss and flux shortcuts', [
+      ['Q<sub>enc</sub> = ρV<sub>enc</sub>', 'Multiply uniform density by the enclosed volume of charged material. For a line or sheet, use the enclosed length or area in λℓ or σA.'],
+      ['E = 0', 'Inside the metal of a conductor in electrostatic equilibrium'],
+      ['Φ<sub>E</sub> = EA cos θ', 'Flat surface in uniform E. Measure θ from the surface normal.'],
+      ['Φ<sub>B</sub> = BA cos θ', 'Same reduction for a uniform magnetic field.'],
+      ['E = |λ|/(2πε<sub>0</sub>r)', 'Derive for an infinite line of charge using a cylinder.'],
+      ['E = |σ|/(2ε<sub>0</sub>)', 'Derive for one infinite charged sheet using a pillbox.'],
+      ['E = k|Q|r/R³', 'Derive inside a uniformly charged solid sphere of radius R.']
+    ]],
+    ['Capacitors and DC circuits', [
+      ['U<sub>C</sub> = ½CV² = Q²/(2C)', 'Energy stored in a capacitor'],
+      ['R<sub>eq</sub> = ΣR<sub>i</sub>', 'Resistors in series'],
+      ['1/R<sub>eq</sub> = Σ1/R<sub>i</sub>', 'Resistors in parallel'],
+      ['1/C<sub>eq</sub> = Σ1/C<sub>i</sub>', 'Capacitors in series'],
+      ['C<sub>eq</sub> = ΣC<sub>i</sub>', 'Capacitors in parallel'],
+      ['ΣI<sub>in</sub> = ΣI<sub>out</sub>', 'Kirchhoff’s junction rule'],
+      ['Σ<sub>loop</sub> ΔV = 0', 'Kirchhoff’s loop rule']
+    ]],
+    ['RC and RL circuits', [
+      ['τ<sub>RC</sub> = RC', 'RC time constant'],
+      ['V<sub>C</sub> = ℰ(1 − e<sup>−t/τ</sup>)', 'Capacitor voltage when charging from zero'],
+      ['I = (ℰ/R)e<sup>−t/τ</sup>', 'Current while the capacitor charges'],
+      ['τ<sub>RL</sub> = L/R', 'RL time constant'],
+      ['I = (ℰ/R)(1 − e<sup>−t/τ</sup>)', 'RL current growing from zero'],
+      ['x = x<sub>0</sub>e<sup>−t/τ</sup>', 'Capacitor charge or RL current decaying to zero']
+    ]],
+    ['Magnetic force and torque', [
+      ['<b>F</b> = q<b>v</b> × <b>B</b>', 'Magnetic force on a charge'],
+      ['<b>F</b> = I<b>ℓ</b> × <b>B</b>', 'Total magnetic force on a straight wire segment in a uniform field'],
+      ['r = mv<sub>⊥</sub>/(|q|B)', 'Orbit radius in a uniform magnetic field'],
+      ['T = 2πm/(|q|B)', 'Orbital period'],
+      ['μ = NIA', 'Magnetic dipole moment of a coil'],
+      ['τ = μB sin θ', 'Torque magnitude. Here and below, θ is the angle between the magnetic moment and the field.'],
+      ['U = −μB cos θ', 'Potential energy of a magnetic dipole']
+    ]],
+    ['Induction and inductors', [
+      ['|ℰ| = Bℓv', 'Motional EMF for the perpendicular sliding-bar setup'],
+      ['ℰ<sub>L</sub> = −L dI/dt', 'Self-induced EMF'],
+      ['N<sub>2</sub>Φ<sub>2</sub> = MI<sub>1</sub>', 'Flux linkage in the secondary coil'],
+      ['ℰ<sub>2</sub> = −M dI<sub>1</sub>/dt', 'Mutually induced EMF'],
+      ['U<sub>L</sub> = ½LI²', 'Energy stored in an inductor'],
+      ['u<sub>B</sub> = B²/(2μ<sub>0</sub>)', 'Magnetic energy per unit volume']
+    ]],
+    ['AC circuits', [
+      ['X<sub>L</sub> = ωL', 'Inductive reactance'],
+      ['X<sub>C</sub> = 1/(ωC)', 'Capacitive reactance'],
+      ['Z = √[R² + (X<sub>L</sub> − X<sub>C</sub>)²]', 'Series RLC impedance'],
+      ['I<sub>rms</sub> = V<sub>rms</sub>/Z', 'RMS current'],
+      ['V<sub>rms</sub> = V<sub>peak</sub>/√2', 'RMS voltage for a sine wave. Same ratio for current.'],
+      ['P<sub>avg</sub> = I<sub>rms</sub>²R', 'Average power dissipated'],
+      ['f<sub>0</sub> = 1/(2π√LC)', 'Resonant frequency, where the reactances cancel'],
+      ['X<sub>L</sub> − X<sub>C</sub>', 'Current lags the source voltage if positive and leads if negative.']
+    ]],
+    ['Maxwell and EM waves', [
+      ['I<sub>d</sub> = ε<sub>0</sub> dΦ<sub>E</sub>/dt', 'Displacement current'],
+      ['∮<b>B</b>·d<b>ℓ</b> = μ<sub>0</sub>(I<sub>enc</sub> + I<sub>d</sub>)', 'Ampère–Maxwell law'],
+      ['E<sub>peak</sub> = cB<sub>peak</sub>', 'Field amplitudes of a wave in vacuum'],
+      ['I<sub>avg</sub> = ½cε<sub>0</sub>E<sub>peak</sub>²', 'Average intensity of a sinusoidal wave in vacuum'],
+      ['p = I<sub>avg</sub>/c', 'Radiation pressure for full absorption at normal incidence. Double it for full reflection.'],
+      ['F = pA', 'Force from radiation pressure']
+    ]]
+  ];
+  $('#memorize').innerHTML = memorize.map(([title, rows]) => block(title, rows, 'h3')).join('');
   $('#sheet').innerHTML = P2.topics.map((t, i) => block(`<span class="n">${num(i)}</span> ${t.title}`, t.formulas)).join('') +
     block('Constants', P2.constants);
 })();

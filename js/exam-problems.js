@@ -375,19 +375,19 @@
     ],
     current: [
       () => {
-        const emf = int(6, 18), r = int(2, 9) / 10, load = int(3, 15);
-        const i = emf / (r + load);
+        const emf = int(6, 18), r1 = int(2, 8), r2 = int(9, 15);
+        const eq = r1 + r2, i = emf / eq;
         return {
-          prompt: `A battery with EMF ${emf} V and internal resistance ${r} Ω supplies a ${load} Ω load.`,
-          hint: 'Treat the internal resistance as a second resistor in series with the load.',
-          figure: { kind: 'circuit', source: `${emf} V`, components: [['R', `${r} Ω internal`], ['R', `${load} Ω load`]] },
-          challenge: number('Maximum power deliverable to any replacement resistive load', 'W',
-            emf ** 2 / (4 * r), 'P(R) = ε²R/(R + r)² peaks at R = r, so P<sub>max</sub> = ε²/(4r)'),
+          prompt: `An ideal ${emf} V battery is connected to two resistors, ${r1} Ω and ${r2} Ω, in series.`,
+          hint: 'Add the resistances to find the circuit current. The same current passes through both resistors.',
+          figure: { kind: 'circuit', source: `${emf} V`, components: [['R', `${r1} Ω`], ['R', `${r2} Ω`]] },
+          challenge: number(`Power dissipated by the ${r2} Ω resistor if it is connected directly across the same battery on its own`, 'W',
+            emf ** 2 / r2, 'The full battery voltage is now across R₂, so P₂ = ε²/R₂'),
           parts: [
-            number('Circuit current', 'A', i, 'I = ε/(R + r)'),
-            number('Battery terminal voltage', 'V', emf - i * r, 'V<sub>term</sub> = ε − Ir'),
-            number('Power delivered to the load', 'W', i ** 2 * load, 'P<sub>load</sub> = I²R'),
-            number('Power dissipated inside the battery', 'W', i ** 2 * r, 'P<sub>int</sub> = I²r')
+            number('Equivalent resistance', 'Ω', eq, 'R<sub>eq</sub> = R₁ + R₂'),
+            number('Circuit current', 'A', i, 'I = ε/R<sub>eq</sub>'),
+            number(`Voltage drop across the ${r2} Ω resistor`, 'V', i * r2, 'V₂ = IR₂'),
+            number(`Power dissipated by the ${r2} Ω resistor`, 'W', i ** 2 * r2, 'P₂ = I²R₂')
           ]
         };
       },

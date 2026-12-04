@@ -19,8 +19,10 @@
         theta: angle(E * dx, E * dy), V: K * Q / r };
     });
     let Ex = sum(parts.map(p => p.Ex)), Ey = sum(parts.map(p => p.Ey));
-    // fields that cancel leave round-off: call it exactly zero
-    if (Math.hypot(Ex, Ey) < 1e-9 * Math.max(0, ...parts.map(p => p.mag))) Ex = Ey = 0;
+    // a component that cancels leaves round-off: call it exactly zero
+    const tiny = 1e-9 * Math.max(0, ...parts.map(p => p.mag));
+    if (Math.abs(Ex) < tiny) Ex = 0;
+    if (Math.abs(Ey) < tiny) Ey = 0;
     const E = Math.hypot(Ex, Ey);
     const potential = sum(parts.map(p => p.V));
     // When signed contributions cancel, suppress only floating-point residue.
@@ -133,19 +135,21 @@
       sizes: [[2, 0], [2, 1], [2, 2], [4, 0], [4, 1], [4, 2]],
       make: (a, pattern) => {
         const held = [[0, 1, 2], [0, 1, 3], [0, 2, 4]][pattern];
-        const pts = Array.from({ length: 6 }, (_, k) => {
-          const t = k * Math.PI / 3, role = held.indexOf(k);
-          return [a * Math.cos(t), a * Math.sin(t), ...(role >= 0 ? [role] : [])];
+        const h = a * Math.sqrt(3) / 2;   // shared values keep the corners exactly symmetric
+        const pts = [[a, 0], [a / 2, h], [-a / 2, h], [-a, 0], [-a / 2, -h], [a / 2, -h]].map((p, k) => {
+          const role = held.indexOf(k);
+          return role >= 0 ? [...p, role] : p;
         });
         return { pts: [...pts, [0, 0, 'P']], sides: pts.map((_, k) => [k, (k + 1) % 6]), equal: true };
       },
     },
     // Parallelogram with a b cm base and 5 cm slanted sides that rise 4 cm over 3 cm;
-    // P sits at an acute (corner 0) or obtuse (corner 1) corner. Point 4 is the foot of the height.
+    // P sits at an acute (corner 0) or obtuse (corner 1) corner with q₁ diagonally opposite.
+    // Point 4 is the foot of the height.
     parallelogram: {
       sizes: [[3, 0], [3, 1], [4, 0], [4, 1], [5, 0], [5, 1]],
       make: (b, corner) => {
-        const roles = corner ? [0, 'P', 1, 2] : ['P', 0, 1, 2];
+        const roles = corner ? [1, 'P', 2, 0] : ['P', 1, 0, 2];
         const pts = [[0, 0], [b, 0], [b + 3, 4], [3, 4]].map((p, k) => [...p, roles[k]]);
         return { pts: [...pts, [3, 0]], sides: quadEdges, height: [3, 4] };
       },
@@ -154,7 +158,6 @@
   const Q_POOL = [1, 2, 3, 4, 5, 6, 8];
   const pick = (values, rand) => values[Math.floor(rand() * values.length)];
 
-  const snap = v => Math.abs(v - Math.round(v)) < 1e-9 ? Math.round(v) + 0 : v;
   function placeShape(kind, { pts, ...geometry }, turns, mirror, charge, q0) {
     const rotated = pts.map(([x, y, role]) => {
       if (mirror) x = -x;
@@ -169,7 +172,7 @@
     const cx = middle('x'), cy = middle('y'), sources = [];
     let P;
     const vertices = rotated.map(({ x, y, role }) => {
-      const point = { x: snap(x - cx), y: snap(y - cy) };
+      const point = { x: x - cx, y: y - cy };
       if (role === 'P') P = point;
       if (typeof role === 'number') {
         sources[role] = { ...point, q: charge(role) };

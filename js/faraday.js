@@ -34,7 +34,7 @@
       steps: [
         quiz.question('Primary current', 'While there is current in the primary, which way does it point around the loop?',
           DIR(d), [DIR(-d)],
-          `Current leaves the + terminal. The + plate is on the ${d > 0 ? 'top' : 'bottom'}, so the current points ${d > 0 ? 'up' : 'down'} the left side: ${DIR(d).toLowerCase()}.`,
+          `Outside the battery, current points away from the + terminal. The + plate is on the ${d > 0 ? 'top' : 'bottom'}, so the current points ${d > 0 ? 'up' : 'down'} the left side: ${DIR(d).toLowerCase()}.`,
           'primary'),
         quiz.question('Primary field', `Just after the switch ${opening ? 'opens' : 'closes'}, which way is the primary's net flux through the secondary, and is it increasing or decreasing?`,
           fluxAnswer, combos.filter(c => c !== fluxAnswer),

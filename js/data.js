@@ -198,7 +198,7 @@ topics: [
 { id: 'current', title: 'Current, resistance, EMF & power', district: 'Ohm\'s Landing', ev: 8,
   summary: [
     'Current is the rate charge passes a cross-section, I = dQ/dt. Charge flows; current does not flow, it measures how fast charge flows. Its direction is the motion of positive charge, opposite to electron drift.',
-    'Electrons drift slowly (about 10<sup>−4</sup> m/s). Closing a switch sends a field change down the wire at a large fraction of light speed, so electrons all along the circuit start drifting within nanoseconds. Nothing is instant: the field takes time to travel, and a bulb filament takes milliseconds to heat up and glow.',
+    'Electrons drift slowly (about 10<sup>−4</sup> m/s). Closing a switch sends a field change down the wire at a large fraction of light speed, so electrons all along the circuit start drifting after a delay set by the wire length (a few nanoseconds for a desk-sized circuit). Nothing is instant: the field takes time to travel, and a bulb filament takes milliseconds to heat up and glow.',
     'Resistance R = ρL/A depends on the material (resistivity ρ) and the shape. For metals ρ rises with temperature.',
     'Ohm\'s law V = IR holds for ohmic materials (straight-line I–V graph). Diodes and bulbs are non-ohmic.',
     'A real source has EMF ε and internal resistance r: its terminal voltage V = ε − Ir drops as it supplies more current.',
@@ -226,7 +226,7 @@ topics: [
   },
   traps: [
     ['Resistors use up current.', 'Charge is conserved: the same current enters and leaves. Resistors use up <b>energy</b> (potential drops).'],
-    ['Current flows, and a light turns on instantly.', 'Charge flows; current is the <b>rate</b> it crosses a point. And nothing is instant: the field change takes nanoseconds to cross the circuit and the filament takes milliseconds to glow.'],
+    ['Current flows, and a light turns on instantly.', 'Charge flows; current is the <b>rate</b> it crosses a point. And nothing is instant: the field change needs time to cross the circuit (nanoseconds for a small one) and the filament takes milliseconds to glow.'],
     ['A battery supplies a fixed current.', 'It supplies a (nearly) fixed EMF. The current depends on the circuit connected to it.'],
     ['The higher-resistance bulb is always brighter.', 'In series (same I) P = I²R, so yes. In parallel (same V) P = V²/R, so the <b>lower</b> R is brighter.']
   ],
@@ -234,7 +234,7 @@ topics: [
   terms: [['Resistivity ρ', 'Material property, Ω·m'], ['EMF ε', 'Energy per charge supplied by a source (not a force)'], ['Ohmic', 'Obeys V = IR with constant R']],
   cards: [
     ['A wire is stretched to twice its length (same volume). New R?', '4R: L doubles and A halves.'],
-    ['Why does a light turn on so quickly if drift speed is tiny?', 'It is not instant. The field change travels down the wire at a large fraction of c, so electrons everywhere start drifting within nanoseconds, then the filament takes milliseconds to heat up and glow.'],
+    ['Why does a light turn on so quickly if drift speed is tiny?', 'It is not instant. The field change travels down the wire at a large fraction of c, so electrons everywhere start drifting after a short delay (nanoseconds in a small circuit, longer for a long wire), then the filament takes milliseconds to heat up and glow.'],
     ['Terminal voltage of a source with ε and r supplying I?', 'V = ε − Ir.'],
     ['Resistance of a 60 W, 120 V bulb?', 'R = V²/P = 240 Ω.']
   ],

@@ -105,3 +105,40 @@
   .exam-parts li { grid-template-columns: 1fr; }
   .exam-answer { justify-content: flex-start; padding-left: 32px; }
 }
+
+.exam-preset, .exam-preset-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.exam-preset { padding: 12px var(--space-3); margin-bottom: var(--space-3); }
+.exam-preset-meta { color: var(--muted); font-size: 15px; justify-content: flex-start; }
+.exam-preset-meta .mono { display: inline-flex; align-items: center; gap: var(--space-2); }
+.exam-jump { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
+.exam-jump > div { min-width: 0; }
+.exam-jump [role=group] { display: flex; gap: 4px; flex-wrap: wrap; }
+.exam-jump .muted { font-size: 14px; }
+.exam-jump button { width: 44px; padding: 0; justify-content: center; font: 400 14px var(--font-mono); }
+.exam-jump [aria-current=step] { background: var(--ink); color: var(--surface); }
+.exam-prompt p { margin: 0; }
+.exam-prompt .targets { margin: var(--space-2) 0 var(--space-3); }
+.exam-prompt .targets math { font-size: clamp(17px, 3vw, 24px); }
+.exam-prompt .target-group { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 4px 0; }
+.exam-proof { display: grid; gap: var(--space-2); }
+.exam-proof textarea {
+  min-height: 164px;
+  resize: vertical;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font: 400 16px var(--font-sans);
+}
+.exam-proof summary { cursor: pointer; }
+.exam-proof p { margin: var(--space-2) 0 0; }
+.exam-verdict { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px var(--space-3); padding: 8px 0; }
+.exam-verdict .exam-mark { white-space: nowrap; }
+#final-setup h2:focus, #exam-jump:not([hidden]) ~ #answer-form #question-title:focus { outline: none; }

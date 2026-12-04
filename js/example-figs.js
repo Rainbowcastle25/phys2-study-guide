@@ -78,13 +78,12 @@
     txt(115, 70, '9.0 V', { k: 'd', a: 'middle', c: NEG }) + txt(200, 70, '3.0 V', { k: 'd', a: 'middle', c: NEG }) +
     txt(160, 112, 'Q = 18 μC', { k: 'd', a: 'middle', c: MUTED }));
 
-  figs.current = svg('Battery with EMF 12 V and internal resistance 0.50 Ω driving a 5.5 Ω load; I = 2.0 A',
-    path('M70 30H250V65M250 115V150H70V125M70 95V76M70 64V30') +
-    plates(70, 70, 'v', 12, 26, 13, 3) + zig(70, 95, 125, 4, 6) + zig(250, 65, 115) +
-    `<rect x="44" y="52" width="52" height="84" fill="none" stroke="${MUTED}" stroke-width="1" stroke-dasharray="4 3"/>` +
-    txt(104, 75, 'ε = 12 V', { k: 'd' }) + txt(104, 114, 'r = 0.50 Ω', { k: 'd' }) +
-    txt(240, 94, '5.5 Ω', { k: 'd', a: 'end' }) +
-    arrow(140, 30, 176, 30, POS, 2.5) + txt(158, 22, 'I', { a: 'middle' }));
+  figs.current = svg('Ideal 12 V battery with 2.0 Ω and 4.0 Ω resistors in series; clockwise current of 2.0 A',
+    path('M144 48H70V78M70 128V154H250V128M250 78V48H156') +
+    plates(150, 48, 'h', 12, 13, 26, 3) + zig(70, 78, 128) + zig(250, 78, 128) +
+    txt(150, 24, '12 V', { k: 'd', a: 'middle' }) +
+    txt(84, 108, '2.0 Ω', { k: 'd' }) + txt(236, 108, '4.0 Ω', { k: 'd', a: 'end' }) +
+    arrow(182, 48, 218, 48, POS, 2.5) + txt(200, 39, 'I', { a: 'middle' }));
 
   {
     const g = graph({ fn: t => 9 * (1 - Math.exp(-t)), tMax: 3.2, yMax: 10, xLab: 't', yLab: 'V_C' });

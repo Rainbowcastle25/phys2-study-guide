@@ -201,7 +201,7 @@ topics: [
     'Electrons drift slowly (about 10<sup>−4</sup> m/s). Closing a switch sends a field change down the wire at a large fraction of light speed, so electrons all along the circuit start drifting after a delay set by the wire length (a few nanoseconds for a desk-sized circuit). Nothing is instant: the field takes time to travel, and a bulb filament takes milliseconds to heat up and glow.',
     'Resistance R = ρL/A depends on the material (resistivity ρ) and the shape. For metals ρ rises with temperature.',
     'Ohm\'s law V = IR holds for ohmic materials (straight-line I–V graph). Diodes and bulbs are non-ohmic.',
-    'A real source has EMF ε and internal resistance r: its terminal voltage V = ε − Ir drops as it supplies more current.',
+    'An ideal battery maintains a potential difference equal to its EMF ε, the energy it supplies per unit charge.',
     'Power: P = VI for any element. Resistors turn electrical energy into heat at a rate I²R = V²/R.'
   ],
   formulas: [
@@ -210,19 +210,19 @@ topics: [
     ['R = ρL/A', 'Resistance of a uniform wire'],
     ['ρ(T) = ρ<sub>0</sub>[1 + α(T − T<sub>0</sub>)]', 'Temperature dependence'],
     ['V = IR', 'Ohm\'s law'],
-    ['V<sub>ab</sub> = ε − Ir', 'Terminal voltage of a real source'],
+    ['ΔV = ε', 'Potential rise across an ideal battery from − to +'],
     ['P = VI = I²R = V²/R', 'Power'],
-    ['P<sub>out</sub> = εI − I²r', 'Net power delivered by a source']
+    ['P<sub>source</sub> = εI', 'Power supplied by an ideal battery']
   ],
   example: {
-    prompt: 'A 12 V battery with internal resistance 0.50 Ω drives a 5.5 Ω resistor. Find I, the terminal voltage and where the power goes.',
+    prompt: 'An ideal 12 V battery is connected to a 2.0 Ω resistor and a 4.0 Ω resistor in series. Find the current, the voltage drop across each resistor, and the power each resistor dissipates.',
     steps: [
-      ['I = ε/(R + r) = 12/(5.5 + 0.50) = 2.0 A', 'the internal resistance is in series with the load'],
-      ['V<sub>ab</sub> = ε − Ir = 12 − (2.0)(0.50) = 11 V', 'the terminal voltage drops by Ir'],
-      ['P<sub>R</sub> = I²R = (4.0)(5.5) = 22 W,  P<sub>r</sub> = I²r = 2.0 W', 'power in the load and inside the battery'],
-      ['εI = 24 W = 22 W + 2.0 W', 'energy is conserved']
+      ['R<sub>eq</sub> = 2.0 + 4.0 = 6.0 Ω,  I = ε/R<sub>eq</sub> = 12/6.0 = 2.0 A', 'series resistances add and both resistors carry the same current'],
+      ['V₁ = (2.0)(2.0) = 4.0 V,  V₂ = (2.0)(4.0) = 8.0 V', 'use V = IR for each resistor. The drops add to 12 V.'],
+      ['P₁ = (2.0)²(2.0) = 8.0 W,  P₂ = (2.0)²(4.0) = 16 W', 'with the same current, the larger resistor dissipates more power'],
+      ['P<sub>source</sub> = εI = 24 W = 8.0 W + 16 W', 'the battery supplies exactly as much power as the resistors dissipate']
     ],
-    answer: 'I = 2.0 A, V = 11 V, 22 W in the load and 2.0 W wasted inside the battery'
+    answer: 'I = 2.0 A. The 2.0 Ω resistor drops 4.0 V and dissipates 8.0 W. The 4.0 Ω resistor drops 8.0 V and dissipates 16 W.'
   },
   traps: [
     ['Resistors use up current.', 'Charge is conserved: the same current enters and leaves. Resistors use up <b>energy</b> (potential drops).'],
@@ -235,18 +235,18 @@ topics: [
   cards: [
     ['A wire is stretched to twice its length (same volume). New R?', '4R: L doubles and A halves.'],
     ['Why does a light turn on so quickly if drift speed is tiny?', 'It is not instant. The field change travels down the wire at a large fraction of c, so electrons everywhere start drifting after a short delay (nanoseconds in a small circuit, longer for a long wire), then the filament takes milliseconds to heat up and glow.'],
-    ['Terminal voltage of a source with ε and r supplying I?', 'V = ε − Ir.'],
+    ['How much energy does an ideal 9.0 V battery supply as 2.0 C of charge passes through it?', 'ΔE = εQ = (9.0 V)(2.0 C) = 18 J.'],
     ['Resistance of a 60 W, 120 V bulb?', 'R = V²/P = 240 Ω.']
   ],
   questions: [
     { q: 'A wire is stretched to twice its length at the same volume. Its resistance becomes:', o: ['2R', 'R/2', '4R', 'R'], a: 2, why: 'R = ρL/A; L doubles and A halves, so R ×4.' },
     { q: 'Resistance of a 60 W bulb rated for 120 V?', o: ['2.0 Ω', '0.50 Ω', '7200 Ω', '240 Ω'], a: 3, why: 'R = V²/P = 120²/60 = 240 Ω.' },
-    { q: 'A 1.5 V cell with r = 0.50 Ω delivers 0.60 A. Terminal voltage?', o: ['1.5 V', '1.2 V', '1.8 V', '0.30 V'], a: 1, why: 'V = ε − Ir = 1.5 − 0.30 = 1.2 V.' }
+    { q: 'A resistor draws 0.60 A and dissipates 0.90 W. What is the voltage across it?', o: ['0.54 V', '1.5 V', '0.67 V', '2.5 V'], a: 1, why: 'P = IV, so V = P/I = 0.90 W / 0.60 A = 1.5 V.' }
   ],
   claims: [
     { t: 'A resistor uses up current, so less current leaves it than enters.', truth: false, why: 'Current is conserved; the potential (energy per charge) drops instead.' },
     { t: 'Electrons drift through a typical wire at roughly a tenth of a millimetre per second.', truth: true, why: 'Drift speeds are around 10<sup>−4</sup> m/s.' },
-    { t: 'A battery\'s terminal voltage drops when it supplies more current.', truth: true, why: 'V = ε − Ir; more I means more drop across r.' }
+    { t: 'At fixed voltage, doubling a resistor’s resistance halves the power it dissipates.', truth: true, why: 'P = V²/R, so twice the resistance gives half the power at the same voltage.' }
   ]
 },
 // ---------------------------------------------------------------- 5

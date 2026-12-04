@@ -44,6 +44,27 @@ test('a coil problem grades flux, EMF, current, and Lenz’s law separately', ()
   }
 });
 
+test('the ideal battery problem grades a series circuit and a single-resistor follow-up', () => {
+  const current = topics.find(topic => topic.id === 'current');
+  const original = Math.random;
+  Math.random = () => 0; // 6 V, 2 Ω and 9 Ω
+  try {
+    const [standard] = build([current], 1, ordered, 1);
+    assert.deepEqual(standard.figure, {
+      kind: 'circuit', source: '6 V', components: [['R', '2 Ω'], ['R', '9 Ω']]
+    });
+    const [resistance, circuitCurrent, voltage, power] = standard.parts;
+    assert.ok(isCorrect(resistance, '11'));
+    assert.ok(isCorrect(circuitCurrent, '0.545'));
+    assert.ok(isCorrect(voltage, '4.91'));
+    assert.ok(isCorrect(power, '2.68'));
+    const [hard] = build([current], 1, ordered, 2);
+    assert.ok(isCorrect(hard.parts.at(-1), '4.00'));
+  } finally {
+    Math.random = original;
+  }
+});
+
 test('numeric grading accepts the endpoints of the 2% tolerance and rejects malformed values', () => {
   assert.ok(isCorrect({ answer: 1 }, '1.02'));
   assert.ok(isCorrect({ answer: 1 }, '.98'));

@@ -1,6 +1,6 @@
 // Guide page: concept map plus one full section per topic.
 (() => {
-  const { $, num } = P2u;
+  const { $, num, math } = P2u;
   const T = P2.topics;
   const figs = window.P2figs || {};
 
@@ -40,6 +40,16 @@
 
   // ---- Topic sections ----
   const list = (items, f) => items.map(f).join('');
+  const equation = (topicId, [formula, description]) => {
+    const heading = `<span class="guide-equation-label"><span class="guide-equation-math">${math(formula)}</span><span class="muted">${description}</span></span>`;
+    const steps = window.P2Derivations?.[topicId]?.[description];
+    if (!steps) return `<div class="guide-equation">${heading}</div>`;
+    return `<details class="guide-equation">
+      <summary>${heading}<svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <ol class="guide-derivation">${list(steps, ([explanation, line]) =>
+        `<li>${explanation}${line ? `<span class="guide-equation-math">${math(line)}</span>` : ''}</li>`)}</ol>
+    </details>`;
+  };
   $('#gnav').innerHTML = list(T, (t, i) => `<a href="#${t.id}"><span class="n">${num(i)}</span>${t.title}</a>`);
   $('#topics').innerHTML = list(T, (t, i) => `
   <article class="sheet topic" id="${t.id}">
@@ -47,7 +57,7 @@
     <ul class="sum">${list(t.summary, s => `<li>${s}</li>`)}</ul>
 
     <h3>Key equations</h3>
-    <table class="eqs">${list(t.formulas, ([e, d]) => `<tr><td>${(P2u.math || String)(e)}</td><td>${d}</td></tr>`)}</table>
+    <div class="guide-equations">${list(t.formulas, row => equation(t.id, row))}</div>
 
     <h3>Worked example</h3>
     <p class="ask">${t.example.prompt}</p>

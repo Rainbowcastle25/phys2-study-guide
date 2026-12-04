@@ -206,7 +206,7 @@ topics: [
   ],
   formulas: [
     ['I = dQ/dt = n|q|v<sub>d</sub>A', 'Current and drift velocity'],
-    ['J = I/A = nqv<sub>d</sub>', 'Current density'],
+    ['<b>J</b> = nq<b>v</b><sub>d</sub>, |<b>J</b>| = |I|/A', 'Current density'],
     ['R = ρL/A', 'Resistance of a uniform wire'],
     ['ρ(T) = ρ<sub>0</sub>[1 + α(T − T<sub>0</sub>)]', 'Temperature dependence'],
     ['V = IR', 'Ohm\'s law'],

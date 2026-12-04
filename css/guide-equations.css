@@ -1,0 +1,39 @@
+.guide-equation { border-bottom: 1px solid var(--line); }
+.guide-equation > summary {
+  align-items: center;
+  cursor: pointer;
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr) auto;
+  list-style: none;
+  min-height: 44px;
+  padding: var(--space-2) 0;
+}
+.guide-equation > summary::-webkit-details-marker { display: none; }
+.guide-equation > summary:hover { background: var(--paper); }
+.guide-equation > summary:focus-visible { outline: 2px solid var(--structure); outline-offset: 2px; }
+.guide-equation > summary .ic { color: var(--muted); }
+.guide-equation[open] > summary .ic { color: var(--structure); transform: rotate(180deg); }
+.guide-equation-label { align-items: baseline; display: grid; gap: var(--space-1); font-size: 15px; }
+.guide-equation-math {
+  display: block;
+  font: 400 20px/1.4 var(--font-math);
+  overflow-wrap: anywhere;
+}
+.guide-derivation {
+  background: var(--paper);
+  border-inline-start: 2px solid var(--structure);
+  font-size: 15px;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) 36px;
+}
+.guide-derivation li + li { margin-top: var(--space-2); }
+.guide-derivation .guide-equation-math { font-size: 18px; margin-top: var(--space-1); }
+@media (min-width: 641px) {
+  .guide-equation-label { gap: var(--space-3); grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+@media print {
+  .guide-equation { break-inside: avoid; }
+  .guide-equation > summary { min-height: 0; }
+  .guide-equation > summary .ic, .guide-derivation { display: none; }
+}

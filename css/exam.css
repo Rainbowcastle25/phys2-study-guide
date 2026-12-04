@@ -51,7 +51,7 @@
 #remaining { font: 500 28px var(--font-mono); font-variant-numeric: tabular-nums; min-width: 6ch; text-align: right; }
 .exam-tabs { margin-bottom: var(--space-3); }
 .exam-tabs button[aria-selected="true"] { background: var(--ink); color: var(--surface); }
-.exam-eq-current h2::after { content: ' · this question'; font: 400 13px var(--font-mono); color: var(--structure); }
+.exam-formula-sheet { display: block; width: 100%; height: auto; }
 .exam-prompt { font-size: 19px; margin: 0 0 var(--space-3); }
 .exam-notation { font-size: 14px; margin-bottom: var(--space-2); }
 .exam-figure { display: block; width: min(100%, 380px); height: auto; margin: var(--space-2) auto var(--space-3); }

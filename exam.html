@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/site.css?v=6">
-<link rel="stylesheet" href="css/exam.css?v=3">
+<link rel="stylesheet" href="css/exam.css?v=4">
 </head>
 <body data-nobg>
 <header id="top"></header>
@@ -85,8 +85,12 @@
       </div>
     </form>
     <section class="sheet" id="equations" role="tabpanel" aria-labelledby="tab-equations" tabindex="0" hidden>
-      <p class="muted exam-notation">Equations for this exam's topics. The clock keeps running.</p>
-      <div class="fcols" id="equation-list"></div>
+      <div class="toolbar">
+        <a class="btn" href="assets/final-exam-formula-sheet.pdf" target="_blank" rel="noopener">Open formula sheet PDF</a>
+        <span class="muted">The clock keeps running.</span>
+      </div>
+      <img class="exam-formula-sheet" src="assets/final-exam-formula-sheet.png" width="1530" height="1980"
+        alt="Official final exam formula sheet. The PDF link above provides the original document." loading="lazy">
     </section>
   </section>
 
@@ -101,6 +105,6 @@
 <script src="js/site.js?v=6"></script>
 <script src="js/exam-problems.js?v=3"></script>
 <script src="js/exam-figures.js?v=2"></script>
-<script src="js/exam.js?v=3"></script>
+<script src="js/exam.js?v=4"></script>
 </body>
 </html>

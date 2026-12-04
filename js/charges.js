@@ -20,9 +20,9 @@
     });
     let Ex = sum(parts.map(p => p.Ex)), Ey = sum(parts.map(p => p.Ey));
     // a component that cancels leaves round-off: call it exactly zero
-    const tiny = 1e-9 * Math.max(0, ...parts.map(p => p.mag));
-    if (Math.abs(Ex) < tiny) Ex = 0;
-    if (Math.abs(Ey) < tiny) Ey = 0;
+    const tiny = k => 1e-9 * Math.max(0, ...parts.map(p => Math.abs(p[k])));
+    if (Math.abs(Ex) < tiny('Ex')) Ex = 0;
+    if (Math.abs(Ey) < tiny('Ey')) Ey = 0;
     const E = Math.hypot(Ex, Ey);
     const potential = sum(parts.map(p => p.V));
     // When signed contributions cancel, suppress only floating-point residue.
@@ -147,7 +147,7 @@
     // P sits at an acute (corner 0) or obtuse (corner 1) corner with q₁ diagonally opposite.
     // Point 4 is the foot of the height.
     parallelogram: {
-      sizes: [[3, 0], [3, 1], [4, 0], [4, 1], [5, 0], [5, 1]],
+      sizes: [[3, 0], [4, 0], [4, 1], [5, 0], [5, 1]],   // not [3, 1]: q₁ would sit straight above P
       make: (b, corner) => {
         const roles = corner ? [1, 'P', 2, 0] : ['P', 1, 0, 2];
         const pts = [[0, 0], [b, 0], [b + 3, 4], [3, 4]].map((p, k) => [...p, roles[k]]);

@@ -694,7 +694,7 @@
   }
 
   const examDuration = count => count * 10 * 60 * 1000;
-  const exam = { build, isCorrect, formatTime, examDuration };
+  const exam = { build, isCorrect, formatTime, examDuration, number };
   if (typeof module !== 'undefined' && module.exports) module.exports = exam;
   else window.P2Exam = exam;
 })();

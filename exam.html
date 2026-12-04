@@ -8,45 +8,72 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/site.css?v=6">
-<link rel="stylesheet" href="css/exam.css?v=4">
+<link rel="stylesheet" href="css/exam.css?v=5">
 </head>
 <body data-nobg>
 <header id="top"></header>
 <main class="wrap exam">
-  <form class="sheet" id="setup">
-    <fieldset>
-      <legend>Topics</legend>
-      <div class="toolbar">
-        <button type="button" id="all" aria-label="Select all topics">All</button>
-        <button type="button" id="none" aria-label="Clear all topics">None</button>
-        <span class="spacer"></span>
-        <span class="mono muted" id="topic-count" role="status"></span>
-      </div>
-      <div class="exam-topics" id="topics"></div>
-    </fieldset>
-    <div class="toolbar exam-length">
-      <fieldset>
-        <legend>Questions</legend>
-        <div class="exam-count">
-          <label><input type="radio" name="count" value="3"><span>3</span></label>
-          <label><input type="radio" name="count" value="5" checked><span>5</span></label>
-          <label><input type="radio" name="count" value="8"><span>8</span></label>
-          <label><input type="radio" name="count" value="11"><span>11</span></label>
-        </div>
-      </fieldset>
-      <div class="exam-difficulty">
-        <label for="difficulty">Difficulty</label>
-        <input id="difficulty" name="difficulty" type="range" min="0" max="2" step="1" value="1" aria-valuetext="Standard" aria-describedby="difficulty-help">
-        <div class="exam-difficulty-labels" aria-hidden="true"><span>Easy</span><span>Standard</span><span>Hard</span></div>
-        <p class="muted" id="difficulty-help"></p>
-      </div>
-      <div class="exam-budget">
-        <span class="muted">Total exam time</span>
-        <output id="budget" class="mono"></output>
+  <div id="setup-view">
+    <div class="sheet exam-preset">
+      <button class="primary" id="final-mode" type="button">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4"/></svg>
+        Final practice
+      </button>
+      <div class="exam-preset-meta">
+        <span class="mono"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>2h 45m</span>
+        <span>10 problems + 3 challenges</span>
       </div>
     </div>
-    <button class="primary" id="start" type="submit">Start exam</button>
-  </form>
+    <form class="sheet" id="setup">
+      <h2>Custom exam</h2>
+      <fieldset>
+        <legend>Topics</legend>
+        <div class="toolbar">
+          <button type="button" id="all" aria-label="Select all topics">All</button>
+          <button type="button" id="none" aria-label="Clear all topics">None</button>
+          <span class="spacer"></span>
+          <span class="mono muted" id="topic-count" role="status"></span>
+        </div>
+        <div class="exam-topics" id="topics"></div>
+      </fieldset>
+      <div class="toolbar exam-length">
+        <fieldset>
+          <legend>Questions</legend>
+          <div class="exam-count">
+            <label><input type="radio" name="count" value="3"><span>3</span></label>
+            <label><input type="radio" name="count" value="5" checked><span>5</span></label>
+            <label><input type="radio" name="count" value="8"><span>8</span></label>
+            <label><input type="radio" name="count" value="11"><span>11</span></label>
+          </div>
+        </fieldset>
+        <div class="exam-difficulty">
+          <label for="difficulty">Difficulty</label>
+          <input id="difficulty" name="difficulty" type="range" min="0" max="2" step="1" value="1" aria-valuetext="Standard" aria-describedby="difficulty-help">
+          <div class="exam-difficulty-labels" aria-hidden="true"><span>Easy</span><span>Standard</span><span>Hard</span></div>
+          <p class="muted" id="difficulty-help"></p>
+        </div>
+        <div class="exam-budget">
+          <span class="muted">Total exam time</span>
+          <output id="budget" class="mono"></output>
+        </div>
+      </div>
+      <button class="primary" id="start" type="submit">Start exam</button>
+    </form>
+  </div>
+
+  <section class="sheet" id="final-setup" hidden>
+    <h2 tabindex="-1">Final practice</h2>
+    <div class="exam-preset-meta">
+      <span class="mono"><svg class="ic sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>2h 45m</span>
+      <span>10 problems + 3 challenges</span>
+    </div>
+    <div class="toolbar exam-actions">
+      <button class="primary" id="start-final" type="button">Start exam</button>
+      <button class="icon-btn" id="back-setup" type="button" aria-label="Back to setup" title="Back to setup">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+    </div>
+  </section>
 
   <section id="question" hidden>
     <div class="exam-header">
@@ -62,17 +89,31 @@
         <span id="remaining"></span>
       </div>
     </div>
+    <nav class="exam-jump" id="exam-jump" aria-label="Jump to question" hidden>
+      <div><span class="muted">Problems</span><div id="problem-links" role="group" aria-label="Problems"></div></div>
+      <div><span class="muted">Challenges</span><div id="challenge-links" role="group" aria-label="Challenges"></div></div>
+    </nav>
     <div class="seg exam-tabs" role="tablist" aria-label="Exam view">
       <button type="button" role="tab" id="tab-question" aria-controls="answer-form" aria-selected="true">Question</button>
       <button type="button" role="tab" id="tab-equations" aria-controls="equations" aria-selected="false" tabindex="-1">Equations</button>
     </div>
     <form class="sheet" id="answer-form" role="tabpanel" aria-labelledby="tab-question">
       <h2 id="question-title" tabindex="-1" aria-describedby="position"></h2>
-      <p class="exam-prompt" id="prompt"></p>
+      <div class="exam-prompt" id="prompt"></div>
       <div id="figure" hidden></div>
       <p class="exam-hint" id="hint" hidden></p>
       <p class="muted exam-notation" id="notation">Numeric answers within 2% count. Use the units shown and keep at least three significant figures. For scientific notation, enter 1.2e-3.</p>
       <ol class="exam-parts" id="parts" aria-describedby="notation"></ol>
+      <div class="exam-proof" id="proof" hidden>
+        <label for="derivation">Your proof</label>
+        <textarea id="derivation" rows="6" maxlength="12000" spellcheck="false" aria-describedby="proof-help"></textarea>
+        <small class="muted" id="proof-help">Enter one equation per line for grading.</small>
+        <details class="muted">
+          <summary>Proof notation</summary>
+          <p>Use <code>*</code> for multiplication and <code>exp(-x)</code> or <code>e^(-x)</code> for exponentials. Write explanations on separate lines.</p>
+          <p id="proof-symbols"></p>
+        </details>
+      </div>
       <div class="toolbar exam-actions">
         <button class="primary" id="submit" type="submit">Hand in exam</button>
         <span class="spacer"></span>
@@ -97,14 +138,59 @@
   <section class="sheet" id="results" hidden>
     <h2 id="results-title" tabindex="-1">Results</h2>
     <div class="stat" id="summary"></div>
+    <div id="final-results" hidden>
+      <h3>Challenges</h3>
+      <ul class="exam-results" id="proof-scores" aria-label="Challenge results"></ul>
+      <h3>Problems</h3>
+    </div>
     <ol class="exam-results" id="scores" aria-label="Results by question"></ol>
     <button class="primary" id="retry" type="button">New exam</button>
   </section>
 </main>
+<template id="final-circuit">
+  <svg class="exam-figure" viewBox="0 0 400 164" role="img">
+    <title>Two-loop Kirchhoff circuit</title>
+    <desc>Three parallel branches between a top and bottom node. Left branch has 4 ohms and a 12 volt source, center branch has 6 ohms, right branch has 3 ohms and a 6 volt source. Positive battery plates face up. The reference arrows show I 1 upward on the left, I 2 downward in the center, and I 3 downward on the right.</desc>
+    <g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter">
+      <path d="M82 40V24H318V40M82 122V143H318V122M200 24V57m0 42v44"/>
+      <path d="M82 40l-6 4 12 7-12 7 12 7-12 7 6 4v27m0 10v9M318 40l-6 4 12 7-12 7 12 7-12 7 6 4v27m0 10v9"/>
+      <path d="M200 57l-6 4 12 7-12 7 12 7-12 7 6 4v6"/>
+      <path d="M69 103h26m-21 10h16m215-10h26m-21 10h16"/>
+    </g>
+    <circle cx="200" cy="24" r="3" fill="currentColor"/><circle cx="200" cy="143" r="3" fill="currentColor"/>
+    <text x="44" y="63">4 Ω</text><text x="216" y="82">6 Ω</text><text x="333" y="63">3 Ω</text>
+    <text x="24" y="113">12 V</text><text x="337" y="113">6 V</text>
+    <g fill="none" stroke="var(--structure)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M108 101V73m-4 6 4-6 4 6M170 73v28m-4-6 4 6 4-6M292 73v28m-4-6 4 6 4-6"/>
+    </g>
+    <g color="var(--structure)">
+      <text x="116" y="91">I₁</text><text x="149" y="91">I₂</text><text x="271" y="91">I₃</text>
+    </g>
+    <text x="200" y="15" text-anchor="middle">A</text><text x="200" y="160" text-anchor="middle">B</text>
+  </svg>
+</template>
+<template id="final-rc-switch">
+  <svg class="exam-figure" viewBox="0 0 400 164" role="img">
+    <title>Two-position RC switch</title>
+    <desc>The capacitor connects to either A, the 12 volt source in series with a 20 kiloohm resistor, or B, a parallel pair of 10 and 30 kiloohm resistors. All branches share the bottom node.</desc>
+    <g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter">
+      <path d="M45 82V48h29l4-6 7 12 7-12 7 12 7-12 4 6h36m-101 48v48h326V94M33 82h24m-19 14h14"/>
+      <path d="M209 48l-54-14m54 14v40m0 12v44m-13-56h26m-26 12h26"/>
+      <path d="M273 48h98v13m-72-13v13m0 33v50m0-83-6 4 12 6-12 6 12 6-12 6 6 5m72-33-6 4 12 6-12 6 12 6-12 6 6 5"/>
+    </g>
+    <g fill="var(--surface)" stroke="currentColor" stroke-width="1.75"><circle cx="146" cy="48" r="3"/><circle cx="273" cy="48" r="3"/></g>
+    <g fill="currentColor"><circle cx="209" cy="48" r="3"/><circle cx="209" cy="144" r="3"/><circle cx="299" cy="48" r="3"/><circle cx="299" cy="144" r="3"/></g>
+    <text x="80" y="32">20 kΩ</text><text x="10" y="105">12 V</text>
+    <text x="140" y="68">A</text><text x="268" y="68">B</text>
+    <text x="174" y="122">80 μF</text><text x="254" y="115">10 kΩ</text><text x="325" y="115">30 kΩ</text>
+  </svg>
+</template>
 <script src="js/data.js?v=10"></script>
 <script src="js/site.js?v=6"></script>
-<script src="js/exam-problems.js?v=4"></script>
+<script src="js/exam-problems.js?v=5"></script>
+<script src="js/exam-final.js?v=1"></script>
+<script src="js/exam-proofs.js?v=1"></script>
 <script src="js/exam-figures.js?v=2"></script>
-<script src="js/exam.js?v=4"></script>
+<script src="js/exam.js?v=5"></script>
 </body>
 </html>

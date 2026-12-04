@@ -80,6 +80,14 @@ window.P2ExamFigure = figure => {
     label(text, x, y - 24);
   }
 
+  // labeled radius lines: a to the inner surface (lower left), b to the outer one (lower right)
+  function radii(a, b) {
+    line([[190, 85], [190 - a * 0.71, 85 + a * 0.71]], muted);
+    line([[190, 85], [190 + b * 0.71, 85 + b * 0.71]], muted);
+    label('a', 190 - a * 0.71 + 2, 85 + a * 0.71 / 2 + 12, muted);
+    label('b', 190 + b * 0.71 / 2 + 4, 85 + b * 0.71 / 2 - 12, muted);
+  }
+
   function field(glyph, xs, ys) {
     for (const x of xs) for (const y of ys) label(glyph, x, y, blue);
   }
@@ -224,8 +232,7 @@ window.P2ExamFigure = figure => {
       circle(190, 85, 25, blue, '');
       circle(190, 85, 80, blue, '');
       ctx.setLineDash([]);
-      label('a', 190 + 45 * 0.7 - 8, 85 - 45 * 0.7 + 8, muted);
-      label('b', 190 + 70 * 0.7 + 4, 85 - 70 * 0.7 - 4, muted);
+      radii(45, 70);
       description = `Cross section of a coaxial cable with dashed cylindrical Gaussian surfaces inside and outside the tube: ${figure.text}.`;
       break;
     case 'sheets': {
@@ -248,8 +255,7 @@ window.P2ExamFigure = figure => {
       circle(190, 85, 40, ink, paper);
       circle(190, 85, 5, red, red);
       label('q', 190, 70, red);
-      label('a', 190 + 40 * 0.7 - 8, 85 - 40 * 0.7 + 8, muted);
-      label('b', 190 + 70 * 0.7 + 4, 85 - 70 * 0.7 - 4, muted);
+      radii(40, 70);
       description = `Cross section of a thick conducting spherical shell with a point charge at its center: ${figure.text}.`;
       break;
   }

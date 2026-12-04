@@ -138,15 +138,17 @@
   }
 
   function fieldAtPoint() {
-    let setup;
+    let setup, found;
     const pass = () => {
       setup = arrangement(false);
       const { sources, target } = setup;
       const net = superpose(sources, target);
       const flipped = superpose([{ ...sources[0], q: -sources[0].q }, ...sources.slice(1)], target);
-      return net.ok && flipped.ok && { net, flipped };
+      found = { net, flipped };
+      return net.ok && flipped.ok;
     };
-    const { net, flipped } = until(pass) || { net: superpose(setup.sources, setup.target), flipped: superpose(setup.sources, setup.target) };
+    until(pass);
+    const { net, flipped } = found;
     const { shape, target, sources } = setup;
     const names = sources.map((_, i) => `q${sub(i + 1)}`);
     const q0 = pick([1, 2, 3, 5]) * (int(0, 3) ? 1 : -1);
@@ -171,16 +173,17 @@
   }
 
   function forceOnCharge() {
-    let setup;
+    let setup, found;
     const pass = () => {
       setup = arrangement(true);
       const { sources, target } = setup;
-      if (sources[0].q === sources[1].q) return null;
       const net = superpose(sources, target);
       const swapped = superpose([{ ...sources[0], q: sources[1].q }, { ...sources[1], q: sources[0].q }, ...sources.slice(2)], target);
-      return net.ok && swapped.ok && { net, swapped };
+      found = { net, swapped };
+      return sources[0].q !== sources[1].q && net.ok && swapped.ok;
     };
-    const { net, swapped } = until(pass) || { net: superpose(setup.sources, setup.target), swapped: superpose(setup.sources, setup.target) };
+    until(pass);
+    const { net, swapped } = found;
     const { shape, target, sources } = setup;
     const names = [...sources, target].map((_, i) => `q${sub(i + 1)}`), name = names.at(-1);
     const charges = [...sources, target];
@@ -288,12 +291,17 @@
     ],
     potential: [
       () => {
-        let setup, terms, v;
+        let setup, terms, v, pairs;
+        const fair = (list, sum) => Math.abs(sum) > 0.04 * Math.max(...list.map(Math.abs));
         const pass = () => {
           setup = arrangement(false);
-          terms = setup.sources.map(s => k * s.q * 1e-6 / (Math.hypot(setup.target.x - s.x, setup.target.y - s.y) / 100));
+          const { sources, target } = setup;
+          terms = sources.map(s => k * s.q * 1e-6 / (Math.hypot(target.x - s.x, target.y - s.y) / 100));
           v = terms.reduce((sum, term) => sum + term, 0);
-          return Math.abs(v) > 0.04 * Math.max(...terms.map(Math.abs));
+          pairs = [];
+          sources.forEach((s, i) => sources.slice(i + 1).forEach(t =>
+            pairs.push(k * s.q * t.q * 1e-12 / (Math.hypot(s.x - t.x, s.y - t.y) / 100))));
+          return fair(terms, v) && fair(pairs, pairs.reduce((sum, u) => sum + u, 0));
         };
         until(pass);
         const { shape, target, sources } = setup;
@@ -301,9 +309,6 @@
         const q = int(1, 6) * (int(0, 1) ? 1 : -1);
         const where = target.center ? target.where : `the empty ${target.where.slice(4)}`;
         const text = `Point charges sit on ${shape.text}: ${describe(sources, names)}. Point P is ${where}.`;
-        const pairs = [];
-        sources.forEach((s, i) => sources.slice(i + 1).forEach((t, j) =>
-          pairs.push(k * s.q * t.q * 1e-12 / (Math.hypot(s.x - t.x, s.y - t.y) / 100))));
         return {
           prompt: `${text} A ${signed(q)} μC test charge is brought in from far away and placed at P. Take the potential at infinity as zero. ${kText}`,
           hint: 'Potential is a scalar: add kq/r for each source with its sign. No components needed.',

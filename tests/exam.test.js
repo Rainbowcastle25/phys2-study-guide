@@ -93,3 +93,21 @@ test('each topic offers hints on Easy and replaces a scaffold with a harder part
     Math.random = original;
   }
 });
+
+test('charge problems put the charges on a 2D shape and add x- and y-components', () => {
+  const efield = topics.find(topic => topic.id === 'efield');
+  const original = Math.random;
+  Math.random = () => 0; // equilateral triangle, 3 cm sides, −1 μC at both base corners, P at the top
+  try {
+    const [item] = build([efield], 1, ordered);
+    assert.equal(item.figure.kind, 'shape');
+    assert.ok(new Set(item.figure.outline.map(([, y]) => y)).size > 1, 'the charges are not on one line');
+    const [single, ex, ey, force] = item.parts;
+    assert.ok(isCorrect(single, '9.989e6'));    // k(1 μC)/(0.03 m)²
+    assert.ok(isCorrect(ex, '0'));              // the base corners' x-components cancel
+    assert.ok(isCorrect(ey, '-1.7302e7'));      // −2E sin 60°, toward the negative charges
+    assert.ok(isCorrect(force, '17.302'));      // a 1 μC charge at P
+  } finally {
+    Math.random = original;
+  }
+});

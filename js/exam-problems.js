@@ -15,24 +15,199 @@
     return { label, options, answer, solution: `${options[answer]}. ${why}` };
   }
 
+  const pick = list => list[int(0, list.length - 1)];
+  const pretty = value => show(value).replace(/e([+−]\d+)$/, ' × 10<sup>$1</sup>');
+  const signed = q => `${q > 0 ? '+' : '−'}${Math.abs(q)}`;
+  const sub = n => '₀₁₂₃₄₅₆₇₈₉'[n];
+  const kText = 'Use k = 8.99 × 10<sup>9</sup> N·m²/C².';
+  const eps0Text = 'Use ε₀ = 8.854 × 10<sup>−12</sup> C²/(N·m²).';
+
+  // Shapes for the superposition problems, in cm with +x right and +y up. Every point has a
+  // name, so the prompt alone fixes the geometry and the figure only repeats it. targets lists
+  // the points that may be P; the side lengths are picked so most distances are whole numbers.
+  const S3 = Math.sqrt(3);
+  const corner = (x, y, where) => ({ x, y, where: `the ${where} corner` });
+  const shapes = [
+    () => {
+      const s = pick([3, 4, 5, 6]);
+      return { text: `an equilateral triangle with ${s} cm sides and a horizontal base`, targets: [2],
+        points: [corner(0, 0, 'bottom-left'), corner(s, 0, 'bottom-right'), corner(s / 2, s * S3 / 2, 'top')],
+        dims: [[0, 1, `${s} cm`]], marks: [[0, '60°']] };
+    },
+    () => {
+      const [b, l, h] = pick([[6, 5, 4], [8, 5, 3], [10, 13, 12], [16, 10, 6]]);
+      return { text: `an isosceles triangle with a ${b} cm horizontal base and two ${l} cm sides`, targets: [2],
+        points: [corner(0, 0, 'bottom-left'), corner(b, 0, 'bottom-right'), corner(b / 2, h, 'top')],
+        dims: [[0, 1, `${b} cm`], [1, 2, `${l} cm`], [2, 0, `${l} cm`]], marks: [] };
+    },
+    () => {
+      const [a, b] = pick([[3, 4], [4, 3], [6, 8], [8, 6], [5, 12]]);
+      return { text: `a right triangle with its right angle at the bottom-left corner, a ${a} cm horizontal leg and a ${b} cm vertical leg`,
+        targets: [0, 1, 2], points: [corner(0, 0, 'bottom-left'), corner(a, 0, 'bottom-right'), corner(0, b, 'top')],
+        dims: [[0, 1, `${a} cm`], [2, 0, `${b} cm`]], marks: [[0, '90°']] };
+    },
+    () => {
+      const [w, h] = pick([[4, 3], [3, 4], [8, 6], [6, 8], [12, 5]]);
+      return { text: `a rectangle ${w} cm wide and ${h} cm tall`, targets: [0, 1, 2, 3],
+        points: [corner(0, 0, 'bottom-left'), corner(w, 0, 'bottom-right'), corner(w, h, 'top-right'), corner(0, h, 'top-left')],
+        dims: [[0, 1, `${w} cm`], [1, 2, `${h} cm`]], marks: [] };
+    },
+    () => {
+      const s = pick([2, 3, 4, 5, 6]);
+      return { text: `a square with ${s} cm sides`, targets: [0, 1, 2, 3, 4, 4],
+        points: [corner(0, 0, 'bottom-left'), corner(s, 0, 'bottom-right'), corner(s, s, 'top-right'), corner(0, s, 'top-left'),
+          { x: s / 2, y: s / 2, where: 'the center of the square', center: true }],
+        dims: [[0, 1, `${s} cm`]], marks: [] };
+    },
+    () => {
+      // P at the 60° corner makes the long diagonal √(a² + b² + ab); at the 120° corner the short one is √(a² + b² − ab).
+      const acute = int(0, 1) === 0;
+      const [a, b] = pick(acute ? [[3, 5], [5, 3], [7, 8], [8, 7]] : [[3, 8], [8, 3], [5, 8], [8, 5]]);
+      return { text: `a parallelogram with ${b} cm horizontal sides and ${a} cm slanted sides. The slanted sides lean right and make a 60° angle with the bottom side at the bottom-left corner`,
+        targets: [acute ? 0 : 1],
+        points: [corner(0, 0, 'bottom-left'), corner(b, 0, 'bottom-right'), corner(b + a / 2, a * S3 / 2, 'top-right'), corner(a / 2, a * S3 / 2, 'top-left')],
+        dims: [[0, 1, `${b} cm`], [3, 0, `${a} cm`]], marks: [[0, '60°']] };
+    },
+    () => {
+      const s = pick([2, 3, 4, 5]), h = s * S3 / 2;
+      return { text: `a regular hexagon with ${s} cm sides and one corner directly to the right of its center`, targets: [6],
+        points: [corner(s, 0, 'right'), corner(s / 2, h, 'upper-right'), corner(-s / 2, h, 'upper-left'), corner(-s, 0, 'left'),
+          corner(-s / 2, -h, 'lower-left'), corner(s / 2, -h, 'lower-right'), { x: 0, y: 0, where: 'the center of the hexagon', center: true }],
+        dims: [[0, 1, `${s} cm`]], marks: [] };
+    }
+  ];
+
+  // Charges on a random shape. For a field problem P is an empty target point; for a force
+  // problem the last charge is the target. Sources keep the shape's corner order.
+  function arrangement(force) {
+    const shape = pick(shapes)();
+    const corners = shape.points.filter(point => !point.center);
+    const target = force ? pick(corners) : shape.points[pick(shape.targets)];
+    const pool = corners.filter(point => point !== target);
+    const count = pool.length === 2 ? 2 : target.center && pool.length === 4 ? int(3, 4) : int(2, 3);
+    // drop random corners until count remain (terminates even with a stubbed Math.random)
+    const kept = pool.slice();
+    while (kept.length > count) kept.splice(int(0, kept.length - 1), 1);
+    const chosen = new Set(kept);
+    const charge = () => pick([1, 2, 3, 4, 5, 6, 8]) * (int(0, 2) ? 1 : -1);
+    const sources = pool.filter(point => chosen.has(point)).map(point => ({ ...point, q: charge() }));
+    return { shape, target: force ? { ...target, q: charge() } : target, sources };
+  }
+
+  // k q / r² from each source at the target, then the net x and y. Exact cancellations snap to 0;
+  // a near miss would leave a tiny answer the 2% tolerance can't grade, so ok flags those.
+  function superpose(sources, at) {
+    const terms = sources.map(s => {
+      const dx = (at.x - s.x) / 100, dy = (at.y - s.y) / 100, r = Math.hypot(dx, dy), e = k * s.q * 1e-6 / r ** 2;
+      return { r, size: Math.abs(e), x: e * dx / r, y: e * dy / r };
+    });
+    const scale = Math.max(...terms.map(term => term.size));
+    const tidy = v => Math.abs(v) < 1e-9 * scale ? 0 : v;
+    const x = tidy(terms.reduce((sum, term) => sum + term.x, 0)), y = tidy(terms.reduce((sum, term) => sum + term.y, 0));
+    const fair = v => v === 0 || Math.abs(v) > 0.04 * scale;
+    return { terms, x, y, size: Math.hypot(x, y), ok: fair(x) && fair(y) && Math.hypot(x, y) > 0.04 * scale };
+  }
+
+  const describe = (sources, names) => {
+    const list = sources.map((s, i) => `${names[i]} = ${signed(s.q)} μC at ${s.where}`);
+    return list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0];
+  };
+  const emptyText = points => {
+    if (!points.length) return '';
+    const names = points.map(p => p.where.replace(/^the | corner$/g, ''));
+    const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+    return ` The ${list} corner${names.length > 1 ? 's are' : ' is'} empty.`;
+  };
+  const sumText = (symbol, terms, axis, unit = '') =>
+    `${symbol} = ${terms.map(term => `(${pretty(term[axis])}${unit})`).join(' + ')}`;
+
+  function shapeFigure(shape, marked, text) {
+    const at = point => [point.x, point.y];
+    const outline = shape.points.filter(point => !point.center).map(at);
+    return { kind: 'shape', text, outline,
+      dims: shape.dims.map(([a, b, label]) => [at(shape.points[a]), at(shape.points[b]), label]),
+      marks: shape.marks.map(([i, label]) => [at(shape.points[i]), label]),
+      points: marked.map(({ point, label, q }) => ({ x: point.x, y: point.y, label, sign: Math.sign(q || 0) })) };
+  }
+
+  // Keep drawing until the numbers are gradeable; Math.random may be stubbed, so stop eventually.
+  function until(make) {
+    let made;
+    for (let tries = 0; tries < 200; tries++) if ((made = make())) return made;
+    return made;
+  }
+
+  function fieldAtPoint() {
+    let setup;
+    const pass = () => {
+      setup = arrangement(false);
+      const { sources, target } = setup;
+      const net = superpose(sources, target);
+      const flipped = superpose([{ ...sources[0], q: -sources[0].q }, ...sources.slice(1)], target);
+      return net.ok && flipped.ok && { net, flipped };
+    };
+    const { net, flipped } = until(pass) || { net: superpose(setup.sources, setup.target), flipped: superpose(setup.sources, setup.target) };
+    const { shape, target, sources } = setup;
+    const names = sources.map((_, i) => `q${sub(i + 1)}`);
+    const q0 = pick([1, 2, 3, 5]) * (int(0, 3) ? 1 : -1);
+    const empty = shape.points.filter(point => !point.center && point !== target && !sources.some(s => s.x === point.x && s.y === point.y));
+    const where = target.center ? target.where : `the empty ${target.where.slice(4)}`;
+    const text = `Point charges sit on ${shape.text}: ${describe(sources, names)}.${emptyText(empty)} Point P is ${where}.`;
+    const first = net.terms[0];
+    return {
+      prompt: `${text} Take +x to the right and +y up. ${kText}`,
+      hint: 'Find each distance from the shape, draw each field vector at P (away from + and toward −), then add x- and y-components separately.',
+      figure: shapeFigure(shape, [...sources.map((s, i) => ({ point: s, label: names[i], q: s.q })), { point: target, label: 'P' }], text),
+      challenge: number(`Net field magnitude at P if ${names[0]} had the opposite sign`, 'N/C', flipped.size,
+        `Flip E⃗₁ and add again: Eₓ = ${pretty(flipped.x)}, E<sub>y</sub> = ${pretty(flipped.y)}, |E| = √(Eₓ² + E<sub>y</sub>²)`),
+      parts: [
+        number(`Field magnitude at P from ${names[0]} alone`, 'N/C', first.size, `|E₁| = k|q₁|/r₁² with r₁ = ${show(first.r * 100)} cm`),
+        number('x-component of the net field at P', 'N/C', net.x, sumText('Eₓ', net.terms, 'x')),
+        number('y-component of the net field at P', 'N/C', net.y, sumText('E<sub>y</sub>', net.terms, 'y')),
+        number(`Magnitude of the force on a ${signed(q0)} μC charge placed at P`, 'N', Math.abs(q0) * 1e-6 * net.size,
+          `|F| = |q|√(Eₓ² + E<sub>y</sub>²) = (${Math.abs(q0)} × 10<sup>−6</sup> C)(${pretty(net.size)} N/C)`)
+      ]
+    };
+  }
+
+  function forceOnCharge() {
+    let setup;
+    const pass = () => {
+      setup = arrangement(true);
+      const { sources, target } = setup;
+      if (sources[0].q === sources[1].q) return null;
+      const net = superpose(sources, target);
+      const swapped = superpose([{ ...sources[0], q: sources[1].q }, { ...sources[1], q: sources[0].q }, ...sources.slice(2)], target);
+      return net.ok && swapped.ok && { net, swapped };
+    };
+    const { net, swapped } = until(pass) || { net: superpose(setup.sources, setup.target), swapped: superpose(setup.sources, setup.target) };
+    const { shape, target, sources } = setup;
+    const names = [...sources, target].map((_, i) => `q${sub(i + 1)}`), name = names.at(-1);
+    const charges = [...sources, target];
+    const empty = shape.points.filter(point => !point.center && !charges.some(s => s.x === point.x && s.y === point.y));
+    const text = `Point charges sit on ${shape.text}: ${describe(charges, names)}.${emptyText(empty)}`;
+    const force = v => v * target.q * 1e-6, first = net.terms[0];
+    const terms = net.terms.map(term => ({ x: force(term.x), y: force(term.y) }));
+    return {
+      prompt: `${text} Find the electric force on ${name} from the other charges. Take +x to the right and +y up. ${kText}`,
+      hint: `Like charges repel and unlike charges attract. Draw each force on ${name} along the line joining the pair, then add components.`,
+      figure: shapeFigure(shape, charges.map((s, i) => ({ point: s, label: names[i], q: s.q })), text),
+      challenge: number(`Net force magnitude on ${name} if ${names[0]} and ${names[1]} swapped places`, 'N', Math.abs(target.q) * 1e-6 * swapped.size,
+        `Recompute with the charges swapped: Fₓ = ${pretty(force(swapped.x))}, F<sub>y</sub> = ${pretty(force(swapped.y))}, |F| = √(Fₓ² + F<sub>y</sub>²)`),
+      parts: [
+        number(`Force magnitude on ${name} from ${names[0]} alone`, 'N', Math.abs(target.q) * 1e-6 * first.size,
+          `|F₁| = k|q₁||${name}|/r² with r = ${show(first.r * 100)} cm`),
+        number(`x-component of the net force on ${name}`, 'N', force(net.x), sumText('Fₓ', terms, 'x')),
+        number(`y-component of the net force on ${name}`, 'N', force(net.y), sumText('F<sub>y</sub>', terms, 'y')),
+        number(`Magnitude of the net force on ${name}`, 'N', Math.abs(target.q) * 1e-6 * net.size, '|F| = √(Fₓ² + F<sub>y</sub>²)')
+      ]
+    };
+  }
+
   const problems = {
     efield: [
-      () => {
-        const a = int(2, 8), b = int(2, 8), q = int(1, 5), r = int(10, 35) / 100;
-        const e1 = k * a * 1e-6 / r ** 2, e2 = k * b * 1e-6 / r ** 2;
-        return {
-          prompt: `A +${a} μC charge is at x = 0 and a −${b} μC charge is at x = ${2 * Math.round(r * 100)} cm. A −${q} μC test charge is halfway between them. Use k = 8.99 × 10<sup>9</sup> N·m²/C².`,
-          hint: 'At the midpoint, draw the field from each source before adding their x-components.',
-          figure: { kind: 'charges', left: `+${a} μC`, right: `−${b} μC`, gap: `${Math.round(r * 100)} cm` },
-          challenge: number('Signed net field at x = three times the midpoint distance from the origin', 'N/C',
-            e1 / 9 - e2, 'Eₓ = k|q₁|/(3r)² − k|q₂|/r², where r is the midpoint distance'),
-          parts: [
-            number('Signed x-component of the field from the positive source', 'N/C', e1, 'E₁ₓ = k|q₁|/r² (away from the positive source)'),
-            number('Signed x-component of the net field', 'N/C', e1 + e2, 'Eₓ = E₁ₓ + k|q₂|/r² (toward the negative source)'),
-            number('Signed x-component of the force on the test charge', 'N', -q * 1e-6 * (e1 + e2), 'Fₓ = q<sub>test</sub>Eₓ')
-          ]
-        };
-      },
+      fieldAtPoint,
+      forceOnCharge,
       () => {
         const radius = int(8, 24) / 100, q = int(2, 15) * 1e-9;
         return {
@@ -48,21 +223,99 @@
             number('Field magnitude at r = 2R', 'N/C', k * q / (2 * radius) ** 2, 'E = kQ/(2R)²')
           ]
         };
+      },
+      () => {
+        // Coaxial cable: a line charge on the axis inside a thick conducting tube.
+        const lambda = int(2, 9), a = int(2, 5), b = a + int(1, 3);
+        let net = int(1, 12) * (int(0, 1) ? 1 : -1);
+        if (Math.abs(net) === lambda) net += net > 0 ? 1 : -1;
+        const rIn = int(1, a - 1) / 100, rOut = (b + int(1, 6)) / 100, outer = lambda + net;
+        const fieldAt = (charge, r) => charge * 1e-9 / (2 * Math.PI * eps0 * r);
+        return {
+          prompt: `A long thin wire on the axis of a coaxial cable carries +${lambda} nC/m. It is surrounded by a long conducting tube with inner radius ${a} cm and outer radius ${b} cm. The tube carries a net ${signed(net)} nC/m. ${eps0Text}`,
+          hint: 'Use a cylindrical Gaussian surface of length ℓ. Inside a conductor E = 0, so the inner surface of the tube must cancel the wire’s charge.',
+          figure: { kind: 'coax', text: `wire +${lambda} nC/m, tube ${signed(net)} nC/m, radii ${a} cm and ${b} cm` },
+          challenge: number(`Signed radial field at r = ${show(rOut * 100)} cm if the wire’s charge were reversed`, 'N/C',
+            fieldAt(net - lambda, rOut), 'E = (−λ<sub>wire</sub> + λ<sub>tube</sub>)/(2πε₀r)'),
+          parts: [
+            number(`Field magnitude at r = ${show(rIn * 100)} cm (between the wire and the tube)`, 'N/C', fieldAt(lambda, rIn), 'E = λ<sub>enc</sub>/(2πε₀r)'),
+            number('Charge per unit length on the inner surface of the tube', 'nC/m', -lambda, 'E = 0 in the metal, so λ<sub>inner</sub> = −λ<sub>wire</sub>'),
+            number('Charge per unit length on the outer surface of the tube', 'nC/m', outer, 'λ<sub>outer</sub> = λ<sub>tube</sub> − λ<sub>inner</sub>'),
+            number(`Signed radial field at r = ${show(rOut * 100)} cm (positive means outward)`, 'N/C', fieldAt(outer, rOut), 'E = (λ<sub>wire</sub> + λ<sub>tube</sub>)/(2πε₀r)')
+          ]
+        };
+      },
+      () => {
+        // Two large parallel sheets: superpose σ/(2ε₀) from each one in the three regions.
+        const s1 = int(1, 9) * (int(0, 2) ? 1 : -1);
+        let s2 = int(1, 9) * (int(0, 1) ? 1 : -1);
+        if (Math.abs(s2) === Math.abs(s1)) s2 = s2 > 0 ? s2 + 1 : s2 - 1;
+        const half = s => s * 1e-6 / (2 * eps0), q = int(1, 5), gap = int(2, 9);
+        return {
+          prompt: `Two large parallel sheets stand vertically, ${gap} mm apart. The left sheet has uniform surface charge ${signed(s1)} μC/m² and the right sheet has ${signed(s2)} μC/m². Take +x to the right. ${eps0Text}`,
+          hint: 'A pillbox through one sheet gives E = σ/(2ε₀), pointing away from a positive sheet on both sides. Add the two sheets’ fields in each region.',
+          figure: { kind: 'sheets', left: `${signed(s1)} μC/m²`, right: `${signed(s2)} μC/m²`, gap: `${gap} mm` },
+          challenge: number('Potential difference V<sub>left</sub> − V<sub>right</sub> between the sheets', 'V',
+            (half(s1) - half(s2)) * gap / 1000, 'ΔV = Eₓd for the uniform field between the sheets'),
+          parts: [
+            number('Field magnitude from the left sheet alone', 'N/C', Math.abs(half(s1)), 'E = |σ₁|/(2ε₀)'),
+            number('Signed x-component of the field left of both sheets', 'N/C', -half(s1) - half(s2), 'Eₓ = −(σ₁ + σ₂)/(2ε₀)'),
+            number('Signed x-component of the field between the sheets', 'N/C', half(s1) - half(s2), 'Eₓ = (σ₁ − σ₂)/(2ε₀)'),
+            number(`Signed x-component of the force on a +${q} nC charge between the sheets`, 'N', q * 1e-9 * (half(s1) - half(s2)), 'Fₓ = qEₓ')
+          ]
+        };
+      },
+      () => {
+        // Point charge at the center of a thick conducting shell.
+        const q = int(1, 9) * (int(0, 1) ? 1 : -1);
+        let net = int(1, 12) * (int(0, 1) ? 1 : -1);
+        if (net === -q) net += net > 0 ? 1 : -1;
+        const a = int(3, 8), b = a + int(2, 4), r1 = int(1, a - 1), r2 = b + int(2, 8);
+        return {
+          prompt: `A ${signed(q)} nC point charge sits at the center of a thick conducting spherical shell: inner radius ${a} cm, outer radius ${b} cm, net charge ${signed(net)} nC. ${kText}`,
+          hint: 'Draw spherical Gaussian surfaces in each region. Inside the metal E = 0, so the inner surface holds the opposite of the center charge.',
+          figure: { kind: 'shell', text: `center ${signed(q)} nC, shell ${signed(net)} nC, radii ${a} cm and ${b} cm` },
+          challenge: number('Signed radial field just outside the outer surface (positive means outward)', 'N/C',
+            k * (q + net) * 1e-9 / (b / 100) ** 2, 'E = k(q + Q<sub>shell</sub>)/b²'),
+          parts: [
+            number(`Signed radial field at r = ${r1} cm`, 'N/C', k * q * 1e-9 / (r1 / 100) ** 2, 'E = kq/r²'),
+            number('Charge on the inner surface of the shell', 'nC', -q, 'E = 0 in the metal, so Q<sub>inner</sub> = −q'),
+            number('Charge on the outer surface of the shell', 'nC', net + q, 'Q<sub>outer</sub> = Q<sub>shell</sub> − Q<sub>inner</sub>'),
+            number(`Signed radial field at r = ${r2} cm`, 'N/C', k * (q + net) * 1e-9 / (r2 / 100) ** 2, 'E = k(q + Q<sub>shell</sub>)/r²')
+          ]
+        };
       }
     ],
     potential: [
       () => {
-        const a = int(4, 9), b = int(1, 3), q = int(1, 6), r = int(12, 32) / 100;
-        const v = k * 1e-6 * (a - b / 2) / r;
+        let setup, terms, v;
+        const pass = () => {
+          setup = arrangement(false);
+          terms = setup.sources.map(s => k * s.q * 1e-6 / (Math.hypot(setup.target.x - s.x, setup.target.y - s.y) / 100));
+          v = terms.reduce((sum, term) => sum + term, 0);
+          return Math.abs(v) > 0.04 * Math.max(...terms.map(Math.abs));
+        };
+        until(pass);
+        const { shape, target, sources } = setup;
+        const names = sources.map((_, i) => `q${sub(i + 1)}`);
+        const q = int(1, 6) * (int(0, 1) ? 1 : -1);
+        const where = target.center ? target.where : `the empty ${target.where.slice(4)}`;
+        const text = `Point charges sit on ${shape.text}: ${describe(sources, names)}. Point P is ${where}.`;
+        const pairs = [];
+        sources.forEach((s, i) => sources.slice(i + 1).forEach((t, j) =>
+          pairs.push(k * s.q * t.q * 1e-12 / (Math.hypot(s.x - t.x, s.y - t.y) / 100))));
         return {
-          prompt: `Point P is ${Math.round(r * 100)} cm from a +${a} μC source and ${2 * Math.round(r * 100)} cm from a −${b} μC source. A −${q} μC test charge is at P. Take the potential at infinity as zero and use k = 8.99 × 10<sup>9</sup> N·m²/C².`,
-          hint: 'Add the signed potentials as scalars, then multiply by the test charge to find its energy.',
-          challenge: number('Distance from the positive source alone where its potential equals the net potential at P', 'm',
-            k * a * 1e-6 / v, 'r = kq₁/V<sub>P</sub>'),
+          prompt: `${text} A ${signed(q)} μC test charge is brought in from far away and placed at P. Take the potential at infinity as zero. ${kText}`,
+          hint: 'Potential is a scalar: add kq/r for each source with its sign. No components needed.',
+          figure: shapeFigure(shape, [...sources.map((s, i) => ({ point: s, label: names[i], q: s.q })), { point: target, label: 'P' }], text),
+          challenge: number('Electric potential energy of the source charges alone (the work to assemble them from far apart)', 'J',
+            pairs.reduce((sum, u) => sum + u, 0), `U = Σ kqᵢqⱼ/rᵢⱼ over ${pairs.length === 1 ? 'the one pair' : `the ${pairs.length} pairs`} = ${pairs.map(u => `(${pretty(u)})`).join(' + ')}`),
           parts: [
-            number('Electric potential at P', 'V', v, 'V = k(q₁/r₁ + q₂/r₂)'),
-            number('Potential energy of the test charge at P', 'J', -q * 1e-6 * v, 'U = q<sub>test</sub>V'),
-            number('Work done by the electric field as the test charge moves from P to infinity', 'J', -q * 1e-6 * v, 'W = U<sub>P</sub> − U<sub>∞</sub>')
+            number(`Potential at P from ${names[0]} alone`, 'V', terms[0],
+              `V₁ = kq₁/r₁ with r₁ = ${show(Math.hypot(target.x - sources[0].x, target.y - sources[0].y))} cm`),
+            number('Net electric potential at P', 'V', v, `V = ${terms.map(term => `(${pretty(term)})`).join(' + ')}`),
+            number('Potential energy of the test charge at P', 'J', q * 1e-6 * v, 'U = q<sub>test</sub>V<sub>P</sub>'),
+            number('Work done by the electric field as the test charge moves from P back to infinity', 'J', q * 1e-6 * v, 'W = U<sub>P</sub> − U<sub>∞</sub> = U<sub>P</sub>')
           ]
         };
       },

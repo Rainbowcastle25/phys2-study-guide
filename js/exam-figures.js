@@ -86,19 +86,6 @@ window.P2ExamFigure = figure => {
 
   let description;
   switch (figure.kind) {
-    case 'charges':
-      arrow(26, 73, 352, 73, muted);
-      label('x', 352, 55, muted);
-      circle(74, 73, 8, red, red);
-      circle(190, 73, 4, ink, ink);
-      circle(306, 73, 8, blue, blue);
-      label(figure.left, 74, 45, red);
-      label('P', 190, 45);
-      label(figure.right, 306, 45, blue);
-      measure(74, 190, 106, figure.gap);
-      measure(190, 306, 106, figure.gap);
-      description = `The point P is ${figure.gap} from each charge, between ${figure.left} and ${figure.right}.`;
-      break;
     case 'sphere':
     case 'plates': {
       const plates = figure.kind === 'plates';
@@ -194,6 +181,76 @@ window.P2ExamFigure = figure => {
       label(figure.gap, 44, 85, muted);
       label('B', 317, 39, blue);
       description = `The rails are joined on the left. A bar spans their ${figure.gap} gap and moves right at ${figure.speed} in a field into the page.`;
+      break;
+    case 'shape': {
+      // Fit the shape (cm, +y up) into the canvas with room for labels around it.
+      const all = [...figure.outline, ...figure.points.map(p => [p.x, p.y])];
+      const xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      const scale = Math.min(230 / Math.max(x1 - x0, 1e-9), 110 / Math.max(y1 - y0, 1e-9));
+      const ox = 190 - (x0 + x1) / 2 * scale, oy = 87 + (y0 + y1) / 2 * scale;
+      const at = ([x, y]) => [ox + x * scale, oy - y * scale];
+      const middle = at([(x0 + x1) / 2, (y0 + y1) / 2]);
+      const out = ([x, y], d) => {
+        const dx = x - middle[0], dy = y - middle[1], len = Math.hypot(dx, dy);
+        // a point at the middle (a center P) gets its label above-right instead
+        return len < 1 ? [x + d * 0.7, y - d * 0.7] : [x + dx / len * d, y + dy / len * d];
+      };
+      line([...figure.outline, figure.outline[0]].map(at), muted);
+      ctx.font = '12px "DM Mono", monospace';
+      for (const [a, b, text] of figure.dims) {
+        const [mx, my] = at([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+        label(text, ...out([mx, my], 15), muted);
+      }
+      for (const [point, text] of figure.marks) label(text, ...out(at(point), -24), muted);
+      for (const point of figure.points) {
+        const [x, y] = at([point.x, point.y]);
+        const color = point.sign > 0 ? red : point.sign < 0 ? blue : ink;
+        if (point.sign) {
+          circle(x, y, 7, color, color);
+          label(point.sign > 0 ? '+' : '−', x, y + 0.5, paper);
+        } else circle(x, y, 3.5, ink, ink);
+        label(point.label, ...out([x, y], point.sign ? 20 : 14), color);
+      }
+      ctx.font = '15px "DM Mono", monospace';
+      description = figure.text.replace(/<[^>]+>/g, '');
+      break;
+    }
+    case 'coax':
+      circle(190, 85, 70, ink, theme.getPropertyValue('--grid').trim());
+      circle(190, 85, 45, ink, paper);
+      circle(190, 85, 4, red, red);
+      ctx.setLineDash([4, 5]);
+      circle(190, 85, 25, blue, '');
+      circle(190, 85, 80, blue, '');
+      ctx.setLineDash([]);
+      label('a', 190 + 45 * 0.7 - 8, 85 - 45 * 0.7 + 8, muted);
+      label('b', 190 + 70 * 0.7 + 4, 85 - 70 * 0.7 - 4, muted);
+      description = `Cross section of a coaxial cable with dashed cylindrical Gaussian surfaces inside and outside the tube: ${figure.text}.`;
+      break;
+    case 'sheets': {
+      const tone = text => text.startsWith('+') ? red : blue;
+      line([[150, 20], [150, 150]], tone(figure.left));
+      line([[230, 20], [230, 150]], tone(figure.right));
+      label(figure.left, 110, 22, tone(figure.left));
+      label(figure.right, 270, 22, tone(figure.right));
+      label('I', 80, 85, muted);
+      label('II', 190, 85, muted);
+      label('III', 300, 85, muted);
+      measure(150, 230, 140, figure.gap);
+      arrow(30, 158, 70, 158, muted);
+      label('+x', 85, 158, muted);
+      description = `Two large vertical sheets ${figure.gap} apart, ${figure.left} on the left and ${figure.right} on the right, splitting space into regions I, II and III.`;
+      break;
+    }
+    case 'shell':
+      circle(190, 85, 70, ink, theme.getPropertyValue('--grid').trim());
+      circle(190, 85, 40, ink, paper);
+      circle(190, 85, 5, red, red);
+      label('q', 190, 70, red);
+      label('a', 190 + 40 * 0.7 - 8, 85 - 40 * 0.7 + 8, muted);
+      label('b', 190 + 70 * 0.7 + 4, 85 - 70 * 0.7 - 4, muted);
+      description = `Cross section of a thick conducting spherical shell with a point charge at its center: ${figure.text}.`;
       break;
   }
   canvas.setAttribute('aria-label', description);

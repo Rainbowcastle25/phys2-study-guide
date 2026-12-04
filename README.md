@@ -25,6 +25,10 @@ deployed from `main`).
   per question to one shared countdown. Move between problems and revise
   answers until you hand in the exam or time runs out. The results show
   scores, timing, worked solutions and links to the relevant guide topics.
+  Charge problems put point charges on 2D shapes (equilateral, isosceles and
+  right triangles, rectangles, squares, 60° parallelograms, regular hexagons)
+  and Gauss problems include coaxial cables, parallel sheets and conducting
+  shells as well as the charged sphere.
 - `election.html` + `js/election.js`: Field Election game. The 11 districts
   are the 11 topics; questions move the polls; you need 51 of 100 EV.
 - `js/field-bg.js`: charge sandbox behind every study page (loaded by

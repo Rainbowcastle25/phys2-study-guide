@@ -124,7 +124,7 @@
     for (let x = 30; x <= 270; x += 40) for (let y = 22; y <= 150; y += 32)
       if (((x < 80 || x > 220) || (y > 30 && y < 142 && !(x === 150 && y > 60))) && !(x < 50 && y < 40))
         dots += `<circle cx="${x}" cy="${y}" r="5" fill="none" stroke="${MUTED}" stroke-width="1"/><circle cx="${x}" cy="${y}" r="1.4" fill="${MUTED}"/>`;
-    figs.induction = svg('Square coil in a field out of the page that is rising; the induced current runs clockwise so its field points into the page',
+    figs.induction = svg('Square coil in a field out of the page that is rising; the induced current is clockwise so its field points into the page',
       dots + `<rect x="92" y="30" width="116" height="112" fill="none" stroke="${INK}" stroke-width="2.5"/>` +
       arrow(130, 30, 172, 30, POS, 2.5) + arrow(208, 66, 208, 108, POS, 2.5) +
       arrow(172, 142, 130, 142, POS, 2.5) + arrow(92, 108, 92, 66, POS, 2.5) + txt(151, 22, 'I', { a: 'middle' }) +

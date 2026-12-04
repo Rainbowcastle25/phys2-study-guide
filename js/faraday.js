@@ -32,9 +32,9 @@
         ? 'The switch S has been closed for a long time and is now opened.'
         : 'The switch S has been open for a long time and is now closed.'} The diagram shows the circuit just before the switch moves.`,
       steps: [
-        quiz.question('Primary current', 'While current flows in the primary, which way does it go around the loop?',
+        quiz.question('Primary current', 'While there is current in the primary, which way does it point around the loop?',
           DIR(d), [DIR(-d)],
-          `Current leaves the + terminal. The + plate is on the ${d > 0 ? 'top' : 'bottom'}, so current runs ${d > 0 ? 'up' : 'down'} the left side: ${DIR(d).toLowerCase()}.`,
+          `Current leaves the + terminal. The + plate is on the ${d > 0 ? 'top' : 'bottom'}, so the current points ${d > 0 ? 'up' : 'down'} the left side: ${DIR(d).toLowerCase()}.`,
           'primary'),
         quiz.question('Primary field', `Just after the switch ${opening ? 'opens' : 'closes'}, which way is the primary's net flux through the secondary, and is it increasing or decreasing?`,
           fluxAnswer, combos.filter(c => c !== fluxAnswer),
@@ -46,8 +46,8 @@
             ? `The flux ${WORD(flux).toLowerCase()} is shrinking. The secondary fights the loss, so its induced field points the same way: ${WORD(induced).toLowerCase()}.`
             : `The flux ${WORD(flux).toLowerCase()} is growing. The secondary fights the gain, so its induced field points the opposite way: ${WORD(induced).toLowerCase()}.`,
           'induced'),
-        quiz.question('Induced current', 'Which way does the induced current flow around the secondary?',
-          DIR(induced), [DIR(-induced), 'No current flows'],
+        quiz.question('Induced current', 'Which way does the induced current point around the secondary?',
+          DIR(induced), [DIR(-induced), 'No induced current'],
           `Point your right thumb ${WORD(induced).toLowerCase()}. Your fingers curl ${DIR(induced).toLowerCase()}. The current lasts only while the primary current is changing.`,
           'current'),
       ],

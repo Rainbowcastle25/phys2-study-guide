@@ -127,10 +127,34 @@
         sides: quadEdges, right: [3], equal: true }),
     },
     rect: { sizes: [[4, 3], [6, 4.5]], make: cornerQuad },
+    // Regular hexagon with P at the center: every corner is one side length from P.
+    // pattern picks which three of the six corners hold charges.
+    hexagon: {
+      sizes: [[2, 0], [2, 1], [2, 2], [4, 0], [4, 1], [4, 2]],
+      make: (a, pattern) => {
+        const held = [[0, 1, 2], [0, 1, 3], [0, 2, 4]][pattern];
+        const pts = Array.from({ length: 6 }, (_, k) => {
+          const t = k * Math.PI / 3, role = held.indexOf(k);
+          return [a * Math.cos(t), a * Math.sin(t), ...(role >= 0 ? [role] : [])];
+        });
+        return { pts: [...pts, [0, 0, 'P']], sides: pts.map((_, k) => [k, (k + 1) % 6]), equal: true };
+      },
+    },
+    // Parallelogram with a b cm base and 5 cm slanted sides that rise 4 cm over 3 cm;
+    // P sits at an acute (corner 0) or obtuse (corner 1) corner. Point 4 is the foot of the height.
+    parallelogram: {
+      sizes: [[3, 0], [3, 1], [4, 0], [4, 1], [5, 0], [5, 1]],
+      make: (b, corner) => {
+        const roles = corner ? [0, 'P', 1, 2] : ['P', 0, 1, 2];
+        const pts = [[0, 0], [b, 0], [b + 3, 4], [3, 4]].map((p, k) => [...p, roles[k]]);
+        return { pts: [...pts, [3, 0]], sides: quadEdges, height: [3, 4] };
+      },
+    },
   };
   const Q_POOL = [1, 2, 3, 4, 5, 6, 8];
   const pick = (values, rand) => values[Math.floor(rand() * values.length)];
 
+  const snap = v => Math.abs(v - Math.round(v)) < 1e-9 ? Math.round(v) + 0 : v;
   function placeShape(kind, { pts, ...geometry }, turns, mirror, charge, q0) {
     const rotated = pts.map(([x, y, role]) => {
       if (mirror) x = -x;
@@ -145,7 +169,7 @@
     const cx = middle('x'), cy = middle('y'), sources = [];
     let P;
     const vertices = rotated.map(({ x, y, role }) => {
-      const point = { x: x - cx, y: y - cy };
+      const point = { x: snap(x - cx), y: snap(y - cy) };
       if (role === 'P') P = point;
       if (typeof role === 'number') {
         sources[role] = { ...point, q: charge(role) };
@@ -187,6 +211,8 @@
       case 'equi': return `${all} sit at two corners of an equilateral triangle with ${side} cm sides. P is the third corner.`;
       case 'square': return `${all} sit at three corners of a square with ${side} cm sides. P is the fourth corner.`;
       case 'center': return `${all} sit at three corners of a square with ${side} cm sides. P is the center of the square.`;
+      case 'hexagon': return `${all} sit at three corners of a regular hexagon with ${side} cm sides. P is the center of the hexagon.`;
+      case 'parallelogram': return `${all} sit at three corners of a parallelogram. Its base is ${side} cm, its slanted sides are ${num(distance(b, c))} cm and its height is 4 cm. P is the fourth corner.`;
       case 'rect': {
         const horizontal = a.y === b.y;
         const other = num(distance(b, c));
@@ -230,14 +256,16 @@
 
     const onSide = sideToP(shape, sources[0]);
     const ax = num(Math.abs(first.dx)), ay = num(Math.abs(first.dy));
-    const legs = shape?.kind === 'center'
-      ? 'Each leg is half the side length of the square.'
+    const legs = shape?.kind === 'center' ? 'Each leg is half the side length of the square.'
+      : shape?.kind === 'hexagon' ? 'A regular hexagon is six equilateral triangles, so each corner is one side length from the center.'
+      : shape?.kind === 'parallelogram' ? `The slanted 5 cm side rises 4 cm, so it leans √(5² − 4²) = 3 cm. That gives a right triangle with legs ${ax} cm and ${ay} cm.`
       : `Use a right triangle with legs ${ax} cm and ${ay} cm.`;
     const direct = shape?.kind === 'line' ? 'Use the distance given in the problem.' : `P and ${names[0]} are joined by a side of the shape.`;
     add(numeric('Distance', `How far is P from ${names[0]}?`, first.d, 'cm', fmt, onSide ? direct : legs,
       'distance', [Math.abs(first.dx) + Math.abs(first.dy), Math.max(Math.abs(first.dx), Math.abs(first.dy)), first.d ** 2], true),
     r1, onSide ? `${direct}<br>${r1} = <b>${fmt(first.d)} cm</b>`
-      : `${shape?.kind === 'center' ? legs + '<br>' : ''}${r1} = √(${ax}² + ${ay}²) = <b>${fmt(first.d)} cm</b>`);
+      : shape?.kind === 'hexagon' ? `${legs}<br>${r1} = <b>${fmt(first.d)} cm</b>`
+      : `${shape?.kind === 'center' || shape?.kind === 'parallelogram' ? legs + '<br>' : ''}${r1} = √(${ax}² + ${ay}²) = <b>${fmt(first.d)} cm</b>`);
     add(angleQuestion('Direction', `Which way does the field from ${names[0]} point at P?`, first.theta,
       [first.theta + 180, 180 - first.theta, -first.theta],
       `${away ? 'A positive' : 'A negative'} source’s field points ${away ? 'away from' : 'toward'} it.`, n > 1 ? 'direction' : 'direction theta'),
@@ -400,6 +428,13 @@
         block(x + ax, y + ay, x + ax + bx, y + ay + by);
         block(x + bx, y + by, x + ax + bx, y + ay + by);
       }
+      if (sh.height) {
+        const [[x1, y1], [x2, y2]] = sh.height.map(k => at(sh.pts[k]));
+        o += `<path class="c-ref" d="M${x1} ${y1}L${x2} ${y2}"/>`;
+        block(x1, y1, x2, y2);
+        const ux = (x2 - x1) / 40, uy = (y2 - y1) / 40;   // 4 cm = 160 px, so this is 4 px along
+        sideLabels.push([[[(x1 + x2) / 2 + uy * 5, (y1 + y2) / 2 - ux * 5], [(x1 + x2) / 2 - uy * 5, (y1 + y2) / 2 + ux * 5]], '4 cm', 'c-lbl sm', 30]);
+      }
       if (sh.sixty !== undefined) {
         const c = sh.sixty, [x, y] = at(sh.pts[c]), R = 24;
         const ends = arms(c);
@@ -411,7 +446,7 @@
       }
     }
     const distanceLines = st.sources.filter((s, k) => distanceShown(k) && !sideToP(sh, s));
-    const equalRadii = sh?.kind === 'center' && distanceLines.length > 1;
+    const equalRadii = (sh?.kind === 'center' || sh?.kind === 'hexagon') && distanceLines.length > 1;
     for (const s of distanceLines) {
       const x = px(s.x), y = py(s.y);
       o += `<path class="c-r" d="M${x} ${y}L${X0} ${Y0}"/>`;

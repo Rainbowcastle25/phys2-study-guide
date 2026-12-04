@@ -63,6 +63,8 @@ const layouts = {
   square: /P is the fourth corner/,
   center: /P is the center of the square/,
   rect: /rectangle/,
+  hexagon: /P is the center of the hexagon/,
+  parallelogram: /parallelogram\. Its base is \d cm, its slanted sides are 5 cm and its height is 4 cm/,
 };
 const seen = new Set(), counts = new Set();
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -98,7 +100,18 @@ for (let t = 0; t < 3000; t++) {
     const [u, v, o] = [shape.pts[a], shape.pts[b], shape.pts[k]];
     assert.strictEqual((u.x - o.x) * (v.x - o.x) + (u.y - o.y) * (v.y - o.y) + 0, 0, 'right angle');
   }
-  if (shape.kind === 'center' || shape.kind === 'equi') {
+  if (shape.kind === 'parallelogram') {
+    const [a, b, c, d] = lengths;
+    close(a, c, 'opposite sides');
+    close(b, d, 'opposite sides');
+    close(b, 5, 'slanted side');
+    const [top, foot] = shape.height.map(k => shape.pts[k]);
+    close(distance(top, foot), 4, 'height');
+    const [p0, p1] = shape.pts;
+    close((top.x - foot.x) * (p1.x - p0.x) + (top.y - foot.y) * (p1.y - p0.y), 0, 'height is perpendicular to the base');
+  }
+  if (shape.kind === 'hexagon') assert.strictEqual(shape.sides.length, 6, 'six sides');
+  if (shape.kind === 'center' || shape.kind === 'equi' || shape.kind === 'hexagon') {
     const radius = shape.kind === 'center' ? lengths[0] / Math.sqrt(2) : lengths[0];
     sources.forEach(s => close(distance(s, P), radius, 'symmetric distances from P'));
   }
@@ -106,7 +119,9 @@ for (let t = 0; t < 3000; t++) {
 
   const r = C.solve(sources, P, q0);
   for (const v of [r.E, r.F, r.V, r.U, r.Usys, r.theta]) assert(Number.isFinite(v), 'finite');
-  close(r.Ex, r.parts.reduce((a, p) => a + p.Ex, 0), 'Ex sum');
+  // solve() snaps a cancelled sum to 0, so compare against the size of the parts
+  const scale = Math.max(...r.parts.map(p => Math.abs(p.Ex)));
+  assert(Math.abs(r.Ex - r.parts.reduce((a, p) => a + p.Ex, 0)) <= 1e-9 * scale, 'Ex sum');
   const st = C.steps(sources, P, q0, r);
   assert(st.length >= 6, 'steps');
   for (const [a, b] of st) assert(a && b && !/undefined|NaN|Infinity/.test(a + b), 'step text: ' + b);
@@ -117,8 +132,10 @@ for (let t = 0; t < 3000; t++) {
   assert.strictEqual(steps[1].answer, `${Math.round(r.parts[0].theta) % 360}°`);
   if (shape.kind === 'square' || shape.kind === 'rect') assert.match(steps[0].work, /√/);
   if (shape.kind === 'center') assert.match(steps[0].work, /half the side length/);
+  if (shape.kind === 'hexagon') assert.match(steps[0].work, /six equilateral triangles/);
+  if (shape.kind === 'parallelogram' && !/side of the shape/.test(steps[0].work)) assert.match(steps[0].work, /leans √\(5² − 4²\) = 3 cm/);
 }
-assert.deepStrictEqual(seen, new Set(Object.keys(layouts)), 'random problems reach all six layouts');
+assert.deepStrictEqual(seen, new Set(Object.keys(layouts)), 'random problems reach every layout');
 assert.deepStrictEqual(counts, new Set([1, 2, 3]), 'one to three sources');
 for (const kind of Object.keys(layouts)) assert.strictEqual(C.problem(rand, kind).shape.kind, kind, 'chosen shape');
 

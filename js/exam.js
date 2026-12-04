@@ -12,6 +12,8 @@
   const difficulty = $('#difficulty');
   const figure = $('#figure');
   const scoreList = $('#scores');
+  const tabs = [$('#tab-question'), $('#tab-equations')];
+  const panels = [answerForm, $('#equations')];
   const difficultyHints = ['A starting hint for each problem.', 'Solve each problem on your own.', 'Fewer guided steps and a follow-up calculation.'];
   const partLetter = i => String.fromCharCode(97 + i);
   let questions, index, startedAt, openedAt, budget, interval;
@@ -83,10 +85,36 @@
       </li>`;
     }).join('');
     item.responses.forEach((value, i) => { $('#part-' + i).value = value; });
+    showTab(0, false);
     previous.disabled = index === 0;
     next.disabled = index === questions.length - 1;
     $('#question-title').focus();
   }
+
+  // Equations tab: the formula sheet for this exam's topics, the current question's topic first.
+  function showTab(which, focus = true) {
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === which));
+      tab.tabIndex = i === which ? 0 : -1;
+      panels[i].hidden = i !== which;
+    });
+    if (which === 1) {
+      const current = questions[index].topic;
+      const seen = [current, ...questions.map(item => item.topic).filter(topic => topic !== current)];
+      const block = (title, rows, extra = '') => `<div class="fblock${extra}"><h2>${title}</h2><table class="eqs">` +
+        rows.map(([e, d]) => `<tr><td>${(P2u.math || String)(e)}</td><td>${d}</td></tr>`).join('') + '</table></div>';
+      $('#equation-list').innerHTML = [...new Set(seen)]
+        .map(topic => block(topic.title, topic.formulas, topic === current ? ' exam-eq-current' : '')).join('') +
+        block('Constants', P2.constants);
+    }
+    if (focus) tabs[which].focus();
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => showTab(i));
+    tab.addEventListener('keydown', event => {
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); showTab(1 - i); }
+    });
+  });
 
   function drawFigure(slot, diagram) {
     slot.replaceChildren();

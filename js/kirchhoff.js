@@ -737,8 +737,8 @@
       'Everything else on the diagram is given. ' +
       (nj ? `${nj} junctions give ${nj - 1} independent junction equation${nj - 1 === 1 ? '' : 's'} and ` +
         `${c.loops.length} loop${c.loops.length > 1 ? 's give' : ' gives'} the rest.</p>`
-        : 'No junctions, so the same current flows all the way round and one loop equation is enough.</p>');
-    if (hasCap) h += '<p class="rules"><b>Capacitor:</b> once it is fully charged no current flows in its branch, so that branch drops out of the ' +
+        : 'No junctions, so the current is the same all the way round and one loop equation is enough.</p>');
+    if (hasCap) h += '<p class="rules"><b>Capacitor:</b> once it is fully charged its branch carries no current, so that branch drops out of the ' +
       'junction rule and its resistors drop nothing. In the loop rule it acts like a battery of voltage Q/C, with the + plate where marked.</p>';
     if (js.length) {
       h += '<h3>2 · Junction rule <span class="muted">current in = current out</span></h3>' +
@@ -773,7 +773,7 @@
         c.all.slice(need).map((l, k) => card(l, need + k)).join('');
     }
     h += `<p class="rules">${nu === 1 ? `Solve for ${c.unknowns[0].name}. ` : `${nu} equations, ${nu} unknowns: substitute the junction equations into the loop equations and solve. `}` +
-      'A negative current means it really flows against your arrow, and that is fine.</p>';
+      'A negative current means it really points against your arrow, and that is fine.</p>';
     return h;
   }
 
@@ -782,7 +782,7 @@
     let h = `<h3>Answer</h3><ul class="eq ans">`;
     for (const q of c.unknowns) {
       const v = q.ans, zero = Math.abs(v) < 5e-4;
-      const note = q.kind === 'I' ? (zero ? 'no current' : v < 0 ? 'flows against the arrow' : 'flows with the arrow')
+      const note = q.kind === 'I' ? (zero ? 'no current' : v < 0 ? 'points against the arrow' : 'points with the arrow')
         : q.kind === 'Q' ? (zero ? 'uncharged' : v < 0 ? 'the unmarked plate is +' : '+ plate where marked') : '';
       h += `<li><b>${q.name}</b>${fmt(v)} ${q.unit} <i>${note}</i></li>`;
     }
@@ -907,21 +907,21 @@
           'A complete loop ends at the starting potential, so all voltage rises and drops add to zero.', 'loop'));
 
         if (circuit.branches.some(branch => branch.cap)) {
-          qs.push(quiz.question('Steady state', 'How much current flows through the capacitor branch after the circuit settles?',
+          qs.push(quiz.question('Steady state', 'How much current is in the capacitor branch after the circuit settles?',
             '0 A', ['The same as the largest branch current', 'The capacitor voltage divided by its capacitance', 'It alternates about zero'],
             'The capacitor is fully charged in DC steady state, so its branch acts like an open circuit.'));
         }
 
         const unknown = circuit.unknowns[0];
         const why = {
-          I: 'Solve the junction and loop equations together. A negative current runs opposite its arrow.',
+          I: 'Solve the junction and loop equations together. A negative current points opposite its arrow.',
           R: 'Use the loop equations and ΔV = IR to solve for the resistance.',
           E: 'The loop equation includes the battery’s rise from its negative terminal to its positive terminal.',
           Q: 'Find the capacitor’s signed voltage from a loop equation, then use Q = CΔV for the marked plate.',
         };
         qs.push(quiz.numeric('Solve', `What is the value of ${unknown.name}?`, unknown.solved, unknown.unit, fmt, why[unknown.kind], 'answer'));
         return {
-          story: `Use the ${circuit.name.toLowerCase()} circuit at DC steady state. A negative current runs opposite its reference arrow. A capacitor’s charge is measured on its marked + plate.`,
+          story: `Use the ${circuit.name.toLowerCase()} circuit at DC steady state. A negative current points opposite its reference arrow. A capacitor’s charge is measured on its marked + plate.`,
           steps: qs,
         };
       },

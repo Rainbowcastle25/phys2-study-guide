@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/site.css?v=6">
-<link rel="stylesheet" href="css/exam.css?v=2">
+<link rel="stylesheet" href="css/exam.css?v=3">
 </head>
 <body data-nobg>
 <header id="top"></header>
@@ -62,7 +62,11 @@
         <span id="remaining"></span>
       </div>
     </div>
-    <form class="sheet" id="answer-form">
+    <div class="seg exam-tabs" role="tablist" aria-label="Exam view">
+      <button type="button" role="tab" id="tab-question" aria-controls="answer-form" aria-selected="true">Question</button>
+      <button type="button" role="tab" id="tab-equations" aria-controls="equations" aria-selected="false" tabindex="-1">Equations</button>
+    </div>
+    <form class="sheet" id="answer-form" role="tabpanel" aria-labelledby="tab-question">
       <h2 id="question-title" tabindex="-1" aria-describedby="position"></h2>
       <p class="exam-prompt" id="prompt"></p>
       <div id="figure" hidden></div>
@@ -80,6 +84,10 @@
         <button class="primary" id="submit" type="submit">Hand in exam</button>
       </div>
     </form>
+    <section class="sheet" id="equations" role="tabpanel" aria-labelledby="tab-equations" tabindex="0" hidden>
+      <p class="muted exam-notation">Equations for this exam's topics. The clock keeps running.</p>
+      <div class="fcols" id="equation-list"></div>
+    </section>
   </section>
 
   <section class="sheet" id="results" hidden>
@@ -89,10 +97,10 @@
     <button class="primary" id="retry" type="button">New exam</button>
   </section>
 </main>
-<script src="js/data.js?v=7"></script>
+<script src="js/data.js?v=8"></script>
 <script src="js/site.js?v=6"></script>
 <script src="js/exam-problems.js?v=2"></script>
 <script src="js/exam-figures.js?v=1"></script>
-<script src="js/exam.js?v=2"></script>
+<script src="js/exam.js?v=3"></script>
 </body>
 </html>
